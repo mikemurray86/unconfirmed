@@ -27,10 +27,10 @@ android {
 
     defaultConfig {
         applicationId = "app.unconfirmed.game"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.1"
+        versionCode = 5
+        versionName = "0.2.0"
 
         // MET Norway blocks weather requests whose User-Agent has no contact. With an empty contact,
         // the game skips the weather and shows clear skies.

@@ -11,6 +11,8 @@ import kotlinx.serialization.Serializable
  * compass bearings. [stride] is how far through its gait it was, and [sceneSeconds] the scene's
  * own clock, which sets things like ripples and swaying grass. [frameWidthDp] and [frameHeightDp]
  * are the size the scene was drawn at, since the viewfinder is cut from the middle of it.
+ * [waterBearing] is the compass way out across the scene's lake or river, so the shore is drawn
+ * where it was. It's null in photos taken before it was kept.
  */
 @Serializable
 data class Photo(
@@ -27,6 +29,7 @@ data class Photo(
     val frameWidthDp: Float,
     val frameHeightDp: Float,
     val takenAtMillis: Long,
+    val waterBearing: Double? = null,
 )
 
 /** The best photo of a creature in its journal entries, and the entry it was filed with. */

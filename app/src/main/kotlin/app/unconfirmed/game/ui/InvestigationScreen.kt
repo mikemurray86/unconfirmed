@@ -650,7 +650,7 @@ private fun rememberSighting(showing: Boolean, heading: Double, call: String, on
 }
 
 /** The fastest the stick walks, a little under walking pace so going out on foot pays more. */
-private const val SCOUT_MAX_SPEED = 1.2 // Metres per second.
+private const val SCOUT_MAX_SPEED = 1.3 // Metres per second.
 
 /** How fast the stick turns the player when pushed all the way to one side. */
 private const val SCOUT_TURN_SPEED = 90.0 // Degrees per second.

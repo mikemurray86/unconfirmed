@@ -89,6 +89,8 @@ fun PhotoImage(photo: Photo, creatureId: String, scene: Scene, region: Region, m
                     stride = photo.stride,
                 ),
                 frozenAt = photo.sceneSeconds.toFloat(),
+                // Older photos didn't keep it, but the creature was near the middle of its roam.
+                waterBearing = photo.waterBearing ?: photo.creatureBearing,
             )
             AtmosphereOverlay(
                 biome = scene.biome,

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
 import android.os.Looper
+import androidx.core.location.LocationCompat
 import app.unconfirmed.shared.GeoPoint
 import app.unconfirmed.shared.LocationFix
 import com.google.android.gms.location.Granularity
@@ -48,7 +49,12 @@ private fun Location.toFix() = LocationFix(
     speedMetersPerSecond = if (hasSpeed()) speed.toDouble() else null,
     // Standing still, the bearing is noise, so the map shows no direction.
     bearingDegrees = if (hasBearing() && hasSpeed() && speed >= MIN_HEADING_SPEED) bearing.toDouble() else null,
-    speedAccuracyMetersPerSecond = if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond.toDouble() else null,
+    // Android 7 never reports speed accuracy, so there it is always null.
+    speedAccuracyMetersPerSecond = if (LocationCompat.hasSpeedAccuracy(this)) {
+        LocationCompat.getSpeedAccuracyMetersPerSecond(this).toDouble()
+    } else {
+        null
+    },
 )
 
 private const val MIN_HEADING_SPEED = 0.5f

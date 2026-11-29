@@ -48,7 +48,7 @@ Google Play takes a signed app bundle. Play App Signing holds the real signing k
 3. Set `GAME_CONTACT` to the game's contact address (see above). `just bundle` stops if it isn't set.
 4. Run `just bundle`. The `.aab` lands in `app/build/outputs/bundle/release/`.
 
-Both files are in `.gitignore`. Raise `versionCode` in `app/build.gradle.kts` before every upload. Release builds are shrunk with R8, so play a release build through a whole case before uploading it.
+Both files are in `.gitignore`. Raise `versionCode` in `app/build.gradle.kts` before every upload. Add an entry for the new `versionName` to the top of `CHANGELOG.md`: a few lines on what players will notice, not every change. `just release-notes` prints it in the form the Play Console's release notes box takes. Release builds are shrunk with R8, so play a release build through a whole case before uploading it.
 
 ## Ads
 
@@ -66,7 +66,7 @@ Saves from the old map version can't be loaded. An open or paused case from befo
 
 The music isn't recorded. `shared/.../Soundscape.kt` makes it up as it plays: a low drone, slow minor chords that slide into one another, wind, and stray music-box bells. In an encounter a heartbeat and a high tremolo come in. A clue turning up plays a short cue of rising bells, and the music dips under it. Run `just soundscape` to render a minute of it to `shared/build/soundscape-preview.wav`.
 
-It plays only while the game is on screen, and not at all while the phone is on silent or vibrate. If something else is already playing when the game opens, like a podcast, the music stays off and only the clue cue sounds. "Sound: on" at the foot of the case list turns it all off.
+It plays at the phone's media volume, only while the game is on screen. The ringer's silent and vibrate settings don't affect it. If something else is already playing when the game opens, like a podcast, the music stays off and only the clue cue sounds. "Sound: on" at the foot of the case list turns it all off.
 
 ## Clue pictures and photos
 

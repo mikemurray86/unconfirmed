@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -112,6 +113,34 @@ private const val PINE_CLIP_PER_METRE = 0.25f
 /** Distances, in metres, where low mist lies across the ground. */
 private val MIST_DISTANCES = listOf(45f, 22f, 11f)
 
+/**
+ * The closest the player comes to the water's edge, in metres. Walking on towards it, they follow
+ * the shore instead.
+ */
+private const val SHORE_STOP = 1.5f
+
+/**
+ * How far round from facing straight out over the water the player turns, as the sine of the angle,
+ * before following the shore switches to their side. Below it they keep going the way they were,
+ * so a wobbly compass doesn't send them back and forth.
+ */
+private const val SHORE_SWITCH = 0.2f
+
+/** How far out from the edge rocks and eyes can stand in the shallows, in metres. */
+private const val SHALLOWS = 10f
+
+/** Reeds grow in a strip this many metres either side of the water's edge. */
+private const val REED_REACH = 4f
+
+/**
+ * In an encounter with a swimmer, the water's edge is this many metres off, so all the way round
+ * its roam the creature is out in the water.
+ */
+private const val SWIMMER_SHORE = 3f
+
+/** In an encounter with anything else, the water is this many metres off, so the creature stays on land. */
+private const val LANDLUBBER_SHORE = 30f
+
 /** Metres between fence posts. A ground patch's size must be a whole number of these. */
 private const val FENCE_SPACING = 3f
 
@@ -145,6 +174,11 @@ fun FirstPersonScene(
     steadyStride: Boolean = false,
     /** Kept up to date with where [creature] is on screen, when given. */
     hit: CreatureHit? = null,
+    /**
+     * The compass way out across the lake or river, for a scene that has one. Without it, the water
+     * lies the way the player first faced.
+     */
+    waterBearing: Double? = null,
 ) {
     val context = LocalContext.current
     val animate = remember(frozenAt) {
@@ -176,22 +210,54 @@ fun FirstPersonScene(
     val heading = headingDegrees ?: 0.0
     val hint = hintBearing.takeIf { headingDegrees != null }
 
+    // With water, the ground patch is turned so its north runs straight out across the water, and
+    // the water's edge runs east and west across it. Otherwise it's true to the compass.
+    val firstHeading = remember(layout) { arrayOfNulls<Double>(1) }
+    if (firstHeading[0] == null) firstHeading[0] = headingDegrees
+    val water = layout.water
+    val turn = if (water == null) 0.0 else waterBearing ?: firstHeading[0] ?: heading
+    // How far north of where the player started the water's edge is.
+    val shore = when {
+        water == null -> 0f
+        creature == null -> water.shore
+        creature.motion == CreatureMotion.SWIMS -> SWIMMER_SHORE
+        else -> LANDLUBBER_SHORE
+    }
+
     // Where the player stands on the ground patch, in metres east and north. Each bit of walking
     // carries them forward the way they're facing, so nearby things come towards them and pass by.
     var walker by remember(layout) { mutableStateOf(Offset.Zero) }
     val currentStride by rememberUpdatedState(stride)
     val currentHeading by rememberUpdatedState(heading)
+    val currentTurn by rememberUpdatedState(turn)
+    val currentShore by rememberUpdatedState(shore)
     if (frozenAt == null) {
         LaunchedEffect(layout, animate) {
             var last = currentStride
+            // Which way along the shore the player follows it, east or west across the patch.
+            var along = 1f
             while (isActive) {
                 withFrameNanos { }
                 val step = currentStride - last
                 last = currentStride
                 if (step != 0f) {
-                    val facing = Math.toRadians(currentHeading)
-                    walker =
-                        layout.world.wrap(walker + Offset(sin(facing).toFloat() * step, cos(facing).toFloat() * step))
+                    val facing = Math.toRadians(currentHeading - currentTurn)
+                    val across = sin(facing).toFloat()
+                    val moved = walker + Offset(across * step, cos(facing).toFloat() * step)
+                    val stop = currentShore - SHORE_STOP
+                    walker = when {
+                        water == null -> layout.world.wrap(moved)
+                        // The edge is the only one, so north never wraps round to another.
+                        moved.y <= stop -> Offset(layout.world.wrapped(moved.x), moved.y)
+                        else -> {
+                            // At the water's edge, walking on follows the shore at the same pace, so
+                            // the reeds and rocks keep going by and the walk still shows.
+                            if (abs(across) > SHORE_SWITCH) along = if (across > 0) 1f else -1f
+                            val reached = (stop - walker.y).coerceAtLeast(0f)
+                            val rest = sqrt((step * step - reached * reached).coerceAtLeast(0f))
+                            Offset(layout.world.wrapped(walker.x + along * rest), stop)
+                        }
+                    }
                 }
                 if (!animate) delay(STILL_STEP_MILLIS)
             }
@@ -200,15 +266,19 @@ fun FirstPersonScene(
 
     Canvas(modifier.semantics { contentDescription = sceneDescription(scene, region) }) {
         val view = View(this, heading, if (animate) sin(stride * 1.1f) * 4.dp.toPx() else 0f)
+        val waterline = water?.let {
+            val near = shore - walker.y
+            Waterline(turn, near, it.width?.let { width -> near + width })
+        }
         drawSky(view, layout, palette, seconds, sky.timeOfDay)
         drawSkyline(view, layout.skyline, palette)
-        drawGround(view, layout, palette, seconds)
+        drawGround(view, layout, waterline, palette, seconds)
         layout.layers.forEach { layer ->
-            drawLayer(view, layer, layout.moonBearing, palette, seconds)
+            drawLayer(view, layer, turn, layout.moonBearing, palette, seconds)
             // Mist pools at the foot of each band, so the bands read as separate planes.
             drawMist(view, layer, palette)
         }
-        drawWorld(view, layout, walker, palette, seconds, creature)
+        drawWorld(view, layout, walker, waterline, palette, seconds, creature)
         hit?.bounds = creature?.let { creatureBounds(view, it) }
         hint?.let { drawHint(view, it, palette, seconds) }
     }
@@ -515,10 +585,29 @@ private class World(val size: Float, val fog: Float, val things: List<Thing>) {
     fun wrapped(metres: Float) = metres - size * kotlin.math.round(metres / size)
 }
 
+/**
+ * Open water off to one side of the player, its edge running straight across their way: a lake
+ * that reaches the horizon, or a river [width] metres across with land beyond. [shore] is how far
+ * off its near edge is when the scene opens.
+ */
+private class Water(val shore: Float, val width: Float? = null)
+
+/**
+ * Where the water is from where the player stands now. [bearing] is the compass way straight
+ * across it, and [near] and [far] how far off its edges are that way. [far] is null for a lake.
+ */
+private class Waterline(val bearing: Double, val near: Float, val far: Float?) {
+    /** Whether a spot [along] metres the way across the water is in it. */
+    fun wet(along: Float) = along > near && (far == null || along < far)
+
+    /** How far a spot [along] metres the way across the water is from its nearest edge. */
+    fun fromEdge(along: Float) = minOf(abs(along - near), far?.let { abs(along - it) } ?: Float.MAX_VALUE)
+}
+
 private class Layout(
     val skyline: Skyline,
-    /** How far below the horizon water reaches, as a depth. Zero means no water. */
-    val water: Float,
+    /** The lake or river, if there is one. */
+    val water: Water?,
     /** The far bands on the horizon, far to near. */
     val layers: List<Layer>,
     val world: World,
@@ -676,23 +765,25 @@ private fun baseLayout(scene: Scene): Layout {
     return when (scene) {
         Scene.LAKE_SHORE -> Layout(
             skyline = Skyline.MOUNTAINS,
-            water = 0.34f,
+            water = Water(shore = 12f),
             moonBearing = 20.0,
             layers = listOf(
                 band(0f, s.around(Kind.PINE, 56, 0.03f..0.05f, 0f..0.002f)),
                 band(0.25f, s.around(Kind.PINE, 34, 0.06f..0.09f, 0.003f..0.006f)),
-                band(0.6f, s.around(Kind.EYES, 3, 0.05f..0.06f, 0.16f..0.28f)),
             ),
             world = world(
                 120f,
                 60f,
-                s.scatter(Kind.REEDS, 240, 1.2f..2f, 120f),
+                // Spread over the whole patch, but only those along the water's edge grow.
+                s.scatter(Kind.REEDS, 900, 1.2f..2f, 120f),
                 s.scatter(Kind.ROCK, 110, 0.5f..1.2f, 120f),
+                s.scatter(Kind.GRASS, 300, 0.3f..0.6f, 120f),
+                s.scatter(Kind.EYES, 15, 0.5f..0.5f, 120f),
             ),
         )
         Scene.TIMBER -> Layout(
             skyline = Skyline.TREELINE,
-            water = 0f,
+            water = null,
             moonBearing = 300.0,
             layers = listOf(
                 band(0f, s.around(Kind.PINE, 72, 0.08f..0.12f, 0f..0.012f)),
@@ -712,7 +803,7 @@ private fun baseLayout(scene: Scene): Layout {
         )
         Scene.PASTURE -> Layout(
             skyline = Skyline.HILLS,
-            water = 0f,
+            water = null,
             moonBearing = 70.0,
             layers = listOf(
                 band(0.1f, s.around(Kind.PINE, 12, 0.04f..0.06f, 0.004f..0.01f)),
@@ -732,7 +823,7 @@ private fun baseLayout(scene: Scene): Layout {
         )
         Scene.RIDGE -> Layout(
             skyline = Skyline.JAGGED,
-            water = 0f,
+            water = null,
             moonBearing = 230.0,
             layers = listOf(
                 band(
@@ -750,15 +841,11 @@ private fun baseLayout(scene: Scene): Layout {
         )
         Scene.RIVER_TOWN -> Layout(
             skyline = Skyline.TOWN,
-            water = 0.18f,
+            water = Water(shore = 10f, width = 40f),
             moonBearing = 340.0,
             layers = listOf(
-                band(
-                    0.2f,
-                    listOf(s.at(Kind.BRIDGE, 30.0, 0.22f, 0f)),
-                    listOf(s.at(Kind.EYES, 22.0, 0.05f, 0.08f), s.at(Kind.EYES, 41.0, 0.04f, 0.1f)),
-                ),
-                band(0.5f, listOf(s.at(Kind.WATER_TOWER, 250.0, 0.28f, 0.22f))),
+                // Far off down the river, which runs across at 90 degrees.
+                band(0.2f, listOf(s.at(Kind.BRIDGE, 75.0, 0.22f, 0f))),
             ),
             world = world(
                 120f,
@@ -767,11 +854,13 @@ private fun baseLayout(scene: Scene): Layout {
                 s.scatter(Kind.PINE, 30, 7f..11f, 120f),
                 s.scatter(Kind.EYES, 10, 0.5f..0.5f, 120f),
                 s.fence(east = -4f, spacing = FENCE_SPACING, height = 1.1f, size = 120f),
+                // Back from the river, off behind the player's left shoulder when they arrive.
+                listOf(Thing(Kind.WATER_TOWER, east = -20f, north = -14f, height = 18f, seed = 0)),
             ),
         )
         Scene.PINE_BARRENS -> Layout(
             skyline = Skyline.LOW_TREELINE,
-            water = 0f,
+            water = null,
             moonBearing = 150.0,
             pools = true,
             track = 0.0,
@@ -1066,61 +1155,14 @@ private fun DrawScope.drawSkyline(view: View, skyline: Skyline, palette: Palette
     }
 }
 
-private fun DrawScope.drawGround(view: View, layout: Layout, palette: Palette, t: Float) {
+private fun DrawScope.drawGround(view: View, layout: Layout, waterline: Waterline?, palette: Palette, t: Float) {
     val bottom = view.height + 12.dp.toPx()
     drawRect(
         Brush.verticalGradient(listOf(palette.groundFar, palette.ground), view.horizon, bottom),
         Offset(0f, view.horizon),
         Size(view.width, bottom - view.horizon),
     )
-    if (layout.water > 0f) {
-        val top = view.horizon
-        val bottomOfWater = view.groundY(layout.water)
-        drawRect(
-            Brush.verticalGradient(
-                listOf(lerp(palette.water, palette.skyBottom, 0.3f), palette.water),
-                top,
-                bottomOfWater,
-            ),
-            Offset(0f, top),
-            Size(view.width, bottomOfWater - top),
-        )
-        // The moon's wobbling reflection, and a few ripples.
-        val moonX = view.x(layout.moonBearing, SKY_PARALLAX)
-        var y = top + 4.dp.toPx()
-        var k = 0
-        while (y < bottomOfWater - 2.dp.toPx()) {
-            val half = view.height * 0.05f * (1f - (y - top) / (bottomOfWater - top) * 0.6f)
-            val sway = sin(t * 1.6f + k) * 6.dp.toPx()
-            drawLine(
-                palette.moon.copy(alpha = 0.55f),
-                Offset(moonX - half + sway, y),
-                Offset(moonX + half * 0.7f + sway, y),
-                2.dp.toPx(),
-                StrokeCap.Round,
-            )
-            y += 7.dp.toPx()
-            k++
-        }
-        repeat(12) { i ->
-            val x = view.x(noise(i, 13) * 360.0, MID_PARALLAX)
-            val ry = top + (bottomOfWater - top) * noise(i, 14)
-            val len = view.height * 0.03f
-            drawLine(
-                palette.ink.copy(alpha = 0.35f),
-                Offset(x - len, ry),
-                Offset(x + len, ry),
-                1.5.dp.toPx(),
-                StrokeCap.Round,
-            )
-        }
-        drawLine(
-            palette.ink.copy(alpha = 0.4f),
-            Offset(0f, bottomOfWater),
-            Offset(view.width, bottomOfWater),
-            view.thinInk,
-        )
-    }
+    waterline?.let { drawWater(view, it, layout.moonBearing, palette, t) }
     layout.track?.let { bearing ->
         // A pale sandy track running off towards the horizon.
         val x = view.x(bearing, NEAR_PARALLAX)
@@ -1139,16 +1181,99 @@ private fun DrawScope.drawGround(view: View, layout: Layout, palette: Palette, t
     drawLine(palette.ink.copy(alpha = 0.3f), Offset(0f, view.horizon), Offset(view.width, view.horizon), view.thinInk)
 }
 
+/**
+ * The lake or river, in perspective from where the player stands. Each column of the screen looks
+ * out along the ground at its own bearing, and the more it slants away from straight across the
+ * water, the further off it meets the edge. So the shore curves away towards the horizon on either
+ * side, comes closer as the player walks up to it, and isn't there at all behind them.
+ */
+private fun DrawScope.drawWater(view: View, w: Waterline, moonBearing: Double, palette: Palette, t: Float) {
+    val step = 4.dp.toPx()
+    val columns = (view.width / step).toInt() + 1
+    fun edge(x: Float, distance: Float?): Float {
+        if (distance == null) return view.horizon
+        val bearing = view.heading + (x - view.center) / view.pxPerDegree
+        val slant = cos(Math.toRadians(bearing - w.bearing)).toFloat().coerceAtLeast(0f)
+        return view.horizon + view.focal * EYE_HEIGHT * slant / distance
+    }
+    val near = (0..columns).map { i -> Offset(i * step, edge(i * step, w.near)) }
+    val far = (0..columns).map { i -> Offset(i * step, edge(i * step, w.far)) }
+    val top = view.horizon
+    val deepest = near.maxOf { it.y }
+    if (deepest - top < 1f) return
+
+    val surface = Path().apply {
+        moveTo(near.first().x, near.first().y)
+        near.forEach { lineTo(it.x, it.y) }
+        far.asReversed().forEach { lineTo(it.x, it.y) }
+        close()
+    }
+    clipPath(surface) {
+        drawRect(
+            Brush.verticalGradient(listOf(lerp(palette.water, palette.skyBottom, 0.3f), palette.water), top, deepest),
+            Offset(0f, top),
+            Size(view.width, deepest - top),
+        )
+        // The moon's wobbling reflection, and a few ripples.
+        val moonX = view.x(moonBearing, SKY_PARALLAX)
+        var y = top + 4.dp.toPx()
+        var k = 0
+        while (y < deepest - 2.dp.toPx()) {
+            val half = view.height * 0.05f * (1f - (y - top) / (deepest - top) * 0.6f)
+            val sway = sin(t * 1.6f + k) * 6.dp.toPx()
+            drawLine(
+                palette.moon.copy(alpha = 0.55f),
+                Offset(moonX - half + sway, y),
+                Offset(moonX + half * 0.7f + sway, y),
+                2.dp.toPx(),
+                StrokeCap.Round,
+            )
+            y += 7.dp.toPx()
+            k++
+        }
+        repeat(12) { i ->
+            val x = view.x(noise(i, 13) * 360.0, MID_PARALLAX)
+            val ry = top + (deepest - top) * noise(i, 14)
+            val len = view.height * 0.03f
+            drawLine(
+                palette.ink.copy(alpha = 0.35f),
+                Offset(x - len, ry),
+                Offset(x + len, ry),
+                1.5.dp.toPx(),
+                StrokeCap.Round,
+            )
+        }
+    }
+    // The water's edge, and the far bank's when it's a river.
+    val ink = palette.ink.copy(alpha = 0.4f)
+    for (line in listOfNotNull(near, far.takeIf { w.far != null })) {
+        val path = Path().apply {
+            moveTo(line.first().x, line.first().y)
+            line.forEach { lineTo(it.x, it.y) }
+        }
+        drawPath(path, ink, style = Stroke(view.thinInk))
+    }
+}
+
 // ---- Props ------------------------------------------------------------------------------------
 
-private fun DrawScope.drawLayer(view: View, layer: Layer, moonBearing: Double, palette: Palette, t: Float) {
+/** [turn] swings the band round with the ground patch, so it keeps its place beside the water. */
+private fun DrawScope.drawLayer(
+    view: View,
+    layer: Layer,
+    turn: Double,
+    moonBearing: Double,
+    palette: Palette,
+    t: Float,
+) {
     val parallax = FAR_PARALLAX + (NEAR_PARALLAX - FAR_PARALLAX) * layer.nearness
     layer.props.forEach { prop ->
-        val x = view.x(prop.bearing, parallax)
+        val bearing = prop.bearing + turn
+        val x = view.x(bearing, parallax)
         val s = prop.size * view.height
         val reach = if (prop.kind == Kind.BRIDGE) s * 3 else s
         if (!view.visible(x, reach)) return@forEach
-        val fromRight = turnDegrees(prop.bearing, moonBearing) > 0
+        val fromRight = turnDegrees(bearing, moonBearing) > 0
         drawProp(view, prop.kind, x, view.groundY(prop.depth), s, prop.seed, layer.nearness, 1f, fromRight, palette, t)
     }
 }
@@ -1225,13 +1350,26 @@ private fun postWood(tone: Color) = lerp(tone, Color(0xFF6A5540), 0.3f)
 
 private fun Color.faded(fade: Float) = if (fade >= 1f) this else copy(alpha = alpha * fade)
 
-/** Where a spot on the ground lands on screen from where the player stands, or null if it's behind them. */
-private class Seen(val thing: Thing, val x: Float, val base: Float, val s: Float, val r: Float, val bearing: Double)
+/**
+ * Where a thing on the ground lands on screen from where the player stands. [wet] is true when it
+ * stands in the water.
+ */
+private class Seen(
+    val thing: Thing,
+    val x: Float,
+    val base: Float,
+    val s: Float,
+    val r: Float,
+    val bearing: Double,
+    val wet: Boolean,
+)
 
+/** Where a spot on the ground lands on screen from where the player stands, or null if it's behind them. */
 private fun look(
     view: View,
     world: World,
     walker: Offset,
+    turn: Double,
     east: Float,
     north: Float,
     height: Float,
@@ -1240,7 +1378,7 @@ private fun look(
     val dy = world.wrapped(north - walker.y)
     val r = hypot(dx, dy)
     if (r < NEAR_CLIP * 0.5f) return null
-    val bearing = Math.toDegrees(atan2(dx, dy).toDouble())
+    val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
     if (abs(turnDegrees(view.heading, bearing)) > 89.0) return null
     val x = view.x(bearing, NEAR_PARALLAX)
     return Triple(x, view.horizon + view.focal * EYE_HEIGHT / r, view.focal * height / r)
@@ -1254,28 +1392,28 @@ private fun DrawScope.drawWorld(
     view: View,
     layout: Layout,
     walker: Offset,
+    waterline: Waterline?,
     palette: Palette,
     t: Float,
     creature: SceneCreature?,
 ) {
     val world = layout.world
     val half = world.size / 2
-    val waterline = if (layout.water > 0f) view.groundY(layout.water) else Float.NEGATIVE_INFINITY
+    val turn = waterline?.bearing ?: 0.0
     val seen = ArrayList<Seen>(world.things.size / 4)
     for (thing in world.things) {
         val dx = world.wrapped(thing.east - walker.x)
         val dy = world.wrapped(thing.north - walker.y)
+        if (waterline != null && !belongs(thing.kind, dy, waterline)) continue
         val r = hypot(dx, dy)
         if (r < NEAR_CLIP) continue
-        val bearing = Math.toDegrees(atan2(dx, dy).toDouble())
+        val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
         if (abs(turnDegrees(view.heading, bearing)) > view.fieldOfView / 2 + 30) continue
         val x = view.x(bearing, NEAR_PARALLAX)
         val s = view.focal * thing.height / r
         if (!view.visible(x, s)) continue
         val base = view.horizon + view.focal * EYE_HEIGHT / r
-        // Only things at home in the water stand out in the lake or the river.
-        if (base < waterline && thing.kind !in IN_WATER) continue
-        seen += Seen(thing, x, base, s, r, bearing)
+        seen += Seen(thing, x, base, s, r, bearing, waterline?.wet(dy) == true)
     }
     seen.sortByDescending { it.r }
 
@@ -1312,18 +1450,18 @@ private fun DrawScope.drawWorld(
         val dy = abs(world.wrapped(thing.north - walker.y))
         // Eases things in at the far edge of the patch and out as they brush past the player.
         val edge = ((1f - maxOf(dx, dy) / half) / 0.15f).coerceIn(0f, 1f)
-        // Tall trees fade sooner, so the player seems to pass between them rather than into them.
-        val clip = if (thing.kind in TALL_TREES) thing.height * PINE_CLIP_PER_METRE else NEAR_CLIP
+        // Tall things fade sooner, so the player seems to pass between them rather than into them.
+        val clip = if (thing.kind in TALL_THINGS) thing.height * PINE_CLIP_PER_METRE else NEAR_CLIP
         val close = ((it.r - clip) / clip).coerceIn(0f, 1f)
         val fade = edge * close * seeThrough(view, creature, it)
         if (fade <= 0.01f) continue
         val nearness = exp(-it.r / world.fog)
         val fromRight = turnDegrees(it.bearing, layout.moonBearing) > 0
         when (thing.kind) {
-            // Eyes peer out from about waist height, whatever their distance.
+            // Eyes peer out from about waist height, whatever their distance, or just above the water.
             Kind.EYES -> drawEyes(
                 it.x,
-                it.base - view.focal * 1.1f / it.r,
+                it.base - view.focal * (if (it.wet) 0.15f else 1.1f) / it.r,
                 view.focal * 0.5f / it.r,
                 thing.seed,
                 palette,
@@ -1331,10 +1469,16 @@ private fun DrawScope.drawWorld(
                 fade,
             )
             Kind.POST -> {
-                drawRails(view, world, walker, thing, it, nearness, fade, palette)
+                drawRails(view, world, walker, waterline, thing, it, nearness, fade, palette)
                 drawProp(view, thing.kind, it.x, it.base, it.s, thing.seed, nearness, fade, fromRight, palette, t)
             }
-            else -> drawProp(view, thing.kind, it.x, it.base, it.s, thing.seed, nearness, fade, fromRight, palette, t)
+            else -> if (it.wet) {
+                drawWading(view, it, fade, palette, t) {
+                    drawProp(view, thing.kind, it.x, it.base, it.s, thing.seed, nearness, fade, fromRight, palette, t)
+                }
+            } else {
+                drawProp(view, thing.kind, it.x, it.base, it.s, thing.seed, nearness, fade, fromRight, palette, t)
+            }
         }
     }
     drawEverythingBeyond(0f)
@@ -1591,14 +1735,15 @@ private val SEE_THROUGH = setOf(
     Kind.JUNIPER,
 )
 
-/** Trees tall enough that the player seems to pass between them rather than into them. */
-private val TALL_TREES = setOf(Kind.PINE, Kind.BROADLEAF, Kind.LIVE_OAK, Kind.PALM)
+/** Things tall enough that the player seems to pass between them rather than into them. */
+private val TALL_THINGS = setOf(Kind.PINE, Kind.BROADLEAF, Kind.LIVE_OAK, Kind.PALM, Kind.WATER_TOWER)
 
 /** Rails from a fence post back to the posts either side of it that are further away. */
 private fun DrawScope.drawRails(
     view: View,
     world: World,
     walker: Offset,
+    waterline: Waterline?,
     post: Thing,
     here: Seen,
     nearness: Float,
@@ -1615,7 +1760,10 @@ private fun DrawScope.drawRails(
     val width = if (nearness < 0.15f) 0f else view.ink * (0.35f + 0.65f * nearness)
     for (step in listOf(-FENCE_SPACING, FENCE_SPACING)) {
         val north = post.north + step
-        val (nx, nBase, ns) = look(view, world, walker, post.east, north, post.height) ?: continue
+        // The fence stops at the water, with no rails out to a post that isn't there.
+        if (waterline?.wet(world.wrapped(north - walker.y)) == true) continue
+        val turn = waterline?.bearing ?: 0.0
+        val (nx, nBase, ns) = look(view, world, walker, turn, post.east, north, post.height) ?: continue
         val r = hypot(world.wrapped(post.east - walker.x), world.wrapped(north - walker.y))
         if (r <= here.r) continue
         for (f in listOf(0.35f, 0.75f)) {
@@ -1632,6 +1780,46 @@ private fun DrawScope.drawRails(
 }
 
 private val IN_WATER = setOf(Kind.REEDS, Kind.ROCK, Kind.EYES)
+
+/**
+ * Whether a thing [along] metres the way out across the water has a place there. Reeds grow only
+ * along the water's edge, on either side of it. Out in the water, only the few things at home there
+ * stand, and only in the shallows.
+ */
+private fun belongs(kind: Kind, along: Float, waterline: Waterline): Boolean = when {
+    kind == Kind.REEDS -> waterline.fromEdge(along) < REED_REACH
+    waterline.wet(along) -> kind in IN_WATER && waterline.fromEdge(along) < SHALLOWS
+    else -> true
+}
+
+/**
+ * Draws something standing in the water: its foot sunk below the surface, so it doesn't sit on top
+ * of it, with rings of ripples spreading round where it comes up.
+ */
+private inline fun DrawScope.drawWading(
+    view: View,
+    seen: Seen,
+    fade: Float,
+    palette: Palette,
+    t: Float,
+    draw: DrawScope.() -> Unit,
+) {
+    val sunk = view.focal * 0.15f / seen.r
+    clipRect(left = -size.width, top = -size.height, right = size.width * 2, bottom = seen.base) {
+        translate(0f, sunk) { draw() }
+    }
+    val reach = view.focal * 0.45f / seen.r
+    repeat(2) { k ->
+        val grow = (t * 0.3f + k / 2f + noise(seen.thing.seed, 21)) % 1f
+        val w = reach * (0.6f + 0.6f * grow)
+        drawOval(
+            palette.moon.copy(alpha = 0.3f * fade * (1 - grow)),
+            Offset(seen.x - w, seen.base - w * 0.1f),
+            Size(w * 2, w * 0.2f),
+            style = Stroke(1.dp.toPx()),
+        )
+    }
+}
 
 private val GROUNDED = setOf(
     Kind.PINE,

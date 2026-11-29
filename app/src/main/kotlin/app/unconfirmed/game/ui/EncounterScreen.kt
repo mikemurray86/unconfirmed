@@ -168,6 +168,8 @@ private fun EncounterScene(
     }
     val aim = heading ?: 0.0
     val creatureBearing = (startBearing ?: aim) + spot.offsetDegrees
+    // Any lake or river lies out across the middle of the creature's roam.
+    val waterBearing = startBearing ?: aim
 
     // The music tightens for the whole encounter, and most of all while the creature is clear.
     val sound = LocalSound.current
@@ -191,6 +193,7 @@ private fun EncounterScene(
                 movingRight = spot.movingRight,
                 stride = gait,
             ),
+            waterBearing = waterBearing,
         )
         AtmosphereOverlay(biome = scene.biome, sky = sky, modifier = Modifier.fillMaxSize())
         Viewfinder(Modifier.fillMaxSize())
@@ -229,6 +232,7 @@ private fun EncounterScene(
                     frameWidthDp = frame.width.value,
                     frameHeightDp = frame.height.value,
                     takenAtMillis = System.currentTimeMillis(),
+                    waterBearing = waterBearing,
                 )
                 shotsLeft -= 1
                 if (shotsLeft == 0) finished = true

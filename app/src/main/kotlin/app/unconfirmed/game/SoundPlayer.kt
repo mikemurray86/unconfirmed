@@ -1,9 +1,6 @@
 package app.unconfirmed.game
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -12,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.unconfirmed.shared.Soundscape
 
@@ -20,8 +16,10 @@ import app.unconfirmed.shared.Soundscape
  * Plays the game's [Soundscape] while the game is on screen. It's made on the fly, on an audio
  * thread of its own.
  *
+ * It plays at the phone's media volume, like any other game, whatever the ringer is set to.
+ *
  * It keeps out of the way:
- *  - nothing plays, or is even worked out, while the phone is on silent or vibrate
+ *  - nothing plays, or is even worked out, while the game is off screen
  *  - if something else is already playing, like a podcast for the walk, the music stays off and
  *    only the clue cue sounds
  *  - the player can turn it all off, and that's remembered
@@ -36,14 +34,6 @@ class SoundPlayer(private val context: Context) {
     @Volatile private var wanted = false
 
     @Volatile private var otherAudio = false
-
-    // Brings the sound back when the phone comes off silent while the game is on screen.
-    private val ringerChanges = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (audible()) startThread() else updateLevels()
-        }
-    }
-    private var listening = false
 
     /** Whether the game makes any sound at all. The player sets it, and it's remembered. */
     var enabled by mutableStateOf(prefs.getBoolean(KEY_ENABLED, true))
@@ -67,25 +57,12 @@ class SoundPlayer(private val context: Context) {
         // Checked before our own sound starts, which would count too.
         otherAudio = audio.isMusicActive
         wanted = true
-        if (!listening) {
-            ContextCompat.registerReceiver(
-                context,
-                ringerChanges,
-                IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
-            listening = true
-        }
         if (audible()) startThread()
     }
 
     /** Fades the sound out, when the game goes off screen. */
     fun stop() {
         wanted = false
-        if (listening) {
-            context.unregisterReceiver(ringerChanges)
-            listening = false
-        }
         updateLevels()
     }
 
@@ -99,8 +76,8 @@ class SoundPlayer(private val context: Context) {
         if (enabled && wanted) soundscape.call(kind)
     }
 
-    /** On screen, switched on, and the phone isn't on silent or vibrate. */
-    private fun audible() = enabled && wanted && audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
+    /** On screen and switched on. */
+    private fun audible() = enabled && wanted
 
     private fun updateLevels() {
         soundscape.volume = if (audible()) 1f else 0f
@@ -139,10 +116,10 @@ class SoundPlayer(private val context: Context) {
             track.play()
             var chunks = 0
             while (true) {
-                // The ringer can be switched to silent at any moment.
+                // The sound can be switched off, or the game leave the screen, at any moment.
                 if (chunks++ % CHUNKS_PER_CHECK == 0) updateLevels()
                 synchronized(lock) {
-                    // Done once it has faded out and shouldn't be heard, so a phone on silent
+                    // Done once it has faded out and shouldn't be heard, so a game off screen
                     // isn't left working out sound nobody hears.
                     if (soundscape.silent && !audible()) {
                         thread = null
