@@ -45,6 +45,10 @@ fun OptionsScreen(
     onTravelerMode: (Boolean) -> Unit,
     onTravelTo: (String?) -> Unit,
     onOpenAbout: () -> Unit,
+    /** Null when the tips are already showing, so there's nothing to bring back. */
+    onShowTips: (() -> Unit)?,
+    jumpScares: Boolean,
+    onJumpScares: (Boolean) -> Unit,
     /** Null when there's no contact to send requests to. */
     onOpenRequest: (() -> Unit)?,
     /** Debug builds only: whether the +25m button is on, and how to flip it. Null hides the switch. */
@@ -87,10 +91,19 @@ fun OptionsScreen(
                 )
                 if (travelerMode) TravelPicker(visitingState, homeState, onTravelTo)
 
+                Setting(
+                    "Jump scares",
+                    "Once in a long while, something lunges out at you. Turn this off if you'd rather " +
+                        "not be startled while you walk.",
+                    jumpScares,
+                    onJumpScares,
+                )
+
                 debugWalkButton?.let { (shown, setShown) ->
                     Setting("Debug: +25m button", "Counts as walking 25 m, to play sitting down.", shown, setShown)
                 }
 
+                onShowTips?.let { PencilLink("Show the field tips again", it) }
                 onOpenRequest?.let { PencilLink("Request a cryptid", it) }
                 PencilLink("About Unconfirmed", onOpenAbout)
             }

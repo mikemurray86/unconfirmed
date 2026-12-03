@@ -11,7 +11,7 @@ class BaitTest {
     private val rightLure = CREATURE_LURES.getValue(definition.answerId)
     private val wrongLure = Lure.entries.first { it != rightLure }
 
-    private fun case(lures: List<Lure> = emptyList(), carried: List<Lure> = emptyList()) = ActiveCase(
+    private fun case(lures: List<Lure> = emptyList()) = ActiveCase(
         caseId = definition.id,
         state = definition.state,
         slot = 0,
@@ -19,7 +19,6 @@ class BaitTest {
         cluesFound = 2,
         phase = CasePhase.INVESTIGATING,
         luresUsed = lures,
-        bait = carried,
     )
 
     @Test
@@ -41,12 +40,6 @@ class BaitTest {
         val base = heatOf(case(), definition)
         assertEquals(base + HEAT_PER_RIGHT_LURE, heatOf(case(lures = listOf(rightLure)), definition))
         assertEquals(base - HEAT_PER_WRONG_LURE, heatOf(case(lures = listOf(wrongLure)), definition))
-    }
-
-    @Test
-    fun carryingIsLimited() {
-        assertTrue(canCarryMoreBait(case(carried = List(MAX_BAIT_CARRIED - 1) { Lure.FISH })))
-        assertFalse(canCarryMoreBait(case(carried = List(MAX_BAIT_CARRIED) { Lure.FISH })))
     }
 
     @Test

@@ -77,7 +77,10 @@ class NeighborsTest {
         val reached = reachedStates("MT", met).toSet()
         val wire = wireCases("MT", journal, edition = 7L)
         assertTrue(wire.isNotEmpty())
-        assertTrue(wire.size <= MAX_WIRE_STORIES)
+        assertTrue(wire.map { it.state }.distinct().size <= MAX_WIRE_PAPERS)
+        val states = wire.map { it.state }
+        val runs = states.filterIndexed { i, state -> i == 0 || states[i - 1] != state }
+        assertEquals(states.distinct(), runs, "each state's stories run together")
         assertTrue(wire.all { it.state in reached })
         assertTrue(wire.none { it.answerId in met })
         assertEquals(wire.size, wire.map { it.answerId }.distinct().size, "one story per creature")

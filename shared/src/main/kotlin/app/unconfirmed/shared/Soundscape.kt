@@ -12,14 +12,19 @@ import kotlin.random.Random
  * The game's music, made up as it plays rather than read from recordings. It's built to sit
  * quietly under a walk without ever quite settling:
  *  - a low D drone that slowly beats against itself, with a sub-bass beneath
- *  - a pad of slow minor chords whose notes slide into one another
+ *  - a pad of minor chords whose notes slide into one another, wandering at random through a
+ *    pool of them rather than going round a loop
  *  - wind: filtered noise that gusts and drops away
  *  - stray music-box bells from a dark (Phrygian) scale, trailing off through an echo
- *  - with [tension] up, as in an encounter: a heartbeat, a high tremolo rubbing a semitone apart,
- *    and a second drone a semitone above the first
+ *  - with [tension] up, as the creature gets closer: the chords turn sour and change faster, the
+ *    pad darkens and wavers, the wind picks up, and a plucked bass pulse comes in, keeping time
+ *    with a heartbeat that quickens as it climbs. Up high, as in an encounter: a high tremolo
+ *    rubbing a semitone apart, and a second drone a semitone above the first
  *
  * [chime] plays the cue for a clue turning up: three bright bells rising to a sour note, with the
  * music ducking under it. [call] plays a creature's own call when it shows itself, ducked the same way.
+ * [farCall] plays it from far off: muffled, quieter, and trailing away in the echo. With [hiss] on,
+ * a recorder's tape hiss runs under everything.
  *
  * Call [render] from one audio thread. The other controls may be set from any thread.
  */
@@ -37,6 +42,23 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
 
     @Volatile private var callRequested: String? = null
     private var calling: CreatureCall? = null
+
+    @Volatile private var lureRequested: Lure? = null
+    private var luring: LureSound? = null
+
+    @Volatile private var cueRequested: FieldCue? = null
+
+    @Volatile private var farCallRequested: Pair<String, Float>? = null
+    private var farCalling: CreatureCall? = null
+    private var farLevel = 0f
+    private var farLow = 0f
+    private var farLower = 0f
+
+    /** Whether a recorder's tape hiss is running. Eased in and out. */
+    @Volatile var hiss = false
+    private var hissNow = 0f
+    private var hissLast = 0f
+    private var cueing: FieldCueSound? = null
     private var calls = 0
 
     private val rate = sampleRate.toFloat()
@@ -58,6 +80,24 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
     /** Plays the call of a creature showing itself. [kind] is its call trait, as its audio clue has it. */
     fun call(kind: String) {
         callRequested = kind
+    }
+
+    /** Plays the sound of the player setting out [lure]. */
+    fun lure(lure: Lure) {
+        lureRequested = lure
+    }
+
+    /**
+     * Plays a creature's call from far off, muffled by the distance. [kind] is its call trait, and
+     * [level] how loud, from 0 to 1.
+     */
+    fun farCall(kind: String, level: Float) {
+        farCallRequested = kind to level.coerceIn(0f, 1f)
+    }
+
+    /** Plays one of the small sounds of the walk: see [FieldCue]. */
+    fun cue(cue: FieldCue) {
+        cueRequested = cue
     }
 
     /** Fills [out] with the next samples, mono, from -1 to 1. */
@@ -96,22 +136,42 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
 
     // ---- Pad ---------------------------------------------------------------------------------------
 
-    private val padVoices = Array(3) { PadVoice(rate) }
-    private var chordIndex = -1
+    private val padVoices = Array(4) { PadVoice(rate) }
+    private var chord = CALM_CHORDS[0]
+    private var nextChord = 0f
+
+    /** For tests: how many times the chord has changed, and which chords have played. */
+    internal var chordChanges = 0
+        private set
+    internal val chordsHeard = HashSet<List<Int>>()
+
+    /** The next chord: never the same one again, and the tenser it is, the likelier a sour one. */
+    private fun changeChord(seconds: Float) {
+        val pool = if (random.nextFloat() < (tensionNow * 1.3f).coerceAtMost(0.9f)) TENSE_CHORDS else CALM_CHORDS
+        var next = pool[random.nextInt(pool.size)]
+        if (next === chord) next = pool[(pool.indexOf(next) + 1) % pool.size]
+        chord = next
+        chordChanges++
+        chordsHeard += chord.toList()
+        chord.forEachIndexed { v, note -> padVoices[v].target = midiHz(note) }
+        // Long and slow while it's quiet, quicker as it closes in, never quite regular.
+        val length = CHORD_SECONDS + (FAST_CHORD_SECONDS - CHORD_SECONDS) * tensionNow
+        nextChord = seconds + length * (0.8f + 0.4f * random.nextFloat())
+    }
 
     private fun pad(seconds: Float): Float {
-        val chord = ((seconds / CHORD_SECONDS).toInt()) % CHORDS.size
-        if (chord != chordIndex) {
-            chordIndex = chord
-            CHORDS[chord].forEachIndexed { v, f -> padVoices[v].target = f }
-        }
+        if (seconds >= nextChord) changeChord(seconds)
+        // Tenser, the notes slide over faster, the sound darkens, and it starts to waver.
+        val glide = 0.9f - 0.5f * tensionNow
+        val tone = 0.25f - 0.15f * tensionNow
+        val waver = 1f - 0.35f * tensionNow * (0.5f + 0.5f * sine(seconds * (1.5f + 5f * tensionNow)))
         var sum = 0f
         padVoices.forEachIndexed { v, voice ->
             // Each note swells on its own slow cycle, so the chord shimmers.
             val swell = 0.55f + 0.45f * sine(seconds * (0.06f + v * 0.023f) + v * 0.31f)
-            sum += voice.next() * swell
+            sum += voice.next(glide, tone) * swell
         }
-        return sum * 0.075f
+        return sum * 0.058f * waver
     }
 
     private class PadVoice(private val rate: Float) {
@@ -122,13 +182,59 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
         private val octave = Osc(rate)
         private var low = 0f
 
-        fun next(): Float {
+        /** [glide] is how many seconds it takes to slide most of the way to a new note; [tone] how bright it is. */
+        fun next(glide: Float, tone: Float): Float {
             if (freq == 0f) freq = target
-            // Glides to each new note over a couple of seconds, so the chords bend into one another.
-            freq += (target - freq) * (1f / (rate * 0.9f))
+            // Glides to each new note, so the chords bend into one another.
+            freq += (target - freq) * (1f / (rate * glide))
             val raw = a.next(freq) + b.next(freq * 1.0035f) + octave.next(freq * 2.001f) * 0.3f
-            low += (raw - low) * 0.25f
+            low += (raw - low) * tone
             return low
+        }
+    }
+
+    // ---- Pulse -------------------------------------------------------------------------------------
+
+    private val plucks = ArrayList<Pluck>()
+    private var pulseStep = 0
+
+    /** Plucks the next note of the bass pulse, from the chord that's playing. */
+    private fun pluck() {
+        val level = ((tensionNow - PULSE_FROM) / 0.3f).coerceIn(0f, 1f)
+        if (level <= 0f) return
+        val note = chord[PULSE_PATTERN[pulseStep % PULSE_PATTERN.size]]
+        // Now and then, when it's tense, a note is pushed up a semitone.
+        val sour = if (random.nextFloat() < tensionNow * 0.25f) 1 else 0
+        plucks += Pluck(midiHz(note + 12 + sour), 0.1f * level * (if (pulseStep % 2 == 0) 1f else 0.65f), rate)
+        pulseStep++
+    }
+
+    private fun plucks(): Float {
+        var sum = 0f
+        val each = plucks.iterator()
+        while (each.hasNext()) {
+            val pluck = each.next()
+            sum += pluck.next()
+            if (pluck.done) each.remove()
+        }
+        return sum
+    }
+
+    /** A soft, muted bass pluck with an octave above it, so a phone speaker can carry it. */
+    private class Pluck(private val freq: Float, private val level: Float, private val rate: Float) {
+        private val root = Osc(rate)
+        private val upper = Osc(rate)
+        private var age = 0
+        private var low = 0f
+        var done = false
+            private set
+
+        fun next(): Float {
+            val t = age++ / rate
+            val raw = root.next(freq) * exp(-t * 5f) + upper.next(freq * 2f) * 0.5f * exp(-t * 9f)
+            low += (raw - low) * 0.3f
+            if (t > 1f) done = true
+            return low * (1f - exp(-t * 300f)) * level
         }
     }
 
@@ -142,7 +248,8 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
 
     private fun wind(seconds: Float): Float {
         if (seconds >= nextGust) {
-            gustTarget = 0.15f + random.nextFloat() * random.nextFloat()
+            // Gustier the closer it feels.
+            gustTarget = 0.15f + random.nextFloat() * random.nextFloat() * (1f + tensionNow) + 0.15f * tensionNow
             nextGust = seconds + 2f + random.nextFloat() * 6f
         }
         gust += (gustTarget - gust) * (1f / (rate * 1.6f))
@@ -258,6 +365,8 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
             thumpAge = 0f
             thumpFreq = if (beatPhase < 0.28f) 62f else 52f
         }
+        // The bass pulse plucks twice to each heartbeat, so it quickens along with it.
+        if (beatPhase < before || (before < 0.5f && beatPhase >= 0.5f)) pluck()
         var heart = 0f
         if (thumpAge >= 0f) {
             val t = thumpAge / rate
@@ -296,9 +405,53 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
             calling = CreatureCall(kind, rate, seed = calls++)
             duck = 1f
         }
-        val call = calling?.let { voice ->
-            voice.next().also { if (voice.done) calling = null }
+        lureRequested?.let { lure ->
+            lureRequested = null
+            luring = LureSound(lure, rate, seed = calls++)
+            duck = 1f
+        }
+        cueRequested?.let { cue ->
+            cueRequested = null
+            cueing = FieldCueSound(cue, rate, seed = calls++)
+            duck = maxOf(duck, 0.6f)
+        }
+        farCallRequested?.let { (kind, level) ->
+            farCallRequested = null
+            farCalling = CreatureCall(kind, rate, seed = calls++)
+            farLevel = level
+            duck = maxOf(duck, 0.2f)
+        }
+        // Two gentle low-passes take the edge off, the way distance and trees do.
+        val far = farCalling?.let { voice ->
+            val raw = voice.next()
+            farLow += (raw - farLow) * 0.35f
+            farLower += (farLow - farLower) * 0.35f
+            if (voice.done) farCalling = null
+            farLower * farLevel
         } ?: 0f
+        hissNow += ((if (hiss) 1f else 0f) - hissNow) * (1f / (rate * 0.25f))
+        val tape = if (hissNow > 0.001f) {
+            val noise = random.nextFloat() * 2f - 1f
+            // The difference of two samples keeps only the high fizz of the tape.
+            val fizz = noise - hissLast
+            hissLast = noise
+            fizz * 0.025f * hissNow
+        } else {
+            0f
+        }
+        val call = (
+            calling?.let { voice ->
+                voice.next().also { if (voice.done) calling = null }
+            } ?: 0f
+            ) + (
+            luring?.let { voice ->
+                voice.next().also { if (voice.done) luring = null }
+            } ?: 0f
+            ) + (
+            cueing?.let { voice ->
+                voice.next().also { if (voice.done) cueing = null }
+            } ?: 0f
+            )
         val ease = 1f / (rate * 2.5f)
         tensionNow += (tension.coerceIn(0f, 1f) - tensionNow) * ease
         musicNow += ((if (music) 1f else 0f) - musicNow) * (1f / (rate * 1.5f))
@@ -310,12 +463,13 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
         if (musicNow > 0.001f) {
             scheduleBells(seconds)
             bell = bells(seconds, loud = false) * musicNow
-            musicMix = (drone(seconds) + pad(seconds) + wind(seconds) + tense(seconds)) * musicNow
+            musicMix = (drone(seconds) + pad(seconds) + wind(seconds) + tense(seconds) + plucks()) * musicNow
         }
         val cue = bells(seconds, loud = true) + call
-        val wet = echo(bell + cue * 0.6f)
+        // Far calls go mostly into the echo, so they seem to come from across the valley.
+        val wet = echo(bell + cue * 0.6f + far * 1.2f)
         // The music dips under the clue cue, then comes back up.
-        val mixed = (musicMix + bell * 0.7f) * MUSIC_LEVEL * (1f - 0.55f * duck) + cue + wet * 0.55f
+        val mixed = (musicMix + bell * 0.7f) * MUSIC_LEVEL * (1f - 0.55f * duck) + cue + far * 0.5f + tape + wet * 0.55f
         return softClip(mixed * volumeNow)
     }
 
@@ -323,7 +477,15 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
     private fun sine(cycles: Float): Float = sineAt(cycles - floor(cycles))
 
     private companion object {
+        /** How long a chord lasts, on average, when all's quiet, and when it's right there. */
         const val CHORD_SECONDS = 13f
+        const val FAST_CHORD_SECONDS = 5f
+
+        /** How tense it has to be before the bass pulse comes in. */
+        const val PULSE_FROM = 0.08f
+
+        /** Which of the chord's notes the pulse plucks, in turn: root, third, fifth, third. */
+        val PULSE_PATTERN = intArrayOf(0, 1, 2, 1)
 
         /** The drone's second, third and fourth harmonics. */
         val DRONE_OVERTONES = floatArrayOf(0.32f, 0.2f, 0.1f)
@@ -336,13 +498,38 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
         const val D5 = 587.33f
         const val D6 = 1174.66f
 
-        /** Slow, sad and a little off: D minor, B-flat with a seventh, G minor with a ninth, then the flat second. */
-        val CHORDS = arrayOf(
-            floatArrayOf(146.83f, 174.61f, 220.00f),
-            floatArrayOf(116.54f, 174.61f, 220.00f),
-            floatArrayOf(98.00f, 116.54f, 220.00f),
-            floatArrayOf(155.56f, 196.00f, 233.08f),
+        /**
+         * The quiet chords, as MIDI notes, lowest first: sad and a little off, all round D minor.
+         * Dm7, Dm add9, B-flat maj7, Gm9, F over C, A minor, C add9 over E, G minor over B-flat,
+         * and E-flat maj7, the flat second that keeps it from ever feeling safe.
+         */
+        val CALM_CHORDS = arrayOf(
+            intArrayOf(50, 53, 57, 60),
+            intArrayOf(50, 53, 57, 64),
+            intArrayOf(46, 53, 57, 62),
+            intArrayOf(43, 46, 53, 57),
+            intArrayOf(48, 53, 57, 60),
+            intArrayOf(45, 48, 52, 57),
+            intArrayOf(52, 55, 60, 62),
+            intArrayOf(46, 50, 55, 58),
+            intArrayOf(51, 55, 58, 62),
         )
+
+        /**
+         * The sour chords, for when it's close: D diminished, E-flat over D, B-flat augmented,
+         * G-sharp diminished seventh a tritone off the root, D minor with a major seventh, and A7
+         * with a flat ninth.
+         */
+        val TENSE_CHORDS = arrayOf(
+            intArrayOf(50, 53, 56, 62),
+            intArrayOf(50, 51, 55, 58),
+            intArrayOf(46, 50, 54, 58),
+            intArrayOf(44, 47, 50, 53),
+            intArrayOf(50, 53, 57, 61),
+            intArrayOf(45, 49, 52, 58),
+        )
+
+        fun midiHz(note: Int): Float = 440f * 2f.pow((note - 69) / 12f)
 
         /** Semitones above D for the stray bells: D Phrygian, dark but still tuneful. */
         val PHRYGIAN = intArrayOf(0, 1, 3, 5, 7, 8, 10, 12, 13, 15)

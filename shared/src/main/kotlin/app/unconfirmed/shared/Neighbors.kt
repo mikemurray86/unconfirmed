@@ -57,8 +57,8 @@ val STATE_NEIGHBORS: Map<String, List<String>> = mapOf(
     "WY" to listOf("CO", "ID", "MT", "NE", "SD", "UT"),
 )
 
-/** How many papers from neighboring states the front page runs at once. */
-const val MAX_WIRE_STORIES = 4
+/** How many neighboring states' papers reach the player at once. */
+const val MAX_WIRE_PAPERS = 4
 
 /** The creatures the player has a journal entry for, however well they did. */
 fun metCreatures(journal: List<JournalEntry>): Set<String> = journal.map { it.creatureId }.toSet()
@@ -97,25 +97,29 @@ private fun reachedDistances(home: String?, met: Set<String>): Map<String, Int> 
 }
 
 /**
- * The stories from neighboring states that today's paper runs alongside the local ones: cases from
- * [reachedStates] about creatures the player hasn't met yet, one per creature, nearest states first.
- * Among states the same distance away, which ones run changes with each [edition], so coming back
- * another day turns up different ones. At most [limit] are run.
+ * The stories from neighboring states' papers that reach the player: cases from [reachedStates]
+ * about creatures the player hasn't met yet, one per creature, grouped by state with the nearest
+ * states first. Each state's stories are its own paper's run for [edition] (see [runToday]), and
+ * among states the same distance away, which come first changes with each [edition], so coming
+ * back another day turns up different ones. At most [limit] states' papers are run.
  */
 fun wireCases(
     home: String?,
     journal: List<JournalEntry>,
     edition: Long,
-    limit: Int = MAX_WIRE_STORIES,
+    limit: Int = MAX_WIRE_PAPERS,
 ): List<CaseDefinition> {
     val met = metCreatures(journal)
-    val local = casesIn(home).map { it.answerId }.toSet()
+    val printed = casesIn(home).map { it.answerId }.toMutableSet()
     val random = SeededRandom(edition xor 0x77697265L)
     return reachedDistances(home, met)
-        .flatMap { (state, distance) -> casesIn(state).map { Triple(it, distance, random.nextLong()) } }
-        .filter { (case, _, _) -> case.answerId !in met && case.answerId !in local }
+        .map { (state, distance) -> Triple(state, distance, random.nextLong()) }
         .sortedWith(compareBy({ it.second }, { it.third }))
-        .distinctBy { it.first.answerId }
+        .map { (state, _, _) ->
+            runToday(casesIn(state), edition xor state.hashCode().toLong())
+                .filter { it.answerId !in met && printed.add(it.answerId) }
+        }
+        .filter { it.isNotEmpty() }
         .take(limit)
-        .map { it.first }
+        .flatten()
 }

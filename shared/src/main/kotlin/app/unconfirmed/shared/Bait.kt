@@ -44,9 +44,6 @@ const val HEAT_PER_WRONG_LURE = HEAT_PER_WRONG_GUESS / 2
 /** On average, how far the player goes before coming across bait. */
 const val MEAN_BAIT_METERS = 220.0
 
-/** How much bait the player can carry at once. More won't turn up until some is used. */
-const val MAX_BAIT_CARRIED = 3
-
 /** Bait left lying is lost once the player has gone this far past it. */
 const val BAIT_LEFT_BEHIND_METERS = 40.0
 
@@ -92,6 +89,3 @@ fun baitTurnsUp(movedMeters: Double, roll: Double): Boolean =
 
 /** Which lure is lying there. Any of them can turn up, whatever the case. [roll] is from 0 to 1. */
 fun lureAt(roll: Double): Lure = Lure.entries[(roll * Lure.entries.size).toInt().coerceIn(0, Lure.entries.size - 1)]
-
-/** Whether the player has room to pick up more bait. */
-fun canCarryMoreBait(case: ActiveCase): Boolean = case.bait.size < MAX_BAIT_CARRIED

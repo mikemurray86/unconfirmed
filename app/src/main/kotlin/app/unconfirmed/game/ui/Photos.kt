@@ -1,15 +1,19 @@
 package app.unconfirmed.game.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
@@ -78,7 +83,7 @@ fun PhotoImage(photo: Photo, creatureId: String, scene: Scene, region: Region, m
                 sky = sky,
                 headingDegrees = photo.headingDegrees,
                 walkedMeters = 0.0,
-                hintBearing = null,
+                trail = null,
                 modifier = Modifier.fillMaxSize(),
                 creature = sceneCreature(
                     creatureId,
@@ -148,26 +153,55 @@ fun PhotoPrint(
     }
 }
 
-/** [photo] blown up to fill most of the screen, with when it was taken. Tap anywhere to close. */
+/**
+ * [photo] blown up to fill the whole screen, on black, with its caption, when it was taken and its
+ * score underneath. Tap anywhere, or go back, to close.
+ */
 @Composable
 fun PhotoViewer(photo: Photo, creatureId: String, scene: Scene, region: Region, onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose) {
-        Column(
-            Modifier.fillMaxWidth().clickable(onClick = onClose),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .clickable(onClickLabel = "Close", onClick = onClose)
+                .safeDrawingPadding()
+                .padding(12.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            PhotoPrint(photo, creatureId, scene, region, width = 300.dp)
-            Text(
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(photo.takenAtMillis)) +
-                    " · ${photo.score} of 100",
-                fontFamily = FieldFont,
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.8f),
-            )
+            // The photo is square: as big as fits, leaving room underneath for the caption.
+            val side = minOf(maxWidth, maxHeight - VIEWER_CAPTION_HEIGHT).coerceAtLeast(0.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PhotoImage(photo, creatureId, scene, region, Modifier.size(side))
+                Text(
+                    shotCaption(photo.score),
+                    fontFamily = HandFont,
+                    fontSize = 22.sp,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+                Text(
+                    DateFormat.getDateTimeInstance(
+                        DateFormat.MEDIUM,
+                        DateFormat.SHORT,
+                    ).format(Date(photo.takenAtMillis)) +
+                        " · ${photo.score} of 100",
+                    fontFamily = FieldFont,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                )
+            }
         }
     }
 }
+
+/** Room left under the full-screen photo for its caption and date. */
+private val VIEWER_CAPTION_HEIGHT = 80.dp
 
 /** What the player might pencil under a shot. */
 fun shotCaption(score: Int): String = when {

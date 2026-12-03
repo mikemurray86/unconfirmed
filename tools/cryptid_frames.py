@@ -2354,6 +2354,217 @@ def menehune(phase):
     return art
 
 
+# ---- Ordinary animals -------------------------------------------------------------------------------
+# Not cryptids: the deer, raccoon and owl behind a false alarm, glimpsed making off while the player
+# searches. They're drawn the same way, in their own plain colours, and kept small and quick.
+
+DEER = "#7B5B3F"
+DEER_FAR = "#5D4430"
+DEER_DETAIL = "#4B3727"
+DEER_MOON = "#C9AE88"
+DEER_WHITE = "#EEE8DC"
+
+
+def deer(phase):
+    """A white-tailed deer bounding away, flag up: gathered on landing, stretched out in the air."""
+    t = (phase / (2 * math.pi)) % 1.0
+    g = 0.5 + 0.5 * math.sin(2 * math.pi * (t - 0.1))  # 1 stretched out, 0 gathered up
+    lift = 9.0 * math.sin(math.pi * (t - 0.16) / 0.46) if 0.16 <= t <= 0.62 else 0.0
+    pitch = 7 * math.sin(2 * math.pi * (t - 0.02))
+    stretch = 1 + 0.07 * (2 * g - 1)
+    body = Frame((0, 0), pitch)
+
+    def hind_leg(off):
+        # Gathered: driven forward under the belly. Stretched: trailing far out behind.
+        a = 30 - 95 * g + off
+        hip = body(13 * stretch, 0)
+        stifle = ray(hip, a + 35, 10)
+        hock = ray(stifle, a - 30, 11)
+        fetlock = ray(hock, a + 8 + 25 * (1 - g), 12)
+        hoof = ray(fetlock, a + 45, 3)
+        return hip, stifle, hock, fetlock, hoof
+
+    def fore_leg(off):
+        # Stretched: reaching out ahead to land. Gathered: folded up under the chest.
+        a = -25 + 90 * g + off
+        sh = body(-12 * stretch, 1)
+        elbow = ray(sh, a - 5, 9)
+        knee = ray(elbow, a, 10)
+        fetlock = ray(knee, a - 15 - 70 * (1 - g), 11)
+        hoof = ray(fetlock, a + 30 - 40 * (1 - g), 3)
+        return sh, elbow, knee, fetlock, hoof
+
+    hinds = [hind_leg(6), hind_leg(-4)]
+    fores = [fore_leg(10), fore_leg(-6)]
+    low = lowest([p for l in hinds + fores for p in l[1:]]) + 1.0
+    off = (50.0, GROUND - low - lift)
+
+    def place(p):
+        return (p[0] + off[0], p[1] + off[1])
+
+    body = Frame(place((0, 0)), pitch)
+    art = Art()
+
+    def leg(parts, color, radii):
+        pts = [place(p) for p in parts]
+        art.fill(color, "".join(capsule(pts[i], pts[i + 1], radii[i], radii[i + 1]) for i in range(4)))
+        art.fill(INK, capsule(pts[3], pts[4], 1.0, 0.9))
+        return pts
+
+    leg(hinds[1], DEER_FAR, (4.5, 2.4, 1.3, 1.0, 0.9))
+    leg(fores[1], DEER_FAR, (3.0, 1.8, 1.3, 1.0, 0.9))
+
+    # A long neck held up and forward, the head out level, big ears turned back as it runs.
+    neck_base, neck_top = body(-12 * stretch, -4), body(-19 * stretch, -17)
+    head = Frame(neck_top, -18 + 8 * g)
+    torso = shape(body, [
+        ("M", -15 * stretch, -2), ("C", -15 * stretch, -7, -10, -9, -3, -8.5), ("C", 4, -8, 11, -9, 15 * stretch, -6),
+        ("C", 18 * stretch, -3, 17 * stretch, 3, 13, 4.5), ("C", 7, 5.5, 0, 5, -6, 5.5),
+        ("C", -11, 6, -15 * stretch, 3, -15 * stretch, -2), ("Z",),
+    ])
+    # The muzzle points forward (to the left) and a little down; the ears sit back on the crown.
+    skull = shape(head, [
+        ("M", 3, -2.2), ("C", 3, -4.5, -3, -4.5, -6, -3), ("L", -11.5, -0.8), ("C", -12.8, -0.2, -12.6, 1.8, -11.2, 2.2),
+        ("L", -5, 3), ("C", -1, 3.6, 3, 2, 3, -2.2), ("Z",),
+    ])
+    ears = capsule(head(1, -3), head(6, -8), 1.3, 2.0) + capsule(head(-0.5, -3.2), head(3.5, -9), 1.2, 1.8)
+    art.fill(DEER, torso + skull + ears + capsule(neck_base, neck_top, 5.2, 3.2))
+    art.fill(INK, circle(head(-12, 0.7), 0.9))
+
+    # The white flag: the tail thrown straight up, white underneath, as deer do when they run.
+    tail_root = body(15.5 * stretch, -5)
+    tail_tip = ray(tail_root, 175 - 20 * g, 6.5)
+    art.fill(DEER_WHITE, capsule(tail_root, tail_tip, 2.4, 2.0))
+    art.fill(DEER_WHITE, shape(body, [("M", 11, 4), ("C", 14, 4.5, 16, 2, 16, -1), ("L", 13, 0), ("Z",)]))
+
+    for parts, radii in ((hinds[0], (5.0, 2.6, 1.4, 1.05, 0.9)), (fores[0], (3.3, 2.0, 1.35, 1.05, 0.9))):
+        leg(parts, DEER, radii)
+    art.fill(DEER_WHITE, capsule(head(-3, 2.2), head(-9, 1.8), 0.8, 0.6))
+    art.stroke(DEER_DETAIL, "".join([
+        shape(body, [("M", -9, -5), ("C", -7, -1, -8, 3, -10, 5)]),
+        shape(body, [("M", 7, -6), ("C", 11, -3, 11, 1, 9, 4)]),
+    ]), 0.6, 0.9)
+    art.stroke(DEER_MOON, "".join([
+        shape(body, [("M", -12, -6.5), ("C", -6, -8.8, 4, -8.2, 13, -7)]),
+        segment(neck_base, neck_top, 0.15, 0.9),
+        shape(head, [("M", 0, -3.6), ("C", -3, -4, -6, -3.2, -10, -1.4)]),
+    ]), 0.6, 0.45)
+    eyes(art, "#9BD15A", [head(-4.5, -1.4)], 1.2, 0.5)
+    return art
+
+
+RACCOON = "#7A766C"
+RACCOON_FAR = "#5E5B54"
+RACCOON_DARK = "#24221E"
+RACCOON_LIGHT = "#CFC9BB"
+RACCOON_MOON = "#D7D1C4"
+
+
+def raccoon(phase):
+    """A raccoon scuttling off at a hunched trot, its back arched high and its ringed tail out behind."""
+    near_h, near_f = phase, phase + math.pi
+    far_h, far_f = phase + math.pi, phase
+
+    def leg(ph, top, length, back):
+        a = (-18 if back else 18) * 0 - 32 * math.sin(ph)
+        mid = ray(top, a + (10 if back else -6), length * 0.55)
+        bend = 30 * max(0.0, math.sin(ph - math.pi * 0.6)) ** 1.2
+        foot = ray(mid, a - bend + (-14 if back else 8), length * 0.5)
+        toe = ray(foot, a + 90 - bend * 0.5, 2.4)
+        return mid, foot, toe
+
+    rise = 0.8 * math.sin(2 * phase + 0.4)
+    body = Frame((0, rise), 2 * math.sin(2 * phase))
+    hip, sh = body(9, 0), body(-9, 2)
+    legs = {"hn": leg(near_h, hip, 10, True), "hf": leg(far_h, hip, 10, True),
+            "fn": leg(near_f, sh, 8.5, False), "ff": leg(far_f, sh, 8.5, False)}
+    low = lowest([p for l in legs.values() for p in l]) + 0.8
+    off = (52.0, GROUND - low)
+
+    def place(p):
+        return (p[0] + off[0], p[1] + off[1])
+
+    body = Frame(place((0, rise)), 2 * math.sin(2 * phase))
+    head = Frame(body(-15, -1), -6 + 4 * math.sin(2 * phase))
+    art = Art()
+
+    def limb(l, top, color, r):
+        m, fo, tp = (place(p) for p in l)
+        art.fill(color, capsule(top, m, r, r * 0.7) + capsule(m, fo, r * 0.7, r * 0.55) + capsule(fo, tp, r * 0.55, r * 0.5))
+
+    limb(legs["hf"], body(9, 0), RACCOON_FAR, 3.2)
+    limb(legs["ff"], body(-9, 2), RACCOON_FAR, 2.4)
+
+    # The bushy tail, held out low behind, with its dark rings.
+    tail = [body(13, -4)]
+    angle = -70.0
+    for i in range(7):
+        angle += 3 + 5 * math.sin(phase * 2 - i * 0.6)
+        tail.append(ray(tail[-1], angle, 2.6))
+    for i in range(7):
+        art.fill(RACCOON_DARK if i % 2 else RACCOON, capsule(tail[i], tail[i + 1], 3.2 - i * 0.1, 3.1 - i * 0.1))
+    art.fill(RACCOON_DARK, circle(tail[-1], 2.6))
+
+    # A round, high-humped back: raccoons run with their hindquarters up.
+    torso = shape(body, [
+        ("M", -12, 1), ("C", -12, -5, -6, -9.5, 2, -10), ("C", 9, -10.5, 14, -6, 14, 0),
+        ("C", 14, 4, 10, 5.5, 4, 5.5), ("L", -6, 5.5), ("C", -10, 5.5, -12, 4, -12, 1), ("Z",),
+    ])
+    skull = shape(head, [
+        ("M", 3, -3), ("C", 1, -6, -4, -6, -7, -3.5), ("L", -10.5, -0.5), ("C", -11, 0.5, -10.5, 1.2, -9.5, 1.2),
+        ("L", -4, 2.5), ("C", 0, 3.5, 4, 1.5, 3, -3), ("Z",),
+    ])
+    ears = shape(head, [("M", -1, -5), ("L", 0.5, -8.5), ("L", 2.5, -4.5), ("Z",)])
+    art.fill(RACCOON, torso + skull + ears)
+    # The pale face round the black mask.
+    art.fill(RACCOON_LIGHT, shape(head, [("M", -1, -5.2), ("C", -4, -5.5, -7, -3.8, -9, -1.5), ("L", -6, -1), ("C", -4, -3, -2, -3.5, -1, -5.2), ("Z",)]))
+    art.fill(RACCOON_DARK, shape(head, [("M", 0.5, -3.5), ("C", -2, -4, -5, -3.2, -7, -1.6), ("C", -5, -0.4, -2, -0.6, 0.5, -1.5), ("Z",)]))
+    art.fill(RACCOON_DARK, circle(head(-10.2, 0.2), 0.8))
+
+    limb(legs["hn"], body(9, 0), RACCOON, 3.4)
+    limb(legs["fn"], body(-9, 2), RACCOON, 2.5)
+    art.stroke(RACCOON_DARK, "".join(tufts(body(-6, -8), body(10, -9), 1.0, 5, side=1, length=1.2)), 0.5, 0.7)
+    art.stroke(RACCOON_MOON, shape(body, [("M", -9, -5.5), ("C", -4, -9.6, 5, -10.4, 11, -7)]), 0.6, 0.45)
+    eyes(art, "#F0C24A", [head(-4.2, -2.4)], 1.1, 0.45)
+    return art
+
+
+OWL = "#6E5A44"
+OWL_DARK = "#43362A"
+OWL_FACE = "#B29772"
+OWL_MOON = "#CDB997"
+OWL_WING = [(0, -1.5), (8, -3), (16, -3.5), (24, -2.5), (29, 0), (30, 4), (28, 8), (24, 11), (19, 11.5),
+            (15, 10.5), (11, 11.5), (6, 10.5), (2, 9), (0, 7)]
+
+
+def owl(phase):
+    """A great horned owl seen from behind and below as it flies off: broad rounded wings, soft slow beats."""
+    bob = 2.2 * math.sin(phase - 0.5)
+    angle = wingbeat(phase, 6, 24, 30, 0.9, droop=6)
+    chord = 0.85 - 0.15 * math.cos(phase)
+    wl, wr = pair((45, 52 + bob), (55, 52 + bob), angle, chord)
+    art = Art()
+    for w in (wl, wr):
+        art.fill(OWL, w.poly(OWL_WING))
+        # Barred flight feathers, and the slotted tips.
+        art.stroke(OWL_DARK, "".join(w.line([(x, 1), (x + 1.5, 10)]) for x in (8, 13, 18, 23)), 0.9, 0.7)
+        art.stroke(OWL_DARK, w.line([(2, 4), (14, 3.5), (27, 5)]), 0.7, 0.6)
+    art.stroke(OWL_MOON, wl.line([(1, -1.5), (10, -3.2), (20, -3.2), (27, -1.2)]), 0.7, 0.45)
+    art.stroke(OWL_MOON, wr.line([(1, -1.5), (10, -3.2), (20, -3.2)]), 0.6, 0.25)
+    # A short, fanned tail and a round, heavy body.
+    art.fill(OWL_DARK, path([("M", 46.5, 60), ("L", 44, 69), ("C", 47, 70.5, 53, 70.5, 56, 69), ("L", 53.5, 60), ("Z",)], 0, bob))
+    body = [("M", 50, 43), ("C", 56, 43, 58.5, 49, 58, 54), ("C", 57.5, 59, 54.5, 62, 50, 62),
+            ("C", 45.5, 62, 42.5, 59, 42, 54), ("C", 41.5, 49, 44, 43, 50, 43), ("Z",)]
+    head = [("M", 50, 36), ("C", 54.5, 36, 56, 39, 55.5, 42.5), ("C", 55, 45, 52.5, 46, 50, 46),
+            ("C", 47.5, 46, 45, 45, 44.5, 42.5), ("C", 44, 39, 45.5, 36, 50, 36), ("Z",)]
+    tufts_ = [("M", 45.5, 38), ("L", 44.5, 33), ("L", 47.5, 36.5), ("Z",), ("M", 54.5, 38), ("L", 55.5, 33), ("L", 52.5, 36.5), ("Z",)]
+    art.fill(OWL, path(body, 0, bob) + path(head, 0, bob) + path(tufts_, 0, bob))
+    art.stroke(OWL_DARK, path([("M", 46, 48), ("L", 47.5, 49), ("M", 50, 49), ("L", 50, 50.5), ("M", 54, 48), ("L", 52.5, 49),
+                                ("M", 45.5, 53), ("L", 47, 54.5), ("M", 50, 54), ("L", 50, 55.5), ("M", 54.5, 53), ("L", 53, 54.5)], 0, bob), 0.7, 0.8)
+    art.stroke(OWL_MOON, path([("M", 45.2, 40), ("C", 46, 37.3, 48, 36.2, 50, 36.2), ("M", 42.6, 51), ("C", 42.6, 55, 44, 58.5, 46.5, 60.5)], 0, bob), 0.6, 0.45)
+    return art
+
+
 CREATURES = {
     "bigfoot": (bigfoot, "walk", "Bigfoot mid-stride, arms swinging."),
     "prairie_giant": (prairie_giant, "walk", "The Prairie Giant: very tall and thin, long fingers at its sides."),
@@ -2382,7 +2593,14 @@ CREATURES = {
     "menehune": (menehune, "walk", "Two Menehune walking at night, each with a stone on the shoulder."),
 }
 
-CYCLE = {"walk": "Walk frame", "fly": "Wingbeat frame", "stand": "Standing frame"}
+# Ordinary animals, written as animal_<name>_<kind>_<NN>.xml so they're never taken for a cryptid.
+ANIMALS = {
+    "deer": (deer, "run", "A white-tailed deer bounding away with its white tail up."),
+    "raccoon": (raccoon, "run", "A raccoon scuttling off with its back humped and its ringed tail out behind."),
+    "owl": (owl, "fly", "A great horned owl flying off, seen from behind: broad, rounded, barred wings."),
+}
+
+CYCLE = {"walk": "Walk frame", "fly": "Wingbeat frame", "stand": "Standing frame", "run": "Running frame"}
 
 
 def main():
@@ -2390,17 +2608,18 @@ def main():
     if "--preview" in sys.argv:
         preview = sys.argv[sys.argv.index("--preview") + 1]
         os.makedirs(preview, exist_ok=True)
-    for name, (rig, kind, about) in CREATURES.items():
-        for i in range(FRAMES):
-            art = rig(2 * math.pi * i / FRAMES)
-            comment = f"{about} {CYCLE[kind]} {i + 1} of {FRAMES}, drawn facing left in a 100-unit box."
-            with open(os.path.join(OUT, f"cryptid_{name}_{kind}_{i:02d}.xml"), "w") as out:
-                out.write(art.xml(comment))
-            if preview:
-                with open(os.path.join(preview, f"{name}_{i:02d}.svg"), "w") as out:
-                    out.write(art.svg())
+    for prefix, rigs in (("cryptid", CREATURES), ("animal", ANIMALS)):
+        for name, (rig, kind, about) in rigs.items():
+            for i in range(FRAMES):
+                art = rig(2 * math.pi * i / FRAMES)
+                comment = f"{about} {CYCLE[kind]} {i + 1} of {FRAMES}, drawn facing left in a 100-unit box."
+                with open(os.path.join(OUT, f"{prefix}_{name}_{kind}_{i:02d}.xml"), "w") as out:
+                    out.write(art.xml(comment))
+                if preview:
+                    with open(os.path.join(preview, f"{name}_{i:02d}.svg"), "w") as out:
+                        out.write(art.svg())
     write_kotlin()
-    print(f"Wrote {FRAMES} frames each for {', '.join(CREATURES)}, and CreatureFrames.kt")
+    print(f"Wrote {FRAMES} frames each for {', '.join(list(CREATURES) + list(ANIMALS))}, and CreatureFrames.kt")
 
 
 def write_kotlin():
@@ -2411,15 +2630,16 @@ def write_kotlin():
         "",
         "import app.unconfirmed.game.R",
         "",
-        f"/** Each animated cryptid's frames: {FRAMES} over one full stride for walkers, one wingbeat for fliers, or one loop for those that stand. */",
+        f"/** Each animated cryptid's frames, and the ordinary animals': {FRAMES} over one full stride for walkers and runners, one wingbeat for fliers, or one loop for those that stand. */",
         "internal object CreatureFrames {",
     ]
-    for name, (_, kind, _) in CREATURES.items():
-        camel = name.split("_")[0] + "".join(w.title() for w in name.split("_")[1:])
-        lines.append(f"    val {camel} = listOf(")
-        for i in range(FRAMES):
-            lines.append(f"        R.drawable.cryptid_{name}_{kind}_{i:02d},")
-        lines.append("    )")
+    for prefix, rigs in (("cryptid", CREATURES), ("animal", ANIMALS)):
+        for name, (_, kind, _) in rigs.items():
+            camel = name.split("_")[0] + "".join(w.title() for w in name.split("_")[1:])
+            lines.append(f"    val {camel} = listOf(")
+            for i in range(FRAMES):
+                lines.append(f"        R.drawable.{prefix}_{name}_{kind}_{i:02d},")
+            lines.append("    )")
     lines.append("}")
     with open(KOTLIN, "w") as out:
         out.write("\n".join(lines) + "\n")

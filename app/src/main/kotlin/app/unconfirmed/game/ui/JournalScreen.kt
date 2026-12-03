@@ -285,6 +285,8 @@ private fun CreatureRow(page: CreaturePage, selected: Boolean, onOpen: (String) 
 
 @Composable
 private fun CreatureDetail(page: CreaturePage) {
+    val best = bestPhoto(page.entries)
+    var viewingBest by rememberSaveable { mutableStateOf(false) }
     NotebookPage(seed = page.creatureId.hashCode()) {
         Text(page.name, fontFamily = HandFont, fontSize = 34.sp, lineHeight = 38.sp)
         Text("Reported in ${stateName(page.state)}", fontFamily = HandFont, fontSize = 17.sp, color = BluePencil)
@@ -292,10 +294,11 @@ private fun CreatureDetail(page: CreaturePage) {
             Snapshot(
                 page.creatureId,
                 page.best,
-                bestPhoto(page.entries),
+                best,
                 width = 200.dp,
                 tilt = tiltFor(page.creatureId, 3f),
                 modifier = Modifier.align(Alignment.Center),
+                onOpen = { viewingBest = true },
             )
             RankStamp(
                 page.best,
@@ -329,6 +332,11 @@ private fun CreatureDetail(page: CreaturePage) {
         }
     }
     page.entries.forEach { ReportSlip(it) }
+    val bestScene = best?.let { (entry, _) -> caseById(entry.caseId)?.scene }
+    if (viewingBest && best != null && bestScene != null) {
+        val (entry, photo) = best
+        PhotoViewer(photo, page.creatureId, bestScene, entry.region ?: regionOf(entry.state)) { viewingBest = false }
+    }
 }
 
 /** A typed report, clipped in behind the creature's page, with the photos from that encounter. */
@@ -528,9 +536,16 @@ private fun Snapshot(
     width: Dp,
     tilt: Float,
     modifier: Modifier = Modifier,
+    /** Opens the photo full screen when it's tapped. Only a real photo can be opened. */
+    onOpen: (() -> Unit)? = null,
 ) {
     val scene = photo?.let { (entry, _) -> caseById(entry.caseId)?.scene }
-    Box(modifier.width(width).graphicsLayer { rotationZ = tilt }) {
+    val open = if (onOpen != null && photo != null && scene != null) {
+        Modifier.clickable(onClickLabel = "View photo full screen", role = Role.Button, onClick = onOpen)
+    } else {
+        Modifier
+    }
+    Box(modifier.width(width).graphicsLayer { rotationZ = tilt }.then(open)) {
         PaperSheet(fill = Card, seed = creatureId.hashCode(), shadow = 3.dp, modifier = Modifier.padding(top = 6.dp)) {
             Box(
                 Modifier

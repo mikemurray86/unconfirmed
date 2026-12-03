@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
+import app.unconfirmed.shared.FieldCue
+import app.unconfirmed.shared.Lure
 import app.unconfirmed.shared.Soundscape
 
 /**
@@ -21,7 +23,7 @@ import app.unconfirmed.shared.Soundscape
  * It keeps out of the way:
  *  - nothing plays, or is even worked out, while the game is off screen
  *  - if something else is already playing, like a podcast for the walk, the music stays off and
- *    only the clue cue sounds
+ *    only the cues sound
  *  - the player can turn it all off, and that's remembered
  */
 class SoundPlayer(private val context: Context) {
@@ -74,6 +76,28 @@ class SoundPlayer(private val context: Context) {
     /** A creature's own call, as it shows itself. [kind] is its call trait. */
     fun call(kind: String) {
         if (enabled && wanted) soundscape.call(kind)
+    }
+
+    /** A creature's call from far off, at [level] from 0 to 1. [kind] is its call trait. */
+    fun farCall(kind: String, level: Float) {
+        if (enabled && wanted) soundscape.farCall(kind, level)
+    }
+
+    /** Whether a recorder's tape hiss runs under everything. See [Soundscape.hiss]. */
+    var hiss: Boolean
+        get() = soundscape.hiss
+        set(value) {
+            soundscape.hiss = value
+        }
+
+    /** The sound of the player setting out [lure]. */
+    fun lure(lure: Lure) {
+        if (enabled && wanted) soundscape.lure(lure)
+    }
+
+    /** One of the small sounds of the walk, like a twig snapping or an owl. */
+    fun cue(cue: FieldCue) {
+        if (enabled && wanted) soundscape.cue(cue)
     }
 
     /** On screen and switched on. */

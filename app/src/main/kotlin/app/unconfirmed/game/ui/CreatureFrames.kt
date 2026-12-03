@@ -3,7 +3,7 @@ package app.unconfirmed.game.ui
 
 import app.unconfirmed.game.R
 
-/** Each animated cryptid's frames: 16 over one full stride for walkers, one wingbeat for fliers, or one loop for those that stand. */
+/** Each animated cryptid's frames, and the ordinary animals': 16 over one full stride for walkers and runners, one wingbeat for fliers, or one loop for those that stand. */
 internal object CreatureFrames {
     val bigfoot = listOf(
         R.drawable.cryptid_bigfoot_walk_00,
@@ -454,5 +454,59 @@ internal object CreatureFrames {
         R.drawable.cryptid_menehune_walk_13,
         R.drawable.cryptid_menehune_walk_14,
         R.drawable.cryptid_menehune_walk_15,
+    )
+    val deer = listOf(
+        R.drawable.animal_deer_run_00,
+        R.drawable.animal_deer_run_01,
+        R.drawable.animal_deer_run_02,
+        R.drawable.animal_deer_run_03,
+        R.drawable.animal_deer_run_04,
+        R.drawable.animal_deer_run_05,
+        R.drawable.animal_deer_run_06,
+        R.drawable.animal_deer_run_07,
+        R.drawable.animal_deer_run_08,
+        R.drawable.animal_deer_run_09,
+        R.drawable.animal_deer_run_10,
+        R.drawable.animal_deer_run_11,
+        R.drawable.animal_deer_run_12,
+        R.drawable.animal_deer_run_13,
+        R.drawable.animal_deer_run_14,
+        R.drawable.animal_deer_run_15,
+    )
+    val raccoon = listOf(
+        R.drawable.animal_raccoon_run_00,
+        R.drawable.animal_raccoon_run_01,
+        R.drawable.animal_raccoon_run_02,
+        R.drawable.animal_raccoon_run_03,
+        R.drawable.animal_raccoon_run_04,
+        R.drawable.animal_raccoon_run_05,
+        R.drawable.animal_raccoon_run_06,
+        R.drawable.animal_raccoon_run_07,
+        R.drawable.animal_raccoon_run_08,
+        R.drawable.animal_raccoon_run_09,
+        R.drawable.animal_raccoon_run_10,
+        R.drawable.animal_raccoon_run_11,
+        R.drawable.animal_raccoon_run_12,
+        R.drawable.animal_raccoon_run_13,
+        R.drawable.animal_raccoon_run_14,
+        R.drawable.animal_raccoon_run_15,
+    )
+    val owl = listOf(
+        R.drawable.animal_owl_fly_00,
+        R.drawable.animal_owl_fly_01,
+        R.drawable.animal_owl_fly_02,
+        R.drawable.animal_owl_fly_03,
+        R.drawable.animal_owl_fly_04,
+        R.drawable.animal_owl_fly_05,
+        R.drawable.animal_owl_fly_06,
+        R.drawable.animal_owl_fly_07,
+        R.drawable.animal_owl_fly_08,
+        R.drawable.animal_owl_fly_09,
+        R.drawable.animal_owl_fly_10,
+        R.drawable.animal_owl_fly_11,
+        R.drawable.animal_owl_fly_12,
+        R.drawable.animal_owl_fly_13,
+        R.drawable.animal_owl_fly_14,
+        R.drawable.animal_owl_fly_15,
     )
 }

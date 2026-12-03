@@ -1,22 +1,18 @@
 package app.unconfirmed.game.ui
 
-import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -35,18 +31,23 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.unconfirmed.shared.Landmark
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
 import app.unconfirmed.shared.SeededRandom
 import app.unconfirmed.shared.SkyState
 import app.unconfirmed.shared.TimeOfDay
+import app.unconfirmed.shared.TrailPrint
 import app.unconfirmed.shared.Weather
+import app.unconfirmed.shared.landmarkAt
+import app.unconfirmed.shared.landmarkGap
+import app.unconfirmed.shared.windingTrail
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -57,8 +58,6 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 /** How many degrees of the panorama fit across the screen's shorter side. */
 private const val FIELD_OF_VIEW = 70f
@@ -77,11 +76,7 @@ fun scenePxPerDegree(width: Float, height: Float): Float =
 /** The horizon, as a fraction of the way down the scene. */
 private const val HORIZON = 0.5f
 
-private const val FRAME_MILLIS = 33L
 private const val STILL_SECONDS = 11.7f
-
-/** How often the walk is checked when animations are off, since there's no frame clock to follow. */
-private const val STILL_STEP_MILLIS = 250L
 
 /** A steady walk, in metres per second. */
 private const val WALKING_PACE = 1.4
@@ -154,8 +149,8 @@ private const val NEAR_PARALLAX = 1f
 /**
  * The first-person view while investigating: a cartoon panorama of the kind of place the case is
  * set in, which pans as the player turns. [headingDegrees] is the way they're facing, or null if
- * the phone can't tell, and [hintBearing] is where the next clue's tracks seem to lead. The hint
- * is only a suggestion: walking any way finds the clue. [walkedMeters] makes the view bob along
+ * the phone can't tell, and [trail] is the creature's trail on the ground, leading roughly where
+ * the next clue's tracks seem to go. It's only a suggestion: walking any way finds the clue. [walkedMeters] makes the view bob along
  * while the player walks. With [frozenAt], the scene holds still at that many seconds in, as a
  * photo of it does.
  */
@@ -166,7 +161,7 @@ fun FirstPersonScene(
     sky: SkyState,
     headingDegrees: Double?,
     walkedMeters: Double,
-    hintBearing: Double?,
+    trail: SceneTrail?,
     modifier: Modifier = Modifier,
     creature: SceneCreature? = null,
     frozenAt: Float? = null,
@@ -179,22 +174,22 @@ fun FirstPersonScene(
      * lies the way the player first faced.
      */
     waterBearing: Double? = null,
+    /** The landmarks passed on the walk, for a scene that has them. See [SceneLandmarks]. */
+    landmarks: SceneLandmarks? = null,
+    /**
+     * The clock the scene moves on. Share one with whatever is drawn over the scene, so they redraw
+     * together. Without one, the scene keeps its own. Unused when [frozenAt] is given.
+     */
+    clock: SceneClock? = null,
 ) {
-    val context = LocalContext.current
-    val animate = remember(frozenAt) {
-        frozenAt == null &&
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+    val ticking = when {
+        frozenAt != null -> null
+        clock != null -> clock
+        else -> rememberSceneClock()
     }
-    var seconds by remember(frozenAt) { mutableFloatStateOf(STILL_SECONDS + (frozenAt ?: 0f)) }
-    if (animate) {
-        LaunchedEffect(Unit) {
-            val start = withFrameNanos { it }
-            while (isActive) {
-                seconds = STILL_SECONDS + (withFrameNanos { it } - start) / 1e9f
-                delay(FRAME_MILLIS)
-            }
-        }
-    }
+    val animate = ticking?.animated == true
+    // Read only while drawing, so the clock redraws the scene without recomposing it.
+    val seconds = { STILL_SECONDS + (frozenAt ?: ticking?.seconds ?: 0f) }
     // GPS reports walking in jumps of ten metres or more, so each jump is played back at walking
     // pace. That keeps the scene moving steadily while the player walks, instead of lurching.
     var lastWalked by remember { mutableDoubleStateOf(walkedMeters) }
@@ -208,7 +203,7 @@ fun FirstPersonScene(
     val layout = remember(scene, region) { layoutFor(scene, region) }
     val palette = paletteFor(sky, region)
     val heading = headingDegrees ?: 0.0
-    val hint = hintBearing.takeIf { headingDegrees != null }
+    val shownTrail = trail.takeIf { headingDegrees != null }
 
     // With water, the ground patch is turned so its north runs straight out across the water, and
     // the water's edge runs east and west across it. Otherwise it's true to the compass.
@@ -227,39 +222,71 @@ fun FirstPersonScene(
     // Where the player stands on the ground patch, in metres east and north. Each bit of walking
     // carries them forward the way they're facing, so nearby things come towards them and pass by.
     var walker by remember(layout) { mutableStateOf(Offset.Zero) }
+    // The creature's trail, laid on the ground where the player is. It's laid again further on
+    // when they've followed it to its end, wandered well away from it, or the hint changes.
+    var prints by remember(layout) { mutableStateOf<List<TrailPrint>>(emptyList()) }
+    val currentTrail by rememberUpdatedState(shownTrail)
     val currentStride by rememberUpdatedState(stride)
     val currentHeading by rememberUpdatedState(heading)
     val currentTurn by rememberUpdatedState(turn)
     val currentShore by rememberUpdatedState(shore)
-    if (frozenAt == null) {
-        LaunchedEffect(layout, animate) {
-            var last = currentStride
-            // Which way along the shore the player follows it, east or west across the patch.
-            var along = 1f
-            while (isActive) {
-                withFrameNanos { }
-                val step = currentStride - last
-                last = currentStride
-                if (step != 0f) {
-                    val facing = Math.toRadians(currentHeading - currentTurn)
-                    val across = sin(facing).toFloat()
-                    val moved = walker + Offset(across * step, cos(facing).toFloat() * step)
-                    val stop = currentShore - SHORE_STOP
-                    walker = when {
-                        water == null -> layout.world.wrap(moved)
-                        // The edge is the only one, so north never wraps round to another.
-                        moved.y <= stop -> Offset(layout.world.wrapped(moved.x), moved.y)
-                        else -> {
-                            // At the water's edge, walking on follows the shore at the same pace, so
-                            // the reeds and rocks keep going by and the walk still shows.
-                            if (abs(across) > SHORE_SWITCH) along = if (across > 0) 1f else -1f
-                            val reached = (stop - walker.y).coerceAtLeast(0f)
-                            val rest = sqrt((step * step - reached * reached).coerceAtLeast(0f))
-                            Offset(layout.world.wrapped(walker.x + along * rest), stop)
-                        }
+    // The landmark coming up or being passed, if any, and how far into the walk the next one comes.
+    var placed by remember(layout, landmarks?.seed) { mutableStateOf<PlacedLandmark?>(null) }
+    val currentLandmarks by rememberUpdatedState(landmarks)
+    if (ticking != null) {
+        val walk = remember(layout) { WalkProgress(currentStride) }
+        // Moved on with each tick of the clock, in the same frame the scene is drawn.
+        OnSceneTick(ticking) {
+            currentLandmarks?.let { marks ->
+                val facing = currentHeading - currentTurn
+                if (walk.nextLandmarkAt.isNaN()) walk.nextLandmarkAt = currentStride + firstLandmarkGap(marks)
+                val now = placed
+                if (now == null && currentStride >= walk.nextLandmarkAt) {
+                    placed = placeLandmark(marks, scene, walker, facing, water?.let { currentShore })
+                } else if (now != null && landmarkPassed(now, walker, facing, layout.world)) {
+                    placed = null
+                    walk.nextLandmarkAt = currentStride + landmarkGap(marks.seed, marks.index).toFloat()
+                    marks.onPassed()
+                }
+            }
+            val wanted = currentTrail
+            if (wanted == null) {
+                if (prints.isNotEmpty()) prints = emptyList()
+                walk.laidFor = null
+            } else if (
+                wanted.bearing != walk.laidFor?.bearing ||
+                wanted.seed != walk.laidFor?.seed ||
+                trailLeftBehind(prints, walker, layout.world)
+            ) {
+                walk.laidFor = wanted
+                prints = windingTrail(
+                    wanted.seed + walk.laid++,
+                    walker.x.toDouble(),
+                    walker.y.toDouble(),
+                    wanted.bearing - currentTurn,
+                    TRAIL_LENGTH,
+                )
+            }
+            val step = currentStride - walk.last
+            walk.last = currentStride
+            if (step != 0f) {
+                val facing = Math.toRadians(currentHeading - currentTurn)
+                val across = sin(facing).toFloat()
+                val moved = walker + Offset(across * step, cos(facing).toFloat() * step)
+                val stop = currentShore - SHORE_STOP
+                walker = when {
+                    water == null -> layout.world.wrap(moved)
+                    // The edge is the only one, so north never wraps round to another.
+                    moved.y <= stop -> Offset(layout.world.wrapped(moved.x), moved.y)
+                    else -> {
+                        // At the water's edge, walking on follows the shore at the same pace, so
+                        // the reeds and rocks keep going by and the walk still shows.
+                        if (abs(across) > SHORE_SWITCH) walk.along = if (across > 0) 1f else -1f
+                        val reached = (stop - walker.y).coerceAtLeast(0f)
+                        val rest = sqrt((step * step - reached * reached).coerceAtLeast(0f))
+                        Offset(layout.world.wrapped(walker.x + walk.along * rest), stop)
                     }
                 }
-                if (!animate) delay(STILL_STEP_MILLIS)
             }
         }
     }
@@ -270,6 +297,7 @@ fun FirstPersonScene(
             val near = shore - walker.y
             Waterline(turn, near, it.width?.let { width -> near + width })
         }
+        val seconds = seconds()
         drawSky(view, layout, palette, seconds, sky.timeOfDay)
         drawSkyline(view, layout.skyline, palette)
         drawGround(view, layout, waterline, palette, seconds)
@@ -278,10 +306,24 @@ fun FirstPersonScene(
             // Mist pools at the foot of each band, so the bands read as separate planes.
             drawMist(view, layer, palette)
         }
-        drawWorld(view, layout, walker, waterline, palette, seconds, creature)
+        shownTrail?.let { drawTrail(view, layout.world, walker, turn, waterline, prints, it, palette, seconds) }
+        drawWorld(view, layout, walker, waterline, palette, seconds, creature, placed, landmarks?.hit)
         hit?.bounds = creature?.let { creatureBounds(view, it) }
-        hint?.let { drawHint(view, it, palette, seconds) }
     }
+}
+
+/** Where the walk across the scene has got to, kept from one tick of the clock to the next. */
+private class WalkProgress(
+    /** The stride at the last tick, to tell how far the player has moved since. */
+    var last: Float,
+) {
+    /** Which way along the shore the player follows it, east or west across the patch. */
+    var along = 1f
+    var laidFor: SceneTrail? = null
+    var laid = 0
+
+    /** How far into the walk the next landmark comes, once it's been worked out. */
+    var nextLandmarkAt = Float.NaN
 }
 
 private fun sceneDescription(scene: Scene, region: Region): String {
@@ -555,6 +597,12 @@ private enum class Kind {
     JUNIPER,
     SAGE,
     PALMETTO,
+    CABIN,
+    TRUCK,
+    SIGNPOST,
+    FALLEN_TREE,
+    CAIRN,
+    FIRE_RING,
 }
 
 /** [size] is a fraction of the scene's height. [depth] runs from 0 at the horizon to 1 at the bottom. */
@@ -1308,6 +1356,10 @@ private fun DrawScope.drawProp(
         val spread = when (kind) {
             Kind.TRUNK -> s * 0.18f
             Kind.LIVE_OAK -> s * 0.75f
+            Kind.CABIN -> s * 0.85f
+            Kind.TRUCK -> s * 1.4f
+            Kind.FALLEN_TREE -> s * 2.6f
+            Kind.CAIRN -> s * 0.4f
             else -> s * 0.3f
         }
         drawOval(
@@ -1342,6 +1394,20 @@ private fun DrawScope.drawProp(
             ink,
             s * 0.08f,
             width / 2,
+        )
+        Kind.CABIN -> drawCabin(x, base, s, seed, fill, light, ink, width, palette, t, fade)
+        Kind.TRUCK -> drawTruck(x, base, s, seed, fill, light, ink, width, palette, fade)
+        Kind.SIGNPOST -> drawSignpost(x, base, s, seed, tone, ink, width, palette, fade)
+        Kind.FALLEN_TREE -> drawFallenTree(x, base, s, seed, fill, ink, width, palette, fade)
+        Kind.CAIRN -> drawCairn(x, base, s, seed, lerp(tone, palette.far, 0.3f).faded(fade), light, ink, width)
+        Kind.FIRE_RING -> drawFireRing(
+            x, base, s, seed,
+            lerp(
+                tone,
+                palette.far,
+                0.3f,
+            ).faded(fade),
+            ink, width, palette, t, fade,
         )
     }
 }
@@ -1396,26 +1462,32 @@ private fun DrawScope.drawWorld(
     palette: Palette,
     t: Float,
     creature: SceneCreature?,
+    landmark: PlacedLandmark? = null,
+    landmarkHit: LandmarkHit? = null,
 ) {
     val world = layout.world
     val half = world.size / 2
     val turn = waterline?.bearing ?: 0.0
     val seen = ArrayList<Seen>(world.things.size / 4)
-    for (thing in world.things) {
+    fun consider(thing: Thing) {
         val dx = world.wrapped(thing.east - walker.x)
         val dy = world.wrapped(thing.north - walker.y)
-        if (waterline != null && !belongs(thing.kind, dy, waterline)) continue
+        if (waterline != null && !belongs(thing.kind, dy, waterline)) return
         val r = hypot(dx, dy)
-        if (r < NEAR_CLIP) continue
+        if (r < NEAR_CLIP) return
         val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
-        if (abs(turnDegrees(view.heading, bearing)) > view.fieldOfView / 2 + 30) continue
+        if (abs(turnDegrees(view.heading, bearing)) > view.fieldOfView / 2 + 30) return
         val x = view.x(bearing, NEAR_PARALLAX)
         val s = view.focal * thing.height / r
-        if (!view.visible(x, s)) continue
+        if (!view.visible(x, s * landmarkReach(thing.kind))) return
         val base = view.horizon + view.focal * EYE_HEIGHT / r
         seen += Seen(thing, x, base, s, r, bearing, waterline?.wet(dy) == true)
     }
+    for (thing in world.things) consider(thing)
+    landmark?.let { consider(it.thing) }
+    var landmarkBounds: Rect? = null
     seen.sortByDescending { it.r }
+    val markSeen = landmark?.let { mark -> seen.firstOrNull { it.thing === mark.thing } }
 
     // Mist banks and the creature are slotted in among the things on the ground by distance, so
     // whatever stands in front of the creature hides it, and mist further off lies behind it.
@@ -1453,9 +1525,14 @@ private fun DrawScope.drawWorld(
         // Tall things fade sooner, so the player seems to pass between them rather than into them.
         val clip = if (thing.kind in TALL_THINGS) thing.height * PINE_CLIP_PER_METRE else NEAR_CLIP
         val close = ((it.r - clip) / clip).coerceIn(0f, 1f)
-        val fade = edge * close * seeThrough(view, creature, it)
+        val fade = edge * close * seeThrough(view, creature, it) * clearView(markSeen, it)
         if (fade <= 0.01f) continue
-        val nearness = exp(-it.r / world.fog)
+        if (landmark != null && thing === landmark.thing && fade > 0.3f) {
+            val reach = it.s * landmarkReach(thing.kind)
+            landmarkBounds = Rect(it.x - reach, it.base - it.s * landmarkTop(thing.kind), it.x + reach, it.base)
+        }
+        // A landmark stands a little clearer of the haze than the trees round it, so it reads as somewhere.
+        val nearness = exp(-it.r / world.fog).let { n -> if (it === markSeen) maxOf(n, LANDMARK_CLARITY) else n }
         val fromRight = turnDegrees(it.bearing, layout.moonBearing) > 0
         when (thing.kind) {
             // Eyes peer out from about waist height, whatever their distance, or just above the water.
@@ -1482,6 +1559,10 @@ private fun DrawScope.drawWorld(
         }
     }
     drawEverythingBeyond(0f)
+    landmarkHit?.let { hit ->
+        hit.bounds = landmarkBounds
+        hit.shown = landmark?.takeIf { landmarkBounds != null }?.let { it.landmark to it.index }
+    }
 }
 
 /**
@@ -1723,7 +1804,23 @@ private fun seeThrough(view: View, creature: SceneCreature?, seen: Seen): Float 
     return 1f - 0.65f * overlap * creature.visibility
 }
 
+/**
+ * Trees and rocks standing between the player and a landmark [mark] thin out too, so it's never
+ * lost behind a trunk in thick woods.
+ */
+private fun clearView(mark: Seen?, seen: Seen): Float {
+    if (mark == null || seen === mark || seen.r >= mark.r || seen.thing.kind !in SEE_THROUGH) return 1f
+    val half = mark.s * landmarkReach(mark.thing.kind)
+    val reach = seen.s * if (seen.thing.kind == Kind.TRUNK) 0.12f else 0.3f
+    val overlap = ((half + reach - abs(seen.x - mark.x)) / (half + reach * 0.5f)).coerceIn(0f, 1f)
+    return 1f - 0.6f * overlap
+}
+
 private val SEE_THROUGH = setOf(
+    Kind.CABIN,
+    Kind.TRUCK,
+    Kind.FALLEN_TREE,
+    Kind.CAIRN,
     Kind.PINE,
     Kind.SCRUB_PINE,
     Kind.TRUNK,
@@ -1822,6 +1919,10 @@ private inline fun DrawScope.drawWading(
 }
 
 private val GROUNDED = setOf(
+    Kind.CABIN,
+    Kind.TRUCK,
+    Kind.FALLEN_TREE,
+    Kind.CAIRN,
     Kind.PINE,
     Kind.SCRUB_PINE,
     Kind.TRUNK,
@@ -2428,68 +2529,982 @@ private fun DrawScope.drawEyes(x: Float, y: Float, s: Float, seed: Int, palette:
     }
 }
 
-// ---- The hint ---------------------------------------------------------------------------------
+// ---- The trail --------------------------------------------------------------------------------
 
 /**
- * Glowing tracks on the ground leading off the way the hint points, or an arrow at the edge of the
- * screen when that way is out of view. It's only ever a suggestion.
+ * The creature's trail across the scene: which way it leads, roughly ([bearing], clockwise from
+ * north), what its prints look like (its footprints clue's trait, [prints]), and how fresh it is,
+ * from 0, old and crumbling, to 1, pressed in moments ago. [seed] keeps its windings the same.
  */
-private fun DrawScope.drawHint(view: View, bearing: Double, palette: Palette, t: Float) {
-    val glow = Color(0xFFFFC85A)
-    val pulse = 0.65f + 0.35f * sin(t * 2.2f)
-    val turn = turnDegrees(view.heading, bearing).toFloat()
-    if (abs(turn) < view.fieldOfView / 2 - 4) {
-        val x = view.x(bearing, NEAR_PARALLAX)
-        val depths = listOf(0.92f, 0.66f, 0.46f, 0.32f, 0.22f)
-        depths.forEachIndexed { i, depth ->
-            val y = view.groundY(depth)
-            val size = view.height * 0.06f * depth
-            val side = if (i % 2 == 0) -1f else 1f
-            val px = x + side * size * 0.7f
-            val foot = Path().apply {
-                addOval(
-                    Rect(
-                        px - size * 0.35f,
-                        y - size * 0.5f,
-                        px + size * 0.35f,
-                        y + size * 0.5f,
-                    ),
+data class SceneTrail(val bearing: Double, val prints: String?, val freshness: Float, val seed: Long)
+
+/** How far a trail is laid out ahead of the player at a time, in metres. */
+private const val TRAIL_LENGTH = 70.0
+
+/** Once the player is this close to the trail's last print, it's laid on again from where they are. */
+private const val TRAIL_END_METERS = 12f
+
+/** When the player is this far from every print, they've lost the trail, and pick it up again. */
+private const val TRAIL_LOST_METERS = 9f
+
+/** How far off the trail can be seen. */
+private const val TRAIL_SIGHT_METERS = 30f
+
+/**
+ * Prints are drawn bigger than life, so they can be made out at a glance: this much near the
+ * player, growing to [PRINT_SCALE_FAR] by [TRAIL_SIGHT_METERS], so the near ones don't overlap.
+ */
+private const val PRINT_SCALE_NEAR = 1.1f
+private const val PRINT_SCALE_FAR = 2.6f
+
+/** How much of a print the dark pit inside its lip takes up. */
+private const val PRINT_PIT = 0.72f
+
+/** Whether the player has followed [prints] to the end, or wandered away from them, so they need laying again. */
+private fun trailLeftBehind(prints: List<TrailPrint>, walker: Offset, world: World): Boolean {
+    if (prints.isEmpty()) return true
+    fun away(p: TrailPrint) = hypot(
+        world.wrapped(p.east.toFloat() - walker.x),
+        world.wrapped(
+            p.north.toFloat() - walker.y,
+        ),
+    )
+    if (away(prints.last()) < TRAIL_END_METERS) return true
+    return prints.none { away(it) < TRAIL_LOST_METERS }
+}
+
+/**
+ * The trail's prints on the ground, in perspective from where the player stands, so they come
+ * towards the player and pass underfoot as they follow it. Each is a dark pit with a faint pale lip
+ * of pressed earth, just enough to pick out on dark ground. A fresh trail is crisp; an old one has
+ * faded. None are drawn in the water.
+ */
+private fun DrawScope.drawTrail(
+    view: View,
+    world: World,
+    walker: Offset,
+    turn: Double,
+    waterline: Waterline?,
+    prints: List<TrailPrint>,
+    trail: SceneTrail,
+    palette: Palette,
+    t: Float,
+) {
+    val shape = printShape(trail.prints)
+    val lip = Color(0xFFD8CBA6)
+    // Only the faintest shimmer, so a print catches the eye without shining.
+    val pulse = 0.9f + 0.1f * sin(t * 2.2f)
+    val fresh = 0.55f + 0.45f * trail.freshness.coerceIn(0f, 1f)
+    // Far ones first, so near ones are drawn over them.
+    val seen = prints.mapNotNull { p ->
+        val dx = world.wrapped(p.east.toFloat() - walker.x)
+        val dy = world.wrapped(p.north.toFloat() - walker.y)
+        if (waterline != null && waterline.wet(dy)) return@mapNotNull null
+        val r = hypot(dx, dy)
+        if (r < NEAR_CLIP * 0.6f || r > TRAIL_SIGHT_METERS) return@mapNotNull null
+        val toward = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
+        if (abs(turnDegrees(view.heading, toward)) > view.fieldOfView / 2 + 5) return@mapNotNull null
+        Triple(p, r, toward)
+    }.sortedByDescending { it.second }
+    for ((p, r, toward) in seen) {
+        val x = view.x(toward, NEAR_PARALLAX)
+        val y = view.horizon + view.focal * EYE_HEIGHT / r
+        val across = view.focal / r * (PRINT_SCALE_NEAR + (PRINT_SCALE_FAR - PRINT_SCALE_NEAR) * r / TRAIL_SIGHT_METERS)
+        // Lying flat, a print is squashed the further off it is, but never to nothing.
+        val along = across * (EYE_HEIGHT / r).coerceIn(0.28f, 1f)
+        // Far prints fade into the dusk, and the very nearest as they pass underfoot.
+        val distance =
+            ((TRAIL_SIGHT_METERS - r) / 8f).coerceIn(0f, 1f) * ((r - NEAR_CLIP * 0.6f) / 0.8f).coerceIn(0f, 1f)
+        val alpha = fresh * distance
+        if (alpha <= 0.01f) continue
+        val angle = turnDegrees(toward, p.bearing + turn).toFloat()
+        withTransform({
+            translate(x, y)
+            scale(across, along, pivot = Offset.Zero)
+            rotate(angle, pivot = Offset.Zero)
+            if (p.left) scale(-1f, 1f, pivot = Offset.Zero)
+        }) {
+            // A faint lip of pressed earth, and the dark pit pressed in inside it.
+            shape.pits.forEach { pit -> drawPath(pit, lip.copy(alpha = 0.35f * pulse * alpha)) }
+            scale(PRINT_PIT, PRINT_PIT, pivot = Offset.Zero) {
+                shape.pits.forEach { pit -> drawPath(pit, palette.ink.copy(alpha = 0.75f * shape.depth * alpha)) }
+            }
+        }
+    }
+}
+
+// ---- Landmarks --------------------------------------------------------------------------------
+
+/**
+ * What the scene needs to put landmarks along the walk: the case's [seed], so the same case passes
+ * the same ones, and the [index] of the next one. [onPassed] is called once each has been left
+ * behind, and [hit] says where the one in view is, for tapping.
+ */
+class SceneLandmarks(val seed: Long, val index: Int, val hit: LandmarkHit, val onPassed: () -> Unit)
+
+/**
+ * Where the landmark in view was last drawn on screen, and which it is with its number, or nulls
+ * when none is in view. Written as the scene draws. Unlike [CreatureHit] it's state, so a tip can
+ * follow it about.
+ */
+class LandmarkHit {
+    var bounds by mutableStateOf<Rect?>(null)
+    var shown by mutableStateOf<Pair<Landmark, Int>?>(null)
+}
+
+/** A landmark set on the ground ahead of the player: which it is, its number, and the thing drawn. */
+private class PlacedLandmark(val landmark: Landmark, val index: Int, val thing: Thing)
+
+/** How far into a case the first landmark comes into view, so a new player meets one early. */
+private const val FIRST_LANDMARK_METERS = 30f
+
+/** How far into the walk the next landmark comes, on first opening the scene. */
+private fun firstLandmarkGap(marks: SceneLandmarks): Float =
+    if (marks.index == 0) FIRST_LANDMARK_METERS else landmarkGap(marks.seed, marks.index).toFloat()
+
+/** How far ahead a landmark is set, in metres: far enough to come up out of the haze. */
+private const val LANDMARK_AHEAD = 40f
+
+/** How far to one side of the way ahead it's set, at least and at most, so the player passes it rather than into it. */
+private const val LANDMARK_SIDE_MIN = 5f
+private const val LANDMARK_SIDE_MAX = 11f
+
+/** The least nearness a landmark is drawn with, however far off it is: how clear of the haze it stands. */
+private const val LANDMARK_CLARITY = 0.7f
+
+/** How far behind the player a landmark has to be before it's gone. */
+private const val LANDMARK_BEHIND = 10f
+
+private fun kindOf(landmark: Landmark): Kind = when (landmark) {
+    Landmark.CABIN -> Kind.CABIN
+    Landmark.TRUCK -> Kind.TRUCK
+    Landmark.SIGNPOST -> Kind.SIGNPOST
+    Landmark.FALLEN_TREE -> Kind.FALLEN_TREE
+    Landmark.CAIRN -> Kind.CAIRN
+    Landmark.FIRE_RING -> Kind.FIRE_RING
+}
+
+/** How tall each landmark stands, in metres: what its drawing is scaled by. */
+private fun heightOf(landmark: Landmark): Float = when (landmark) {
+    Landmark.CABIN -> 4.2f
+    Landmark.TRUCK -> 1.9f
+    Landmark.SIGNPOST -> 2.1f
+    Landmark.FALLEN_TREE -> 1.1f
+    Landmark.CAIRN -> 1.6f
+    Landmark.FIRE_RING -> 0.4f
+}
+
+/** How far a thing reaches to each side of where it stands, as a fraction of its height. */
+private fun landmarkReach(kind: Kind): Float = when (kind) {
+    Kind.CABIN -> 0.85f
+    Kind.TRUCK -> 1.45f
+    Kind.SIGNPOST -> 0.45f
+    Kind.FALLEN_TREE -> 3.0f
+    Kind.CAIRN -> 0.45f
+    Kind.FIRE_RING -> 2.2f
+    else -> 1f
+}
+
+/** How high a landmark's drawing goes, as a fraction of its height, smoke, root plate and all. */
+private fun landmarkTop(kind: Kind): Float = when (kind) {
+    Kind.FIRE_RING -> 2.5f
+    Kind.FALLEN_TREE -> 1.9f
+    else -> 1f
+}
+
+/**
+ * Sets the next landmark out ahead of the player, who's at [walker] facing [facing] on the ground
+ * patch, a little to one side. In a scene with water, it's kept back from the edge at [shore].
+ */
+private fun placeLandmark(
+    marks: SceneLandmarks,
+    scene: Scene,
+    walker: Offset,
+    facing: Double,
+    shore: Float?,
+): PlacedLandmark {
+    val random = SeededRandom(marks.seed xor (marks.index.toLong() * 7919L) xor 0x706C6163L)
+    val side = (if (random.nextDouble() < 0.5) -1f else 1f) *
+        (LANDMARK_SIDE_MIN + (LANDMARK_SIDE_MAX - LANDMARK_SIDE_MIN) * random.nextDouble().toFloat())
+    val f = Math.toRadians(facing)
+    val east = walker.x + sin(f).toFloat() * LANDMARK_AHEAD + cos(f).toFloat() * side
+    var north = walker.y + cos(f).toFloat() * LANDMARK_AHEAD - sin(f).toFloat() * side
+    if (shore != null) north = minOf(north, shore - SHORE_STOP - 3f)
+    val landmark = landmarkAt(scene, marks.seed, marks.index)
+    return PlacedLandmark(
+        landmark,
+        marks.index,
+        Thing(
+            kindOf(landmark),
+            east,
+            north,
+            heightOf(landmark),
+            9_000 + marks.index,
+        ),
+    )
+}
+
+/** Whether the player has left [placed] well behind, or wandered too far off from it. */
+private fun landmarkPassed(placed: PlacedLandmark, walker: Offset, facing: Double, world: World): Boolean {
+    val dx = world.wrapped(placed.thing.east - walker.x)
+    val dy = world.wrapped(placed.thing.north - walker.y)
+    val f = Math.toRadians(facing)
+    val ahead = dx * sin(f).toFloat() + dy * cos(f).toFloat()
+    return ahead < -LANDMARK_BEHIND || hypot(dx, dy) > world.size / 2 - 5f
+}
+
+private val Wood = Color(0xFF6A5540)
+private val Rust = Color(0xFF7A3B22)
+private val NoticePaper = Color(0xFFE6E2D6)
+
+/** An empty cabin: sagging roof, a door hanging open on the dark, and a window that isn't always empty. */
+private fun DrawScope.drawCabin(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    light: Light,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    t: Float,
+    fade: Float,
+) {
+    val w = s * 0.7f
+    val wallTop = base - s * 0.55f
+    val wood = lerp(fill, Wood, 0.55f)
+    val walls = Path().apply {
+        moveTo(x - w, base)
+        lineTo(x - w * 0.98f, wallTop)
+        lineTo(x + w * 0.98f, wallTop + s * 0.02f)
+        lineTo(x + w, base)
+        close()
+    }
+    shaded(walls, wood, light, x + w * 0.25f, ink, width)
+    // Plank lines along the walls.
+    var y = base - s * 0.09f
+    while (y > wallTop + s * 0.03f) {
+        drawLine(ink.copy(alpha = ink.alpha * 0.4f), Offset(x - w, y), Offset(x + w, y), width * 0.4f)
+        y -= s * 0.09f
+    }
+    // The roof's ridge has sagged in the middle.
+    val eave = wallTop + s * 0.05f
+    val roof = Path().apply {
+        moveTo(x - w * 1.18f, eave)
+        quadraticTo(x - w * 0.5f, base - s * 0.86f, x + w * 0.05f, base - s)
+        quadraticTo(x + w * 0.55f, base - s * 0.84f, x + w * 1.18f, eave)
+        close()
+    }
+    val chimney = Path().apply {
+        addRect(Rect(x + w * 0.42f, base - s * 0.98f, x + w * 0.6f, base - s * 0.72f))
+    }
+    inked(chimney, lerp(fill, palette.far, 0.25f), ink, width)
+    shaded(roof, lerp(fill, Color.Black, 0.3f), light, x + w * 0.05f, ink, width)
+    // The doorway, dark inside, with the door swung half open.
+    val doorLeft = x - w * 0.62f
+    val doorRight = x - w * 0.22f
+    val doorTop = base - s * 0.4f
+    drawRect(palette.ink.faded(fade), Offset(doorLeft, doorTop), Size(doorRight - doorLeft, base - doorTop))
+    val door = Path().apply {
+        moveTo(doorLeft, doorTop)
+        lineTo(doorLeft - w * 0.22f, doorTop + s * 0.04f)
+        lineTo(doorLeft - w * 0.22f, base + s * 0.02f)
+        lineTo(doorLeft, base)
+        close()
+    }
+    inked(door, lerp(wood, Color.Black, 0.2f), ink, width * 0.7f)
+    // The window, dark, and now and then something looking out of it.
+    val win = Rect(x + w * 0.18f, wallTop + s * 0.1f, x + w * 0.6f, wallTop + s * 0.3f)
+    drawRect(palette.ink.faded(fade), win.topLeft, win.size)
+    drawLine(ink, Offset(win.center.x, win.top), Offset(win.center.x, win.bottom), width * 0.6f)
+    drawLine(ink, Offset(win.left, win.center.y), Offset(win.right, win.center.y), width * 0.6f)
+    if (noise(seed, 5) > 0.5f) drawEyes(win.center.x, win.center.y, win.width * 0.45f, seed, palette, t, fade)
+}
+
+/** Faded paint jobs an old pickup might have had: teal, red, cream and olive. */
+private val TruckPaints = listOf(Color(0xFF6F8F86), Color(0xFF8A4A3A), Color(0xFFB7AE8E), Color(0xFF5E6B4A))
+private val Chrome = Color(0xFF9AA0A0)
+private val TailLamp = Color(0xFF8A1F1A)
+private val DryGrass = Color(0xFF9A8A5A)
+
+/**
+ * A pickup left to rust in the weeds: bed, cab and hood, paint faded and rust eating up from the
+ * bottom, the front sagging on a flat tyre.
+ */
+private fun DrawScope.drawTruck(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    light: Light,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    fade: Float,
+) {
+    val dir = if (seed % 2 == 0) 1f else -1f
+    // The front sags a little, sitting down on its flat tyre.
+    val tilt = 0.035f
+    fun p(dx: Float, dy: Float) = Offset(x + dir * dx * s, base - (dy - tilt * dx) * s)
+    val solid = fill.copy(alpha = 1f)
+    val paint = lerp(solid, TruckPaints[seed.mod(TruckPaints.size)], 0.32f)
+    val rust = lerp(solid, Rust, 0.62f)
+    val deep = lerp(rust, Color.Black, 0.45f)
+    val dark = lerp(solid, palette.ink, 0.7f)
+    val lit = lerp(paint, palette.moon, 0.18f)
+    val moon = palette.moon
+    // The chassis, and the dark under the body.
+    drawPath(
+        rounded(listOf(p(-1.27f, 0.2f), p(1.26f, 0.2f), p(1.26f, 0.32f), p(-1.27f, 0.32f)), s * 0.03f),
+        dark.faded(fade),
+    )
+    // Wheel wells, dark, showing through the arches.
+    for (cx in WheelsAt) {
+        val c = p(cx, 0.28f)
+        drawOval(dark.faded(fade), c - Offset(s * 0.25f, s * 0.3f), Size(s * 0.5f, s * 0.5f))
+    }
+    // The body's side: bed, cab and hood in one panel, with the wheel arches cut out of it.
+    val side = Path().apply {
+        fun to(o: Offset) = lineTo(o.x, o.y)
+        fun quad(c: Offset, e: Offset) = quadraticTo(c.x, c.y, e.x, e.y)
+        p(-1.3f, 0.3f).let { moveTo(it.x, it.y) }
+        to(p(-1.31f, 0.6f))
+        to(p(-0.02f, 0.6f))
+        to(p(-0.02f, 0.64f))
+        to(p(0.64f, 0.66f))
+        quad(p(1.0f, 0.66f), p(1.22f, 0.62f))
+        quad(p(1.31f, 0.6f), p(1.31f, 0.5f))
+        to(p(1.3f, 0.3f))
+        // Along the bottom, front to back, round each arch.
+        for (cx in WheelsAt.reversed()) {
+            val r = 0.235f
+            val top = 0.3f + r * 1.05f
+            to(p(cx + r, 0.3f))
+            quad(p(cx + r, top), p(cx, top))
+            quad(p(cx - r, top), p(cx - r, 0.3f))
+        }
+        close()
+    }
+    val cab = rounded(
+        listOf(p(-0.02f, 0.62f), p(-0.02f, 0.97f), p(0.43f, 0.98f), p(0.64f, 0.66f), p(0.64f, 0.62f)),
+        s * 0.06f,
+    )
+    val panels = listOf(cab, side)
+    for (panel in panels) {
+        drawPath(
+            panel,
+            Brush.verticalGradient(
+                listOf(lit, paint, lerp(paint, Color.Black, 0.25f)).map { it.faded(fade) },
+                p(0f, 1f).y,
+                p(0f, 0.3f).y,
+            ),
+        )
+    }
+    // Rust eating up from the bottom and round the arches, and in patches higher up.
+    for (panel in panels) {
+        clipPath(panel) {
+            repeat(16) { k ->
+                val cx = -1.3f + k * 0.175f + noise(seed, k) * 0.08f
+                val r = 0.07f + noise(seed, k + 20) * 0.09f
+                drawPath(
+                    lumpy(p(cx, 0.3f + noise(seed, k + 50) * 0.05f), s * r * 1.4f, s * r, seed + k, lumps = 9),
+                    rust.faded(fade),
                 )
             }
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(glow.copy(alpha = 0.3f * pulse), Color.Transparent),
-                    Offset(px, y),
-                    size * 1.4f,
-                ),
-                size * 1.4f,
-                Offset(px, y),
-            )
-            inked(foot, glow.copy(alpha = 0.75f * pulse), palette.ink, view.thinInk * depth)
+            for (cx in WheelsAt) {
+                repeat(8) { k ->
+                    val a = PI.toFloat() * (0.08f + k * 0.12f)
+                    val c = p(cx + cos(a) * 0.26f, 0.3f + sin(a) * 0.26f)
+                    drawPath(
+                        lumpy(c, s * (0.045f + noise(seed, k + 75) * 0.035f), s * 0.04f, seed + k + 70, lumps = 8),
+                        rust.faded(fade),
+                    )
+                }
+            }
             repeat(3) { k ->
-                drawCircle(
-                    glow.copy(alpha = 0.8f * pulse),
-                    size * 0.12f,
-                    Offset(
-                        px + (k - 1) * size * 0.22f,
-                        y - size * 0.68f,
-                    ),
+                val cx = -1.05f + k * 0.75f + noise(seed, k + 90) * 0.3f
+                val cy = 0.42f + noise(seed, k + 95) * 0.12f
+                repeat(5) { j ->
+                    val c = p(
+                        cx + (noise(seed, k * 9 + j) - 0.5f) * 0.2f,
+                        cy + (noise(seed, k * 9 + j + 3) - 0.5f) * 0.08f,
+                    )
+                    val r = 0.025f + noise(seed, k * 9 + j + 6) * 0.04f
+                    drawPath(lumpy(c, s * r * 1.3f, s * r, seed + k * 9 + j, lumps = 8), rust.faded(fade))
+                }
+                // Here and there it's rusted clean through.
+                if (k !=
+                    1
+                ) {
+                    drawPath(lumpy(p(cx, cy), s * 0.022f, s * 0.014f, seed + k + 85, lumps = 7), deep.faded(fade))
+                }
+            }
+            // Rust run down from the seams.
+            repeat(7) { k ->
+                val sx = -1.2f + k * 0.36f + noise(seed, k + 100) * 0.1f
+                drawLine(
+                    rust.copy(alpha = 0.55f).faded(fade),
+                    p(sx, 0.6f),
+                    p(sx + 0.01f, 0.5f - noise(seed, k + 110) * 0.15f),
+                    width * 0.5f,
+                    StrokeCap.Round,
                 )
             }
         }
-    } else {
-        val right = turn > 0
-        val x = if (right) view.width - 28.dp.toPx() else 28.dp.toPx()
-        val y = view.height * 0.7f
-        val dir = if (right) 1f else -1f
-        val nudge = sin(t * 3f) * 4.dp.toPx() * dir
-        val arrow = Path().apply {
-            moveTo(x + nudge - dir * 10.dp.toPx(), y - 16.dp.toPx())
-            lineTo(x + nudge + dir * 8.dp.toPx(), y)
-            lineTo(x + nudge - dir * 10.dp.toPx(), y + 16.dp.toPx())
-            lineTo(x + nudge - dir * 4.dp.toPx(), y)
-            close()
+    }
+    // It falls away into shadow on the side away from the moon.
+    val clear = light.shadow.copy(alpha = 0f)
+    val half = light.shadow.copy(alpha = light.shadow.alpha * 0.35f)
+    val shade = Brush.horizontalGradient(
+        if (light.fromRight) listOf(light.shadow, half, clear) else listOf(clear, half, light.shadow),
+        x - s * 1.4f,
+        x + s * 1.4f,
+    )
+    for (panel in panels) {
+        drawPath(panel, shade)
+        if (width > 0f) drawPath(panel, ink, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    fun line(color: Color, a: Offset, b: Offset, w: Float) = drawLine(color, a, b, w, StrokeCap.Round)
+    val seam = ink.copy(alpha = ink.alpha * 0.8f)
+    val shine = moon.copy(alpha = 0.16f).faded(fade)
+    // Seams: the bed's rail, the back of the cab, the door, the hood.
+    line(seam, p(-1.28f, 0.56f), p(-0.06f, 0.56f), width * 0.5f)
+    line(seam, p(-0.02f, 0.6f), p(-0.02f, 0.32f), width * 0.6f)
+    line(seam, p(-1.25f, 0.58f), p(-1.25f, 0.33f), width * 0.4f)
+    val door = Path().apply {
+        p(0.05f, 0.92f).let { moveTo(it.x, it.y) }
+        p(0.05f, 0.34f).let { lineTo(it.x, it.y) }
+        p(0.6f, 0.34f).let { lineTo(it.x, it.y) }
+        p(0.62f, 0.66f).let { lineTo(it.x, it.y) }
+    }
+    drawPath(door, seam, style = Stroke(width * 0.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    line(ink.copy(alpha = ink.alpha * 0.6f), p(0.66f, 0.62f), p(1.2f, 0.585f), width * 0.4f)
+    line(shine, p(0.66f, 0.655f), p(1.2f, 0.615f), width * 0.6f)
+    line(shine, p(-1.28f, 0.59f), p(-0.06f, 0.59f), width * 0.6f)
+    line(ink, p(0.12f, 0.6f), p(0.2f, 0.6f), width * 0.8f)
+    // Stake pockets along the bed's rail, and the fuel cap.
+    for (sx in listOf(-1.15f, -0.62f, -0.12f)) {
+        drawPath(
+            rounded(listOf(p(sx, 0.6f), p(sx + 0.05f, 0.6f), p(sx + 0.05f, 0.575f), p(sx, 0.575f)), s * 0.005f),
+            dark.faded(fade),
+        )
+    }
+    drawCircle(ink, s * 0.035f, p(-0.25f, 0.5f))
+    drawCircle(lerp(paint, Color.Black, 0.2f).faded(fade), s * 0.025f, p(-0.25f, 0.5f))
+    // The window, dark, with a crack across it.
+    val window = rounded(listOf(p(0.08f, 0.91f), p(0.4f, 0.92f), p(0.56f, 0.69f), p(0.08f, 0.69f)), s * 0.03f)
+    inked(window, lerp(palette.ink, palette.skyBottom, 0.28f).faded(fade), ink, width * 0.5f)
+    line(moon.copy(alpha = 0.25f).faded(fade), p(0.28f, 0.88f), p(0.5f, 0.72f), width * 0.5f)
+    line(moon.copy(alpha = 0.18f).faded(fade), p(0.3f, 0.78f), p(0.18f, 0.72f), width * 0.4f)
+    // The wing mirror on its arm.
+    line(ink, p(0.6f, 0.7f), p(0.7f, 0.74f), width * 0.7f)
+    drawPath(
+        rounded(listOf(p(0.68f, 0.79f), p(0.74f, 0.79f), p(0.74f, 0.69f), p(0.68f, 0.69f)), s * 0.015f),
+        dark.faded(fade),
+    )
+    // Claw marks, long and deliberate, down the door.
+    repeat(3) { k ->
+        val o = k * 0.06f
+        line(ink.copy(alpha = ink.alpha * 0.9f), p(0.22f + o, 0.6f), p(0.34f + o, 0.38f), width * 0.45f)
+        line(moon.copy(alpha = 0.12f).faded(fade), p(0.225f + o, 0.597f), p(0.345f + o, 0.377f), width * 0.3f)
+    }
+    // Bumpers, the grille's edge, a headlamp and a tail lamp.
+    val chrome = lerp(solid, Chrome, 0.3f).faded(fade)
+    inked(
+        rounded(listOf(p(1.2f, 0.27f), p(1.37f, 0.27f), p(1.37f, 0.35f), p(1.2f, 0.35f)), s * 0.03f),
+        chrome,
+        ink,
+        width * 0.6f,
+    )
+    inked(
+        rounded(listOf(p(-1.37f, 0.27f), p(-1.22f, 0.27f), p(-1.22f, 0.34f), p(-1.37f, 0.34f)), s * 0.03f),
+        chrome,
+        ink,
+        width * 0.6f,
+    )
+    line(ink.copy(alpha = ink.alpha * 0.9f), p(1.3f, 0.36f), p(1.305f, 0.56f), width * 0.9f)
+    val lamp = p(1.27f, 0.5f)
+    drawCircle(ink, s * 0.06f, lamp)
+    drawCircle(lerp(solid, moon, 0.22f).faded(fade), s * 0.045f, lamp)
+    drawPath(
+        rounded(listOf(p(-1.3f, 0.44f), p(-1.26f, 0.44f), p(-1.26f, 0.55f), p(-1.3f, 0.55f)), s * 0.01f),
+        lerp(solid, TailLamp, 0.45f).faded(fade),
+    )
+    // Flat tyres, bulging out at the bottom with the rims sunk down onto them.
+    for (cx in WheelsAt) {
+        val c = p(cx, 0.21f)
+        fun at(dx: Float, dy: Float) = Offset(c.x + dx * s, c.y + dy * s)
+        val tyre = blob(
+            listOf(
+                at(-0.23f, -0.02f), at(-0.165f, -0.185f), at(0f, -0.23f), at(0.165f, -0.185f), at(0.23f, -0.02f),
+                at(0.28f, 0.18f), at(0.22f, 0.23f), at(-0.22f, 0.23f), at(-0.28f, 0.18f),
+            ),
+        )
+        inked(tyre, lerp(solid, palette.ink, 0.45f).faded(fade), ink, width * 0.6f)
+        val rim = at(0f, 0.02f)
+        drawCircle(lerp(solid, palette.ink, 0.65f).faded(fade), s * 0.15f, rim)
+        drawCircle(lerp(solid, Rust, 0.5f).faded(fade), s * 0.115f, rim)
+        drawCircle(lerp(solid, Chrome, 0.22f).faded(fade), s * 0.085f, rim)
+        drawCircle(dark.faded(fade), s * 0.03f, rim)
+        line(moon.copy(alpha = 0.15f).faded(fade), at(-0.05f, -0.04f), at(0.03f, -0.06f), width * 0.5f)
+    }
+    // Weeds grown up round it, thickest round the wheels.
+    val weed = lerp(solid, palette.mid, 0.25f).faded(fade)
+    drawWeeds(x, base, s, seed, weed, count = 18, spread = s * 2.9f, fade)
+    for (cx in WheelsAt) {
+        drawWeeds(p(cx, 0f).x, base, s * 1.3f, seed + (cx * 10).toInt(), weed, count = 6, spread = s * 0.5f, fade)
+    }
+}
+
+/** Where a pickup's wheels sit along it, back and front, as a fraction of its height. */
+private val WheelsAt = listOf(-0.84f, 0.88f)
+
+/** Tufts of long grass, [count] of them spread across [spread] at [x], with a dry stalk here and there. */
+private fun DrawScope.drawWeeds(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    color: Color,
+    count: Int,
+    spread: Float,
+    fade: Float,
+) {
+    val dry = lerp(color, DryGrass.faded(fade), 0.25f)
+    repeat(count) { k ->
+        val bx = x + (noise(seed, k + 40) - 0.5f) * spread
+        val h = s * (0.12f + noise(seed, k + 60) * 0.22f)
+        repeat(4) { b ->
+            val lean = (noise(seed, k * 7 + b) - 0.5f) * h * 0.9f
+            val root = Offset(bx + (b - 1.5f) * s * 0.025f, base + s * 0.01f)
+            val tip = Offset(root.x + lean, base - h * (0.6f + noise(seed, k * 5 + b) * 0.5f))
+            val blade =
+                limb(root, Offset(root.x + lean * 0.2f, (root.y + tip.y) / 2), tip, s * 0.022f, s * 0.002f, steps = 5)
+            drawPath(blade, if ((k + b) % 5 == 0) dry else color)
         }
-        inked(arrow, glow.copy(alpha = pulse), palette.ink, view.thinInk)
+    }
+}
+
+/** A post with a sign board, and a faded notice pinned up under it. */
+private fun DrawScope.drawSignpost(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    tone: Color,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    fade: Float,
+) {
+    val wood = postWood(tone).faded(fade)
+    inkedLine(Offset(x, base), Offset(x, base - s), wood, ink, s * 0.07f, width / 2)
+    // The board, knocked a little crooked.
+    val tilt = (noise(seed, 1) - 0.5f) * 0.12f
+    val board = Path().apply {
+        moveTo(x - s * 0.4f, base - s * (0.93f + tilt))
+        lineTo(x + s * 0.45f, base - s * (0.93f - tilt))
+        lineTo(x + s * 0.45f, base - s * (0.7f - tilt))
+        lineTo(x - s * 0.4f, base - s * (0.7f + tilt))
+        close()
+    }
+    inked(board, lerp(wood, palette.moon, 0.12f), ink, width)
+    repeat(2) { k ->
+        val y = base - s * (0.86f - k * 0.08f)
+        drawLine(ink.copy(alpha = ink.alpha * 0.5f), Offset(x - s * 0.28f, y), Offset(x + s * 0.3f, y), width * 0.6f)
+    }
+    // The notice, pale and curling.
+    val top = base - s * 0.6f
+    drawRect(NoticePaper.copy(alpha = 0.7f * fade), Offset(x - s * 0.15f, top), Size(s * 0.3f, s * 0.22f))
+    repeat(3) { k ->
+        val y = top + s * (0.06f + k * 0.05f)
+        drawLine(palette.ink.copy(alpha = 0.4f * fade), Offset(x - s * 0.11f, y), Offset(x + s * 0.1f, y), width * 0.4f)
+    }
+}
+
+private val Earth = Color(0xFF4A3826)
+private val LogMoss = Color(0xFF5E7040)
+private val Stone = Color(0xFF8A8478)
+
+/**
+ * A big tree blown down along the ground. At one end its root plate stands up on edge: a wall of
+ * earth with the roots running through it and torn off round the rim, and the hole it came out of.
+ */
+private fun DrawScope.drawFallenTree(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    fade: Float,
+) {
+    val dir = if (seed % 2 == 0) 1f else -1f
+    fun q(dx: Float, dy: Float) = Offset(x + dir * dx * s, base - dy * s)
+    val solid = fill.copy(alpha = 1f)
+    val bark = lerp(solid, Wood, 0.5f)
+    val barkLit = lerp(bark, palette.moon, 0.16f)
+    val barkDark = lerp(bark, Color.Black, 0.45f)
+    val earth = lerp(solid, Earth, 0.55f)
+    val earthDark = lerp(earth, Color.Black, 0.4f)
+    val rootWood = lerp(lerp(bark, earth, 0.25f), palette.moon, 0.06f)
+    val rootDark = lerp(rootWood, Color.Black, 0.3f)
+    // The hole it tore out of the ground.
+    val pit = q(2.25f, 0f)
+    drawOval(lerp(palette.ink, earth, 0.3f).faded(fade), pit - Offset(s * 0.6f, s * 0.1f), Size(s * 1.2f, s * 0.22f))
+    // Dead branches out at the crown end, behind the trunk, each forking once or twice.
+    fun branch(fromX: Float, fromY: Float, angle: Float, length: Float, w: Float, k: Int, forks: Int) {
+        val a = q(fromX, fromY)
+        val e = Offset(a.x - dir * cos(angle) * length * s, a.y - sin(angle) * length * s)
+        val control = Offset((a.x + e.x) / 2 + dir * s * 0.05f * (noise(seed, k) - 0.5f), (a.y + e.y) / 2 - s * 0.06f)
+        inked(
+            limb(a, control, e, w * s, w * s * 0.25f, steps = 8),
+            (
+                if (k % 2 ==
+                    1
+                ) {
+                    barkDark
+                } else {
+                    bark
+                }
+                ).faded(fade),
+            ink,
+            width * 0.6f,
+        )
+        repeat(forks) { f ->
+            val t = 0.45f + f * 0.25f
+            val m = Offset(a.x + (e.x - a.x) * t, a.y + (e.y - a.y) * t)
+            val forkAngle = angle + if (f % 2 == 1) 0.6f else -0.5f
+            val fe = Offset(m.x - dir * cos(forkAngle) * length * 0.4f * s, m.y - sin(forkAngle) * length * 0.4f * s)
+            val fc = Offset((m.x + fe.x) / 2, (m.y + fe.y) / 2 - s * 0.03f)
+            inked(limb(m, fc, fe, w * s * 0.5f, w * s * 0.12f, steps = 6), bark.faded(fade), ink, width * 0.5f)
+        }
+    }
+    branch(-1.7f, 0.3f, 1.2f, 0.95f, 0.09f, k = 1, forks = 2)
+    branch(-2.2f, 0.22f, 2.0f, 0.7f, 0.07f, k = 2, forks = 2)
+    branch(-0.9f, 0.42f, 1.45f, 0.55f, 0.07f, k = 3, forks = 1)
+    // The trunk lying along the ground, thick at the butt and thinning to a snapped-off top.
+    fun top(t: Float) = 0.98f - 0.62f * t - 0.06f * sin(t * PI.toFloat())
+    fun bottom(t: Float) = 0.08f + 0.05f * t
+    fun along(t: Float) = 2.0f - 4.7f * t
+    val steps = 12
+    val trunk = Path().apply {
+        q(along(0f), top(0f)).let { moveTo(it.x, it.y) }
+        for (i in 1..steps) q(along(i / steps.toFloat()), top(i / steps.toFloat())).let { lineTo(it.x, it.y) }
+        // A jagged break where the top snapped off.
+        for ((dx, dy) in listOf(-2.72f to 0.3f, -2.66f to 0.24f, -2.76f to 0.19f, -2.68f to 0.15f)) {
+            q(dx, dy).let { lineTo(it.x, it.y) }
+        }
+        for (i in steps downTo 0) q(along(i / steps.toFloat()), bottom(i / steps.toFloat())).let { lineTo(it.x, it.y) }
+        close()
+    }
+    // Round like a log: lit along the top, falling into shadow underneath.
+    drawPath(
+        trunk,
+        Brush.verticalGradient(
+            listOf(barkLit, bark, barkDark).map {
+                it.faded(fade)
+            },
+            q(0f, 1f).y,
+            q(0f, 0.08f).y,
+        ),
+    )
+    clipPath(trunk) {
+        // Bark furrows running its length.
+        val furrow = barkDark.copy(alpha = 0.7f).faded(fade)
+        repeat(7) { k ->
+            val f = 0.2f + k * 0.1f
+            var prev: Offset? = null
+            for (i in 0..steps) {
+                val t = i / steps.toFloat()
+                val y = bottom(t) + (top(t) - bottom(t)) * f + (noise(seed, k * 13 + i) - 0.5f) * 0.03f
+                val pt = q(along(t), y)
+                if (prev != null &&
+                    noise(seed, k * 17 + i) > 0.25f
+                ) {
+                    drawLine(furrow, prev, pt, width * 0.45f, StrokeCap.Round)
+                }
+                prev = pt
+            }
+        }
+        // Moss along the top, where it stays damp.
+        val moss = lerp(solid, LogMoss, 0.5f).copy(alpha = 0.85f).faded(fade)
+        repeat(6) { k ->
+            val t = 0.1f + k * 0.13f + noise(seed, k + 40) * 0.05f
+            drawPath(
+                lumpy(
+                    q(along(t), top(t) - 0.02f),
+                    s * (0.18f + noise(seed, k + 45) * 0.15f),
+                    s * 0.05f,
+                    seed + k,
+                    lumps = 9,
+                ),
+                moss,
+            )
+        }
+    }
+    if (width > 0f) drawPath(trunk, ink, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // Stubs of branches snapped off along the top.
+    repeat(3) { k ->
+        val t = 0.3f + k * 0.17f
+        val at = q(along(t), top(t) - 0.04f)
+        val tip = Offset(at.x - dir * s * 0.12f, at.y - s * (0.18f + noise(seed, k + 5) * 0.1f))
+        inked(limb(at, (at + tip) / 2f, tip, s * 0.09f, s * 0.05f, steps = 4), bark.faded(fade), ink, width * 0.6f)
+        drawLine(
+            barkLit.copy(alpha = 0.9f).faded(fade),
+            tip - Offset(s * 0.025f, 0f),
+            tip + Offset(s * 0.025f, s * 0.01f),
+            width * 0.6f,
+            StrokeCap.Round,
+        )
+    }
+    // The root plate: a ragged wall of earth stood up on edge, sunk where it meets the ground.
+    val hub = q(2.15f, 0.86f)
+    val rim = (0 until PLATE_POINTS).map { k ->
+        val a = k * 2 * PI.toFloat() / PLATE_POINTS
+        val r = 0.85f + noise(seed, k + 200) * 0.22f + if (k % 3 == 0) 0.16f * noise(seed, k + 205) else 0f
+        val px = cos(a) * 0.66f * r
+        val py = (sin(a) * r).let { if (it < -0.8f) -0.8f + (it + 0.8f) * 0.25f else it }
+        Offset(hub.x + dir * px * s, hub.y - py * s)
+    }
+    val plate = blob(rim)
+    fun root(from: Offset, to: Offset, control: Offset, w0: Float, w1: Float, color: Color) =
+        inked(limb(from, control, to, w0, w1), color.faded(fade), ink, width * 0.45f)
+    // Roots running out past the earth behind it, drooping where there's nothing left to hold them.
+    repeat(16) { k ->
+        val a = k / 16f * 2 * PI.toFloat() + noise(seed, k + 400) * 0.3f
+        if (sin(a) < -0.55f) return@repeat
+        val start = Offset(hub.x + dir * cos(a) * 0.45f * s, hub.y - sin(a) * 0.7f * s)
+        val length = (0.25f + noise(seed, k + 410) * 0.45f) * if (sin(a) > 0.7f) 0.6f else 1f
+        val w0 = s * (0.04f + noise(seed, k + 430) * 0.07f)
+        val mid = Offset(start.x + dir * cos(a) * length * 0.55f * s, start.y - sin(a) * length * 0.75f * s)
+        val end = Offset(
+            mid.x + dir * cos(a) * length * 0.5f * s,
+            minOf(base, mid.y - sin(a) * length * 0.45f * s + length * 0.12f * s),
+        )
+        val c1 = Offset(
+            (start.x + mid.x) / 2 + (noise(seed, k + 415) - 0.5f) * s * 0.15f,
+            (start.y + mid.y) / 2 - s * 0.04f,
+        )
+        root(start, mid, c1, w0, w0 * 0.5f, rootDark)
+        root(mid, end, Offset((mid.x + end.x) / 2, (mid.y + end.y) / 2 - s * 0.05f), w0 * 0.5f, s * 0.006f, rootDark)
+    }
+    drawPath(
+        plate,
+        Brush.verticalGradient(
+            listOf(lerp(earth, palette.moon, 0.1f), earth, earthDark).map { it.faded(fade) },
+            hub.y - s * 0.9f,
+            hub.y + s * 0.7f,
+        ),
+    )
+    clipPath(plate) {
+        // Soft clods, and the odd stone caught up in it.
+        repeat(16) { k ->
+            val c = Offset(
+                hub.x + dir * (noise(seed, k + 300) - 0.5f) * s * 1.1f,
+                hub.y + (noise(seed, k + 310) - 0.5f) * s * 1.6f,
+            )
+            val r = s * (0.03f + noise(seed, k + 320) * 0.05f)
+            val color = if (k % 4 != 0) earthDark.copy(alpha = 0.35f) else lerp(solid, Stone, 0.3f)
+            drawPath(lumpy(c, r * 1.3f, r, seed + k, lumps = 7), color.faded(fade))
+        }
+        // Roots spreading out from the butt: a few thick ones, many thinner, forking as they go.
+        repeat(14) { k ->
+            val main = k < 6
+            val a = if (main) {
+                k / 6f * 2 * PI.toFloat() + noise(seed, k + 440) * 0.5f
+            } else {
+                noise(seed, k + 445) * 2 *
+                    PI.toFloat()
+            }
+            val length = if (main) 0.85f + noise(seed, k + 450) * 0.2f else 0.45f + noise(seed, k + 450) * 0.45f
+            val mid =
+                Offset(hub.x + dir * cos(a + 0.2f) * 0.33f * length * s, hub.y - sin(a + 0.2f) * 0.5f * length * s)
+            val end = Offset(hub.x + dir * cos(a) * 0.66f * length * s, hub.y - sin(a) * length * s)
+            val w0 = s * if (main) 0.11f + noise(seed, k + 460) * 0.05f else 0.045f + noise(seed, k + 460) * 0.045f
+            val bend = Offset((noise(seed, k + 470) - 0.5f) * s * 0.18f, (noise(seed, k + 475) - 0.5f) * s * 0.18f)
+            root(hub, mid, (hub + mid) / 2f + bend, w0, w0 * 0.7f, rootWood)
+            root(mid, end, (mid + end) / 2f - bend, w0 * 0.7f, s * 0.012f, rootWood)
+            if (main) {
+                val forkAngle = a + if (k % 2 == 1) 0.6f else -0.6f
+                val fe = Offset(mid.x + dir * cos(forkAngle) * 0.3f * s, mid.y - sin(forkAngle) * 0.45f * s)
+                root(mid, fe, (mid + fe) / 2f + Offset(bend.y, bend.x), w0 * 0.4f, s * 0.008f, rootWood)
+            }
+        }
+        // Earth still caked over parts of them.
+        repeat(9) { k ->
+            val c = Offset(
+                hub.x + dir * (noise(seed, k + 340) - 0.5f) * s * 0.9f,
+                hub.y + (noise(seed, k + 350) - 0.45f) * s * 1.3f,
+            )
+            val r = s * (0.05f + noise(seed, k + 360) * 0.06f)
+            drawPath(
+                lumpy(c, r * 1.4f, r, seed + k + 340, lumps = 8),
+                lerp(
+                    earth,
+                    earthDark,
+                    noise(seed, k + 370) * 0.6f,
+                ).faded(fade),
+            )
+        }
+        // The butt of the trunk, where the roots all knot together.
+        drawPath(lumpy(hub, s * 0.12f, s * 0.15f, seed + 7, lumps = 8), lerp(rootWood, Color.Black, 0.25f).faded(fade))
+    }
+    if (width > 0f) drawPath(plate, ink, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    // Turf still on what used to be the ground's surface, on the trunk's side of it.
+    val turf = lerp(solid, palette.mid, 0.3f).faded(fade)
+    repeat(7) { k ->
+        val a = PI.toFloat() * (0.55f + k * 0.12f)
+        val at = Offset(hub.x + dir * cos(a) * 0.62f * 0.9f * s, hub.y - sin(a) * 0.92f * 0.9f * s)
+        repeat(3) { b ->
+            val lean = (noise(seed, k * 3 + b + 700) - 0.5f) * s * 0.2f - dir * s * 0.08f
+            val tip = Offset(at.x + lean, at.y - s * (0.08f + noise(seed, k * 3 + b + 710) * 0.1f))
+            drawPath(limb(at, (at + tip) / 2f, tip, s * 0.025f, s * 0.002f, steps = 4), turf)
+        }
+    }
+    // Fine rootlets dangling off the rim.
+    repeat(18) { k ->
+        val at = rim[k * PLATE_POINTS / 18]
+        if (at.y > base - s * 0.08f) return@repeat
+        val out = at - hub
+        val length = out.getDistance().coerceAtLeast(1f)
+        val dx = out.x / length
+        val dy = out.y / length
+        val reach = s * (0.12f + noise(seed, k + 520) * 0.2f)
+        val end = Offset(at.x + dx * reach * 0.6f, minOf(base, at.y + dy * reach * 0.4f + reach * 0.8f))
+        val control = Offset(at.x + dx * reach * 0.7f, at.y + dy * reach * 0.3f)
+        drawPath(limb(at, control, end, s * 0.018f, s * 0.003f, steps = 6), rootWood.faded(fade))
+    }
+    // Earth crumbled off it into a heap at its foot.
+    repeat(6) { k ->
+        val c = q(2.15f + (noise(seed, k + 600) - 0.5f) * 1.2f, 0.03f)
+        val r = s * (0.07f + noise(seed, k + 610) * 0.07f)
+        inked(
+            lumpy(c, r, s * 0.05f, seed + k + 600, lumps = 7, flatBottom = true),
+            earth.faded(fade),
+            ink,
+            width * 0.5f,
+        )
+    }
+}
+
+/** How many points go round a fallen tree's root plate. */
+private const val PLATE_POINTS = 30
+
+/** A closed outline through [points], each corner rounded off by [r]. */
+private fun rounded(points: List<Offset>, r: Float): Path = Path().apply {
+    fun toward(a: Offset, b: Offset): Offset {
+        val d = b - a
+        val length = d.getDistance()
+        if (length == 0f) return a
+        return a + d * (minOf(r, length / 2) / length)
+    }
+    toward(points[0], points[1]).let { moveTo(it.x, it.y) }
+    for (i in 1..points.size) {
+        val corner = points[i % points.size]
+        val inTo = toward(corner, points[i - 1])
+        val outOf = toward(corner, points[(i + 1) % points.size])
+        lineTo(inTo.x, inTo.y)
+        quadraticTo(corner.x, corner.y, outOf.x, outOf.y)
+    }
+    close()
+}
+
+/**
+ * A curved shape tapering from [from] wide at [a] to [to] wide at [b], bending through [control]:
+ * a root, a branch, a blade of grass.
+ */
+private fun limb(a: Offset, control: Offset, b: Offset, from: Float, to: Float, steps: Int = 10): Path {
+    val left = ArrayList<Offset>(steps + 1)
+    val right = ArrayList<Offset>(steps + 1)
+    for (i in 0..steps) {
+        val t = i / steps.toFloat()
+        val u = 1 - t
+        val at = a * (u * u) + control * (2 * u * t) + b * (t * t)
+        val heading = (control - a) * (2 * u) + (b - control) * (2 * t)
+        val length = heading.getDistance().takeIf { it > 0f } ?: 1f
+        val half = (from + (to - from) * t) / 2
+        val normal = Offset(-heading.y / length * half, heading.x / length * half)
+        left += at + normal
+        right += at - normal
+    }
+    return Path().apply {
+        moveTo(left[0].x, left[0].y)
+        for (pt in left.drop(1)) lineTo(pt.x, pt.y)
+        for (pt in right.asReversed()) lineTo(pt.x, pt.y)
+        close()
+    }
+}
+
+/** Stones stacked into a little tower, each smaller than the one below. */
+private fun DrawScope.drawCairn(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    light: Light,
+    ink: Color,
+    width: Float,
+) {
+    var bottom = base
+    val sizes = listOf(0.5f, 0.42f, 0.34f, 0.27f, 0.2f)
+    sizes.forEachIndexed { k, part ->
+        val h = s * part * 0.45f
+        val cx = x + (noise(seed, k) - 0.5f) * s * 0.12f
+        val stone = lumpy(Offset(cx, bottom - h), s * part, h, seed + k, lumps = 8)
+        shaded(stone, lerp(fill, Color.Black, noise(seed, k + 10) * 0.15f), light, cx + s * part * 0.2f, ink, width)
+        bottom -= h * 1.8f
+    }
+}
+
+/** A ring of stones round a dead fire, still smoking a little. */
+private fun DrawScope.drawFireRing(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    t: Float,
+    fade: Float,
+) {
+    val rx = s * 1.9f
+    val ry = s * 0.45f
+    val centre = Offset(x, base - ry)
+    drawOval(palette.ink.copy(alpha = 0.85f * fade), centre - Offset(rx * 0.8f, ry * 0.75f), Size(rx * 1.6f, ry * 1.5f))
+    // An ember or two, barely alive.
+    repeat(3) { k ->
+        val flicker = 0.4f + 0.6f * sin(t * (2f + k) + k * 2.1f).coerceAtLeast(0f)
+        val at = centre + Offset((noise(seed, k) - 0.5f) * rx, (noise(seed, k + 3) - 0.5f) * ry * 0.6f)
+        drawCircle(Color(0xFFE0642A).copy(alpha = 0.6f * flicker * fade), s * 0.07f, at)
+    }
+    val stones = 10
+    repeat(stones) { k ->
+        val angle = k * 2 * PI.toFloat() / stones
+        val at = centre + Offset(cos(angle) * rx, sin(angle) * ry)
+        val r = s * (0.28f + noise(seed, k + 20) * 0.12f)
+        inked(
+            lumpy(at, r, r * 0.7f, seed + k, lumps = 7),
+            lerp(fill, Color.Black, noise(seed, k) * 0.2f),
+            ink,
+            width * 0.6f,
+        )
+    }
+    // Thin smoke drifting up.
+    repeat(4) { k ->
+        val rise = (t * 0.12f + k / 4f) % 1f
+        val drift = sin(t * 0.7f + k) * s * 0.4f * rise
+        drawCircle(
+            lerp(palette.moon, Color.Gray, 0.6f).copy(alpha = 0.14f * (1 - rise) * fade),
+            s * (0.3f + rise * 1.1f),
+            Offset(x + drift, base - s * (0.6f + rise * 2.0f)),
+        )
     }
 }

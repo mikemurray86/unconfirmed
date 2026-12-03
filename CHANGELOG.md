@@ -2,6 +2,16 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.2.1
+
+- Tracks now wind across the ground as a trail of footprints you can follow.
+- Keep your eyes open: birds, eyes in the dark, a shaking bush. Tap to look. Sometimes it's the creature.
+- Clues now turn up on the ground ahead. Tap to take a closer look.
+- Bait has its own sound and animation, and you can carry as much as you find.
+- Tips show new players what to tap.
+- Once in a long while, something jumps out at you. Turn it off in Options.
+- Fixed bait near the compass that couldn't be picked up.
+
 ## 0.2.0
 
 - Lakes and rivers now have a real shore. Walk up to the water's edge and follow it past the reeds and rocks, and water creatures stay out in the water when you meet them.

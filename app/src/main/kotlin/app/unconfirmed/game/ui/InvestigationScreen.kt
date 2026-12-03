@@ -1,6 +1,7 @@
 package app.unconfirmed.game.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -8,33 +9,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,39 +44,60 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.unconfirmed.game.BuildConfig
 import app.unconfirmed.game.GameState
 import app.unconfirmed.game.LocalSound
+import app.unconfirmed.game.Tip
 import app.unconfirmed.shared.ActiveCase
+import app.unconfirmed.shared.CAM_DEVELOP_METERS
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Clue
 import app.unconfirmed.shared.ClueType
+import app.unconfirmed.shared.FAR_CALL_MIN_HEAT
+import app.unconfirmed.shared.FieldCue
+import app.unconfirmed.shared.HEARTBEAT_HEAT
 import app.unconfirmed.shared.Lure
+import app.unconfirmed.shared.MAX_HEAT
 import app.unconfirmed.shared.MAX_PAUSED_CASES
+import app.unconfirmed.shared.RECORDER_REST_METERS
 import app.unconfirmed.shared.SIGHTING_SECONDS
+import app.unconfirmed.shared.SeededRandom
+import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.TimeOfDay
 import app.unconfirmed.shared.Weather
+import app.unconfirmed.shared.camMetersLeft
 import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.compassPoint
+import app.unconfirmed.shared.farCallLevel
+import app.unconfirmed.shared.farCallSeconds
 import app.unconfirmed.shared.foundClues
 import app.unconfirmed.shared.guessesLeft
+import app.unconfirmed.shared.heatOf
 import app.unconfirmed.shared.nextHint
+import app.unconfirmed.shared.recorderMetersLeft
 import app.unconfirmed.shared.traitOf
+import app.unconfirmed.shared.walkingTension
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -109,15 +131,43 @@ fun InvestigationScreen(
     onDebugBait: () -> Unit,
     onScoutingChange: (Boolean) -> Unit,
     onScout: (Double) -> Unit,
+    onFollowSign: () -> Unit,
+    onSignGone: () -> Unit,
+    onDebugSign: () -> Unit,
+    onLearn: (Tip) -> Unit,
+    onScareOver: () -> Unit,
+    onDebugScare: () -> Unit,
+    onPresenceSaid: () -> Unit,
+    onSetCam: () -> Unit,
+    onCamSeen: () -> Unit,
+    onDebugCam: () -> Unit,
+    onStartRecording: () -> Unit,
+    onFinishRecording: () -> Unit,
+    onTapeHeard: () -> Unit,
 ) {
     // The number (from 1) of the clue on show, if any.
     var openClue by rememberSaveable { mutableStateOf<Int?>(null) }
     var justFound by rememberSaveable { mutableStateOf(false) }
     var confirmingDrop by rememberSaveable { mutableStateOf(false) }
     var choosingBait by rememberSaveable { mutableStateOf(false) }
+    var caseFileOpen by rememberSaveable { mutableStateOf(false) }
     // A short line over the scene after picking up or setting out bait. It says what the player
     // did, never whether it worked.
     var notice by remember { mutableStateOf<String?>(null) }
+    // Bait just set out, shown being used over the scene, with a count so using the same kind
+    // again starts it afresh.
+    var setOut by remember { mutableStateOf<Pair<Lure, Int>?>(null) }
+    // A clue that's just turned up lies on the ground ahead for the player to find and tap: its
+    // number, where it lies, and how far they'd walked when it turned up.
+    var waitingClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
+    var waitingBearing by rememberSaveable(case.caseId) { mutableDoubleStateOf(0.0) }
+    var waitingSince by rememberSaveable(case.caseId) { mutableDoubleStateOf(0.0) }
+    val openWaitingClue = {
+        openClue = waitingClue
+        justFound = true
+        waitingClue = null
+    }
+
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(NOTICE_MILLIS)
@@ -137,6 +187,10 @@ fun InvestigationScreen(
     // How far the player has gone while scouting, for the scene to follow smoothly. The case is
     // only told every couple of metres, so it isn't saved on every frame.
     var scoutedMeters by remember(scouting) { mutableDoubleStateOf(case.walkedMeters) }
+    // Backing up still counts as ground covered, but the scene goes the other way. This is how far
+    // behind the distance covered the scene has fallen, so it carries on from the same spot when
+    // the player goes back on foot.
+    var backedUp by rememberSaveable { mutableDoubleStateOf(0.0) }
     val hint = if (case.phase == CasePhase.INVESTIGATING) nextHint(case) else null
     val haptics = LocalHapticFeedback.current
     val sound = LocalSound.current
@@ -145,87 +199,196 @@ fun InvestigationScreen(
     val latestHeading by rememberUpdatedState(heading ?: 0.0)
     val latestStick by rememberUpdatedState(stick)
     val latestScout by rememberUpdatedState(onScout)
-    LaunchedEffect(scouting, investigating) {
-        if (!scouting || !investigating) return@LaunchedEffect
-        var unsent = 0.0
-        var last = withFrameNanos { it }
-        try {
-            while (isActive) {
-                val now = withFrameNanos { it }
-                val seconds = ((now - last) / 1e9).coerceAtMost(0.1)
-                last = now
-                val (turn, walk) = stickMotion(latestStick)
-                if (turn != 0.0) scoutHeading = ((scoutHeading ?: latestHeading) + turn * seconds + 360.0) % 360.0
-                if (walk > 0.0) {
-                    val meters = walk * seconds
-                    scoutedMeters += meters
-                    unsent += meters
-                }
-                if (unsent >= SCOUT_REPORT_METERS || (unsent > 0.0 && latestStick == Offset.Zero)) {
-                    latestScout(unsent)
-                    unsent = 0.0
-                }
+    // The scene, the weather over it and the scouting stick all move on one clock, so the screen
+    // is redrawn about 30 times a second at most, and not woken between.
+    val clock = rememberSceneClock()
+    if (scouting && investigating) {
+        val unsent = remember { DoubleArray(1) }
+        OnSceneTick(clock) { seconds ->
+            val (turn, walk) = stickMotion(latestStick)
+            if (turn != 0.0) scoutHeading = ((scoutHeading ?: latestHeading) + turn * seconds + 360.0) % 360.0
+            if (walk != 0.0) {
+                val meters = abs(walk) * seconds
+                scoutedMeters += meters
+                unsent[0] += meters
+                if (walk < 0.0) backedUp += 2 * meters
             }
-        } finally {
-            if (unsent > 0.0) latestScout(unsent)
+            if (unsent[0] >= SCOUT_REPORT_METERS || (unsent[0] > 0.0 && latestStick == Offset.Zero)) {
+                latestScout(unsent[0])
+                unsent[0] = 0.0
+            }
+        }
+        DisposableEffect(Unit) {
+            onDispose { if (unsent[0] > 0.0) latestScout(unsent[0]) }
         }
     }
 
     // The creature showing itself: where it stands, and how far through its few seconds it is.
     // It waits while a clue is open, so it's never hidden behind one.
     val glimpse = rememberSighting(
-        showing = state.sighting && investigating && openClue == null,
+        showing = state.sighting && investigating && openClue == null && waitingClue == null,
         heading = heading ?: 0.0,
         call = definition.answer.traits[ClueType.AUDIO] ?: "silent",
+        // Until the player has caught one, it waits a little longer, so the tip can be read.
+        seconds = if (Tip.SIGHTING in state.knownTips) SIGHTING_SECONDS else FIRST_SIGHTING_SECONDS,
         onMissed = onMissSighting,
     )
     val hit = remember { CreatureHit() }
+    // The creature's frames, loaded ahead of its one fright so nothing holds up the lunge.
+    val scareFrames = creatureFrames(definition.answerId).map { painterResource(it) }
     // Bait turns up a little to one side of the way the player is facing, a few steps ahead.
     val groundBait = state.groundBait.takeIf { investigating }
     val baitBearing = remember(groundBait) { (heading ?: 0.0) + kotlin.random.Random.nextDouble(-15.0, 15.0) }
     val tapReach = with(LocalDensity.current) { SIGHTING_TAP_SLOP.toPx() }
     val latestEngage by rememberUpdatedState(onEngage)
 
-    // Clues turn up on their own while walking, so each one interrupts like an alert.
+    // The chime and buzz say something's turned up, so the player knows to look for it.
     LaunchedEffect(state.foundClueNumber) {
         val found = state.foundClueNumber ?: return@LaunchedEffect
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         sound?.chime()
-        openClue = found
-        justFound = true
+        // On the other side from any bait lying there, so the two never overlap.
+        val baitSide = state.groundBait?.let { turnDegrees(heading ?: 0.0, baitBearing) }
+        val side = when {
+            baitSide != null -> if (baitSide > 0) -1 else 1
+            kotlin.random.Random.nextBoolean() -> 1
+            else -> -1
+        }
+        waitingBearing = (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(10.0, 20.0)
+        waitingSince = case.walkedMeters
+        waitingClue = found
         onFindShown()
     }
+    // A player who walks on past it without looking still gets it, so a clue is never lost.
+    LaunchedEffect(waitingClue, case.walkedMeters) {
+        if (waitingClue != null && case.walkedMeters - waitingSince >= CLUE_WAITS_METERS) openWaitingClue()
+    }
 
-    // On a wide screen the case file is a panel down the side, so the scene keeps the whole
-    // height and the extra width shows more of the view around the player.
+    // Something catching the player's eye. It's kept here as well as in the game, so what it turns
+    // out to be can finish showing after the game has moved on.
+    var shownSign by remember { mutableStateOf<ShownSign?>(null) }
+    var signs by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state.sign) {
+        val sign = state.sign ?: return@LaunchedEffect
+        if (shownSign?.sign === sign) return@LaunchedEffect
+        val side = if (kotlin.random.Random.nextBoolean()) 1 else -1
+        shownSign = ShownSign(sign, (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(8.0, 22.0), ++signs)
+    }
+
+    // How close the creature feels, heard in the music and seen in the scene closing in.
+    val felt = case.feltHeat
+    val dread = ((felt - FAR_CALL_MIN_HEAT) / (MAX_HEAT - FAR_CALL_MIN_HEAT)).coerceIn(0.0, 1.0).toFloat()
+    SideEffect {
+        sound?.tension = if (investigating) walkingTension(felt) else 0f
+        sound?.hiss = state.recording && investigating
+    }
+    DisposableEffect(sound) {
+        onDispose {
+            sound?.tension = 0f
+            sound?.hiss = false
+        }
+    }
+    LaunchedEffect(state.presenceNotice) {
+        val stage = state.presenceNotice ?: return@LaunchedEffect
+        notice = stage.text
+        onPresenceSaid()
+    }
+    // Now and then, once the case has warmed up, the creature calls from far off: more often and
+    // nearer the closer it feels. Close enough, and the phone gives a heartbeat with it.
+    val callKind = definition.answer.traits[ClueType.AUDIO] ?: "silent"
+    val latestFelt by rememberUpdatedState(felt)
+    val busy by rememberUpdatedState(state.sighting || state.recording || shownSign != null || state.scare)
+    LaunchedEffect(investigating) {
+        if (!investigating) return@LaunchedEffect
+        while (isActive) {
+            val mean = farCallSeconds(latestFelt)
+            if (mean == null) {
+                delay(FAR_CALL_CHECK_MILLIS)
+                continue
+            }
+            val wait = (-ln(1 - kotlin.random.Random.nextDouble()) * mean).coerceIn(FAR_CALL_MIN_SECONDS, mean * 3)
+            delay((wait * 1000).toLong())
+            if (busy || farCallSeconds(latestFelt) == null) continue
+            sound?.farCall(callKind, farCallLevel(latestFelt))
+            if (latestFelt >= HEARTBEAT_HEAT) {
+                delay(HEARTBEAT_DELAY_MILLIS)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                delay(HEARTBEAT_GAP_MILLIS)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
+
+    // The trail cam's picture waits behind a line at the top of the scene until the player opens it.
+    var showingCam by remember { mutableStateOf(false) }
+    LaunchedEffect(state.camPicture) {
+        if (state.camPicture != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    // What the recorder picked up, played back as it's said.
+    LaunchedEffect(state.tapeResult) {
+        val result = state.tapeResult ?: return@LaunchedEffect
+        notice = result.text
+        when (result) {
+            TapeCatch.CALL -> {
+                delay(TAPE_PLAYBACK_DELAY_MILLIS)
+                sound?.farCall(callKind, TAPE_LEVEL)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            TapeCatch.OWL -> sound?.cue(FieldCue.HOOT)
+            TapeCatch.WIND -> Unit
+        }
+        onTapeHeard()
+    }
+
+    // Landmarks along the walk. The same case passes the same ones in the same order.
+    val landmarkSeed = (case.startedAtMillis ?: 0L) xor definition.id.hashCode().toLong()
+    var landmarkIndex by rememberSaveable(case.caseId) { mutableIntStateOf(0) }
+    val landmarkHit = remember { LandmarkHit() }
+    val latestLandmarkTap by rememberUpdatedState {
+        landmarkHit.shown?.let { (mark, index) ->
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onLearn(Tip.LANDMARK)
+            notice = mark.note(SeededRandom(landmarkSeed xor index.toLong()).nextInt(mark.notes.size))
+        }
+    }
+
+    // The case file and field kit sit in a strip along the bottom, or a column down the side of a
+    // wide screen, so the scene keeps most of the screen. The case file itself opens over it.
     val side = sideBySide()
-    val panel: @Composable (Modifier) -> Unit = { modifier ->
-        CasePanel(
-            state = state,
-            case = case,
-            definition = definition,
-            onReread = {
-                openClue = it
-                justFound = false
-            },
-            onDeduce = onDeduce,
-            onOpenBait = { choosingBait = true },
-            onPause = onPause,
-            onDrop = { confirmingDrop = true },
-            side = side,
-            modifier = modifier,
-        )
+    val found = foundClues(case, definition)
+    val tools = fieldTools(
+        state = state,
+        case = case,
+        foundAny = found.isNotEmpty(),
+        allFound = case.allCluesFound(definition),
+        onCaseFile = { caseFileOpen = true },
+        onDeduce = onDeduce,
+        onSetCam = {
+            onSetCam()
+            notice = "You strap the trail cam to a tree and walk on. It'll send what it catches."
+        },
+        onRecord = onStartRecording,
+        onBait = { choosingBait = true },
+        onExplain = { notice = it },
+    ).map { tool ->
+        // Any tool used once, and the player knows where the kit is.
+        FieldTool(tool.label, tool.description, tool.icon, tool.ready, tool.progress, tool.badge) {
+            onLearn(Tip.TOOLBAR)
+            tool.onClick()
+        }
     }
     val layout: @Composable (@Composable (Modifier) -> Unit) -> Unit = { scene ->
         if (side) {
             Row(Modifier.fillMaxSize()) {
                 scene(Modifier.weight(1f).fillMaxHeight())
-                panel(Modifier.width(CASE_PANEL_WIDTH).fillMaxHeight())
+                FieldToolRail(tools, Modifier.fillMaxHeight())
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 scene(Modifier.weight(1f).fillMaxWidth())
-                panel(Modifier.fillMaxWidth())
+                FieldToolbar(status = {
+                    StatusLine(state, case, compact = true)
+                }, tools = tools, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -236,8 +399,15 @@ fun InvestigationScreen(
                 region = case.region ?: definition.region,
                 sky = sky,
                 headingDegrees = heading,
-                walkedMeters = if (scouting) scoutedMeters else case.walkedMeters,
-                hintBearing = hint,
+                walkedMeters = (if (scouting) scoutedMeters else case.walkedMeters) - backedUp,
+                trail = hint?.let {
+                    SceneTrail(
+                        bearing = it,
+                        prints = definition.answer.traits[ClueType.FOOTPRINTS],
+                        freshness = (heatOf(case, definition) / MAX_HEAT).toFloat(),
+                        seed = (definition.id.hashCode().toLong() shl 8) + case.cluesFound,
+                    )
+                },
                 steadyStride = scouting,
                 creature = glimpse?.let {
                     sceneCreature(
@@ -251,21 +421,79 @@ fun InvestigationScreen(
                     )
                 },
                 hit = hit,
+                clock = clock,
+                landmarks = if (investigating) {
+                    SceneLandmarks(landmarkSeed, landmarkIndex, landmarkHit) { landmarkIndex++ }
+                } else {
+                    null
+                },
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(glimpse != null) {
-                        if (glimpse == null) return@pointerInput
+                    .pointerInput(Unit) {
+                        // The creature first, if it's showing: it matters more than any landmark.
                         detectTapGestures { tap ->
-                            if (hit.bounds?.inflate(tapReach)?.contains(tap) == true) latestEngage()
+                            when {
+                                hit.bounds?.inflate(tapReach)?.contains(tap) == true -> latestEngage()
+                                landmarkHit.bounds?.inflate(tapReach)?.contains(tap) == true -> latestLandmarkTap()
+                            }
                         }
                     },
             )
-            AtmosphereOverlay(biome = definition.scene.biome, sky = sky, modifier = Modifier.fillMaxSize())
+            AtmosphereOverlay(
+                biome = definition.scene.biome,
+                sky = sky,
+                dread = dread,
+                modifier = Modifier.fillMaxSize(),
+                clock = clock,
+            )
+            shownSign?.let { shown ->
+                key(shown.id) {
+                    SignInScene(
+                        shown = shown,
+                        heading = heading ?: 0.0,
+                        tip = Tip.SIGN !in state.knownTips,
+                        onLook = { onFollowSign() },
+                        onMissed = onSignGone,
+                        // Said only once it's out of sight, so the words never hide the animal going.
+                        onDone = { finding ->
+                            shownSign = null
+                            finding?.let { notice = it.text }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            waitingClue?.let { number ->
+                foundClues(case, definition).getOrNull(number - 1)?.let { clue ->
+                    OnGround(
+                        heading = heading ?: 0.0,
+                        bearing = waitingBearing,
+                        distance = CLUE_DISTANCE,
+                        description = "${clue.type.title} lying on the ground. Tap to take a closer look.",
+                        tip = if (Tip.CLUE !in
+                            state.knownTips
+                        ) {
+                            "Something turned up! Tap it to take a closer look."
+                        } else {
+                            null
+                        },
+                        onTap = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onLearn(Tip.CLUE)
+                            openWaitingClue()
+                        },
+                        glint = Amber,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { ClueMark(clue.type, definition.traitOf(clue)) }
+                }
+            }
             groundBait?.let { lure ->
                 BaitOnGround(
                     lure = lure,
                     heading = heading ?: 0.0,
                     bearing = baitBearing,
+                    // One tip at a time: a clue waiting to be found comes first.
+                    tip = Tip.BAIT !in state.knownTips && waitingClue == null,
                     onPickUp = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onPickUpBait()
@@ -274,8 +502,36 @@ fun InvestigationScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            setOut?.let { (lure, count) ->
+                key(count) {
+                    BaitUsed(lure, onDone = { setOut = null }, modifier = Modifier.fillMaxSize())
+                }
+            }
             notice?.let {
                 FieldNotice(it, Modifier.align(Alignment.Center))
+            }
+            if (glimpse != null && Tip.SIGHTING !in state.knownTips) {
+                // The creature moves every frame, so this is read afresh each time it does.
+                TipUnder(hit.bounds, "Something's out there! Tap it to raise your camera.", Modifier.fillMaxSize())
+            } else if (
+                Tip.LANDMARK !in state.knownTips &&
+                glimpse == null &&
+                waitingClue == null &&
+                shownSign == null &&
+                (groundBait == null || Tip.BAIT in state.knownTips)
+            ) {
+                TipUnder(landmarkHit.bounds, "Something up ahead. Tap it to take a look.", Modifier.fillMaxSize())
+            }
+            Column(
+                Modifier.align(Alignment.TopCenter).safeTopPadding().padding(top = 56.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // It steps aside while the creature's showing, so nothing covers it or its tip.
+                if (state.camPicture != null && investigating && glimpse == null) {
+                    TrailCamChip(onOpen = { showingCam = true })
+                }
+                if (state.recording && investigating) RecordingOverlay(onDone = onFinishRecording)
             }
             Column(
                 Modifier.align(Alignment.TopStart).safeTopPadding().padding(12.dp),
@@ -296,6 +552,17 @@ fun InvestigationScreen(
                         null
                     },
                 )
+                if (investigating) {
+                    CluePips(
+                        total = case.clues(definition).size,
+                        found = found.size,
+                        onReread = {
+                            onLearn(Tip.TOOLBAR)
+                            openClue = it
+                            justFound = false
+                        },
+                    )
+                }
             }
             Column(
                 Modifier.align(Alignment.TopEnd).safeTopPadding().padding(12.dp),
@@ -318,9 +585,59 @@ fun InvestigationScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) { Text("Bait", fontFamily = FieldFont) }
+                    SmallFloatingActionButton(
+                        onClick = onDebugSign,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) { Text("Sign", fontFamily = FieldFont) }
+                    SmallFloatingActionButton(
+                        onClick = onDebugScare,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) { Text("Boo", fontFamily = FieldFont) }
+                    SmallFloatingActionButton(
+                        onClick = onDebugCam,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) { Text("Cam", fontFamily = FieldFont) }
                 }
             }
             val bottomInset = if (side) Modifier.safeBottomPadding() else Modifier
+            if (side) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .then(bottomInset)
+                        .padding(horizontal = COMPASS_STICK_SIZE + 12.dp, vertical = 16.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(LureInk.copy(alpha = 0.62f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) { StatusLine(state, case, compact = true) }
+                }
+            }
+            if (
+                investigating &&
+                Tip.TOOLBAR !in state.knownTips &&
+                (landmarkHit.bounds == null || Tip.LANDMARK in state.knownTips) &&
+                glimpse == null &&
+                waitingClue == null &&
+                shownSign == null &&
+                notice == null
+            ) {
+                FieldTip(
+                    if (side) {
+                        "Your case file and field kit are down the side. Tap one to use it."
+                    } else {
+                        "Your case file and field kit are down here. Tap one to use it."
+                    },
+                    Modifier
+                        .align(if (side) Alignment.CenterEnd else Alignment.BottomCenter)
+                        .padding(bottom = if (side) 0.dp else COMPASS_STICK_SIZE, end = 12.dp, start = 12.dp),
+                )
+            }
             if (heading != null || scouting) {
                 CompassStick(
                     headingDegrees = heading,
@@ -345,6 +662,43 @@ fun InvestigationScreen(
         }
     }
 
+    // The creature's fright, over everything. It waits for the creature, a sign or a clue on
+    // show to be done with, so it's never lost behind one.
+    if (state.scare &&
+        investigating &&
+        openClue == null &&
+        waitingClue == null &&
+        glimpse == null &&
+        shownSign == null
+    ) {
+        JumpScare(scareFrames) {
+            onScareOver()
+            notice = "Gone. Your heart's still pounding."
+        }
+    }
+
+    if (caseFileOpen) {
+        CaseFileSheet(
+            state = state,
+            case = case,
+            definition = definition,
+            onReread = {
+                caseFileOpen = false
+                openClue = it
+                justFound = false
+            },
+            onPause = {
+                caseFileOpen = false
+                onPause()
+            },
+            onDrop = {
+                caseFileOpen = false
+                confirmingDrop = true
+            },
+            onClose = { caseFileOpen = false },
+        )
+    }
+
     if (confirmingDrop) {
         AlertDialog(
             onDismissRequest = { confirmingDrop = false },
@@ -367,8 +721,25 @@ fun InvestigationScreen(
                 choosingBait = false
                 onUseBait(lure)
                 notice = lure.used
+                sound?.lure(lure)
+                setOut = lure to (setOut?.second ?: 0) + 1
             },
             onDismiss = { choosingBait = false },
+        )
+    }
+
+    val picture = state.camPicture
+    // Fixed for each picture, so the frame doesn't change while the player keeps walking.
+    val pictureSeed = remember(picture) { kotlin.random.Random.nextInt(0, Int.MAX_VALUE) }
+    if (showingCam && picture != null && investigating) {
+        TrailCamDialog(
+            catch = picture,
+            creatureId = definition.answerId,
+            seed = pictureSeed,
+            onClose = {
+                showingCam = false
+                onCamSeen()
+            },
         )
     }
 
@@ -389,18 +760,8 @@ private fun LeadDialog(definition: CaseDefinition, headline: String, onStart: ()
     AlertDialog(
         onDismissRequest = {},
         title = { Text("New lead: $headline", fontFamily = FontFamily.Serif) },
-        text = {
-            Text(
-                definition.lead +
-                    "\n\nWalk and keep your eyes open. Clues turn up as you go, in whatever " +
-                    "direction you choose. If you spot tracks, they hint at a way to try, but any " +
-                    "way works. Once you have a clue, keep your eyes and ears open: if the " +
-                    "creature shows itself, tap it to raise your camera.\n\n" +
-                    "Stay on paths and sidewalks you're allowed to be on.\n\n" +
-                    "Weather keeping you in? Switch to $SCOUTING_LABEL and use the stick in the " +
-                    "corner to search from where you are.",
-            )
-        },
+        // Just the story. How to play is taught on the scene, as each thing first comes up.
+        text = { Text(definition.lead) },
         confirmButton = { Button(onClick = onStart) { Text("Take the case") } },
         dismissButton = { TextButton(onClick = onReturn) { Text("Pick another") } },
     )
@@ -414,7 +775,7 @@ private fun ClueDialog(clue: Clue, trait: String?, seed: Int, justFound: Boolean
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    if (justFound) "Something turned up while you walked" else "From your case file",
+                    if (justFound) "You found this along the way" else "From your case file",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -428,38 +789,34 @@ private fun ClueDialog(clue: Clue, trait: String?, seed: Int, justFound: Boolean
     )
 }
 
+/**
+ * The case file, opened from the toolbar over the scene: the case, how the walk is going, each
+ * clue to read again, and pausing or dropping the case.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CasePanel(
+private fun CaseFileSheet(
     state: GameState,
     case: ActiveCase,
     definition: CaseDefinition,
     onReread: (Int) -> Unit,
-    onDeduce: () -> Unit,
-    onOpenBait: () -> Unit,
     onPause: () -> Unit,
     onDrop: () -> Unit,
-    /** True when the panel runs down the side of the screen rather than across the bottom. */
-    side: Boolean,
-    modifier: Modifier = Modifier,
+    onClose: () -> Unit,
 ) {
     val clues = case.clues(definition)
     val found = foundClues(case, definition)
-
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier.caseFileEdge(side)) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
             Modifier
                 .caseFileLines()
-                .then(
-                    if (side) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
-                        )
-                    } else {
-                        Modifier.safeBottomPadding().heightIn(max = 340.dp)
-                    },
-                )
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .readable()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
@@ -486,23 +843,6 @@ private fun CasePanel(
             }
             TornEdge()
 
-            if (found.isNotEmpty() && case.phase == CasePhase.INVESTIGATING) {
-                val left = guessesLeft(case)
-                OutlinedButton(onClick = onDeduce, enabled = left > 0, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        when {
-                            left > 0 -> "Make a guess ($left left)"
-                            case.allCluesFound(definition) -> "No guesses left"
-                            else -> "Find another clue to guess again"
-                        },
-                    )
-                }
-            }
-            if (case.phase == CasePhase.INVESTIGATING && case.bait.isNotEmpty()) {
-                OutlinedButton(onClick = onOpenBait, modifier = Modifier.fillMaxWidth()) {
-                    Text("Use bait (${case.bait.size})")
-                }
-            }
             if (case.phase == CasePhase.INVESTIGATING) {
                 if (canPause(case, state.pausedCases)) {
                     OutlinedButton(onClick = onPause, modifier = Modifier.fillMaxWidth()) {
@@ -523,11 +863,118 @@ private fun CasePanel(
     }
 }
 
+/**
+ * The tools along the toolbar for [case]: the case file always, and while investigating, making a
+ * guess, the trail cam, the recorder, and bait when there's any to use. A tool that's waiting
+ * still answers a tap, with a line from [onExplain] saying what it's waiting for.
+ */
+private fun fieldTools(
+    state: GameState,
+    case: ActiveCase,
+    foundAny: Boolean,
+    allFound: Boolean,
+    onCaseFile: () -> Unit,
+    onDeduce: () -> Unit,
+    onSetCam: () -> Unit,
+    onRecord: () -> Unit,
+    onBait: () -> Unit,
+    onExplain: (String) -> Unit,
+): List<FieldTool> {
+    val caseFile = FieldTool("Case", "Open the case file", ToolIcon.CaseFile, onClick = onCaseFile)
+    if (case.phase != CasePhase.INVESTIGATING) return listOf(caseFile)
+
+    val left = guessesLeft(case)
+    val guess = FieldTool(
+        label = "Guess",
+        description = if (left > 0) "Make a guess, $left left" else "Make a guess, none left for now",
+        icon = ToolIcon.Guess,
+        ready = left > 0,
+        badge = left.takeIf { foundAny },
+    ) {
+        when {
+            left > 0 -> onDeduce()
+            !foundAny -> onExplain("Find a clue first. Each one you find earns a guess.")
+            allFound -> onExplain("No guesses left on this one.")
+            else -> onExplain("Find another clue to guess again.")
+        }
+    }
+
+    val camLeft = camMetersLeft(case)
+    val cam = FieldTool(
+        label = if (camLeft == null || camLeft == 0.0) "Cam" else formatDistance(camLeft),
+        description = if (camLeft == null) {
+            "Set the trail cam"
+        } else {
+            "Trail cam is out, ${formatDistance(camLeft)} to go"
+        },
+        icon = ToolIcon.TrailCam,
+        ready = camLeft == null,
+        progress = camLeft?.let { (1 - it / CAM_DEVELOP_METERS).toFloat() },
+    ) {
+        when {
+            camLeft == null -> onSetCam()
+            camLeft > 0.0 -> onExplain(
+                "The trail cam is out. Walk on ${formatDistance(camLeft)} and it'll send what it catches.",
+            )
+            else -> onExplain("The trail cam's picture is on its way.")
+        }
+    }
+
+    val micLeft = recorderMetersLeft(case)
+    val mic = FieldTool(
+        label = when {
+            state.recording -> "Rec"
+            micLeft > 0.0 -> formatDistance(micLeft)
+            else -> "Record"
+        },
+        description = when {
+            state.recording -> "Recording"
+            micLeft > 0.0 -> "Recorder resting, ${formatDistance(micLeft)} to go"
+            else -> "Record sounds"
+        },
+        icon = ToolIcon.Recorder,
+        ready = micLeft == 0.0 && !state.recording,
+        progress = if (micLeft > 0.0) (1 - micLeft / RECORDER_REST_METERS).toFloat() else null,
+    ) {
+        when {
+            state.recording -> Unit
+            micLeft > 0.0 -> onExplain("The recorder needs a rest. Walk on ${formatDistance(micLeft)} to use it again.")
+            else -> onRecord()
+        }
+    }
+
+    val bait = case.bait.firstOrNull()?.let { lure ->
+        FieldTool(
+            "Bait",
+            "Use bait, ${case.bait.size} carried",
+            ToolIcon.Bait(lure),
+            badge = case.bait.size,
+            onClick = onBait,
+        )
+    }
+    return listOfNotNull(caseFile, guess, cam, mic, bait)
+}
+
+/**
+ * How the walk is going: distance, which way the tracks lead, and any trouble with the signal or
+ * speed. [compact] keeps it to one short line, for the strip over the toolbar.
+ */
 @Composable
-private fun StatusLine(state: GameState, case: ActiveCase) {
+private fun StatusLine(state: GameState, case: ActiveCase, compact: Boolean = false) {
     val fix = state.fix
     val hint = nextHint(case)
+    val walked = formatDistance(case.walkedMeters)
     val (message, color) = when {
+        compact && state.scouting && case.phase == CasePhase.INVESTIGATING && hint != null ->
+            "$SCOUTING_LABEL · Tracks lead ${compassPoint(hint)} · $walked" to Amber
+        compact && state.tooFast ->
+            "Moving too fast. This can wait until you're on foot." to
+                MaterialTheme.colorScheme.error
+        compact && fix != null && fix.accuracyMeters > 40 && !state.scouting ->
+            "Weak GPS signal" to
+                MaterialTheme.colorScheme.error
+        compact && case.phase == CasePhase.INVESTIGATING && hint != null && !state.scouting && fix != null ->
+            "Tracks lead ${compassPoint(hint)} · $walked walked" to Amber
         state.scouting && case.phase == CasePhase.INVESTIGATING && hint != null ->
             "$SCOUTING_LABEL · Tracks seem to lead ${compassPoint(hint)}, but any direction will do · " +
                 "${formatDistance(case.walkedMeters)} covered" to Amber
@@ -545,7 +992,13 @@ private fun StatusLine(state: GameState, case: ActiveCase) {
                 "${formatDistance(case.walkedMeters)} walked" to Amber
         else -> "${formatDistance(case.walkedMeters)} walked" to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Text(message, style = MaterialTheme.typography.bodyMedium, color = color)
+    Text(
+        message,
+        style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        color = color,
+        maxLines = if (compact) 1 else Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** One line per clue: read it again once found, or a note that the next one is still out there. */
@@ -581,11 +1034,34 @@ private fun ClueRow(number: Int, clue: Clue?, searching: Boolean, onReread: () -
     }
 }
 
+/** How far ahead a clue lies when it turns up, in metres. A little beyond any bait, so they don't overlap. */
+private const val CLUE_DISTANCE = 7f
+
+/** While the case is cold, how often to check whether it's warmed up enough for far-off calls. */
+private const val FAR_CALL_CHECK_MILLIS = 10_000L
+
+/** The shortest wait between far-off calls, in seconds, so two never come on top of each other. */
+private const val FAR_CALL_MIN_SECONDS = 20.0
+
+/** How long after a far-off call starts the heartbeat comes, and the gap between its two beats. */
+private const val HEARTBEAT_DELAY_MILLIS = 700L
+private const val HEARTBEAT_GAP_MILLIS = 220L
+
+/** How long after the recording stops its playback starts, and how loud it is. */
+private const val TAPE_PLAYBACK_DELAY_MILLIS = 400L
+private const val TAPE_LEVEL = 0.6f
+
+/** How far the player can walk on past a clue before it's shown to them anyway. */
+private const val CLUE_WAITS_METERS = 30.0
+
 /** How long a notice stays over the scene. */
 private const val NOTICE_MILLIS = 3_500L
 
 /** How far outside the creature a tap still counts, since it's small and only there a moment. */
 private val SIGHTING_TAP_SLOP = 32.dp
+
+/** How long a sighting lasts until the player has caught one: long enough to read the tip too. */
+private const val FIRST_SIGHTING_SECONDS = 9.0
 
 /** How long the creature takes to fade in, and to fade away again. */
 private const val SIGHTING_FADE_SECONDS = 0.6
@@ -608,15 +1084,22 @@ private class Glimpse(
 
 /**
  * Runs a sighting while [showing]: the creature's [call] sounds, the phone buzzes, and it fades in
- * a little to one side of [heading], drifts across, and fades away after [SIGHTING_SECONDS]. Then
+ * a little to one side of [heading], drifts across, and fades away after [seconds]. Then
  * [onMissed]. Null while there's nothing to see.
  */
 @Composable
-private fun rememberSighting(showing: Boolean, heading: Double, call: String, onMissed: () -> Unit): Glimpse? {
+private fun rememberSighting(
+    showing: Boolean,
+    heading: Double,
+    call: String,
+    seconds: Double,
+    onMissed: () -> Unit,
+): Glimpse? {
     val haptics = LocalHapticFeedback.current
     val sound = LocalSound.current
     val missed by rememberUpdatedState(onMissed)
     val facing by rememberUpdatedState(heading)
+    val length by rememberUpdatedState(seconds)
     var glimpse by remember { mutableStateOf<Glimpse?>(null) }
     LaunchedEffect(showing) {
         if (!showing) {
@@ -633,8 +1116,8 @@ private fun rememberSighting(showing: Boolean, heading: Double, call: String, on
         val begin = withFrameNanos { it }
         while (isActive) {
             val t = (withFrameNanos { it } - begin) / 1e9
-            if (t >= SIGHTING_SECONDS) break
-            val fade = minOf(t, SIGHTING_SECONDS - t) / SIGHTING_FADE_SECONDS
+            if (t >= length) break
+            val fade = minOf(t, length - t) / SIGHTING_FADE_SECONDS
             glimpse = Glimpse(
                 bearing = start + (if (right) 1 else -1) * SIGHTING_DRIFT * t,
                 distance = distance,
@@ -649,8 +1132,56 @@ private fun rememberSighting(showing: Boolean, heading: Double, call: String, on
     return glimpse
 }
 
+/**
+ * A tip for a new player, saying what to do with something in the scene. It sits just under the
+ * thing's [bounds] as last drawn, so it waits for the first frame rather than jumping there.
+ */
+@Composable
+private fun TipUnder(bounds: Rect?, text: String, modifier: Modifier = Modifier) {
+    if (bounds == null) return
+    val gap = with(LocalDensity.current) { SIGHTING_TIP_GAP.toPx() }
+    Layout(content = { FieldTip(text) }, modifier = modifier) {
+            measurables,
+            constraints,
+        ->
+        val tip = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        layout(width, height) {
+            tip.place(
+                (bounds.center.x - tip.width / 2f).coerceIn(
+                    0f,
+                    (width - tip.width).coerceAtLeast(0).toFloat(),
+                ).roundToInt(),
+                // Under the thing if there's room, or else over it, clear of the controls along the bottom.
+                (bounds.bottom + gap)
+                    .let { below ->
+                        if (below + tip.height <=
+                            height * TIP_ROOM
+                        ) {
+                            below
+                        } else {
+                            bounds.top - gap - tip.height
+                        }
+                    }
+                    .coerceIn(0f, (height - tip.height).coerceAtLeast(0).toFloat())
+                    .roundToInt(),
+            )
+        }
+    }
+}
+
+/** How far under the creature the sighting tip sits. */
+private val SIGHTING_TIP_GAP = 12.dp
+
+/** How far down the scene a tip can reach before it goes over the thing instead of under it. */
+private const val TIP_ROOM = 0.75f
+
 /** The fastest the stick walks, a little under walking pace so going out on foot pays more. */
 private const val SCOUT_MAX_SPEED = 1.3 // Metres per second.
+
+/** How fast the stick backs the player up when pulled all the way back: a careful step or two. */
+private const val SCOUT_BACK_SPEED = 0.7 // Metres per second.
 
 /** How fast the stick turns the player when pushed all the way to one side. */
 private const val SCOUT_TURN_SPEED = 90.0 // Degrees per second.
@@ -662,8 +1193,9 @@ private const val STICK_DEAD_ZONE = 0.15f
 private const val SCOUT_REPORT_METERS = 2.0
 
 /**
- * What the stick at [stick] does: a turn in degrees a second, and walking forward in metres a
- * second. Up walks, sideways turns, and a diagonal does both. Pulling back only stops.
+ * What the stick at [stick] does: a turn in degrees a second, and walking in metres a second,
+ * negative for backing up. Up walks, down backs up more slowly, sideways turns, and a diagonal
+ * does both.
  */
 private fun stickMotion(stick: Offset): Pair<Double, Double> {
     fun live(value: Float): Double = if (abs(value) < STICK_DEAD_ZONE) {
@@ -671,39 +1203,8 @@ private fun stickMotion(stick: Offset): Pair<Double, Double> {
     } else {
         (abs(value) - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE) * sign(value).toDouble()
     }
-    return live(stick.x) * SCOUT_TURN_SPEED to (-live(stick.y)).coerceAtLeast(0.0) * SCOUT_MAX_SPEED
-}
-
-/** How wide the case file is when it runs down the side of a wide screen. */
-private val CASE_PANEL_WIDTH = 360.dp
-
-/**
- * A folder tab and a thin amber edge along the top, so the panel reads as a case file. When it
- * runs down the [side] of the screen, the edge and the tab are along its left side instead.
- */
-private fun Modifier.caseFileEdge(side: Boolean = false): Modifier = drawBehind {
-    val amber = Amber.copy(alpha = 0.7f)
-    val start = 16.dp.toPx()
-    val length = 96.dp.toPx()
-    val depth = 6.dp.toPx()
-    val tab = Path()
-    if (side) {
-        drawRect(amber, size = Size(2.dp.toPx(), size.height))
-        // Below the status bar, where it can be seen.
-        val top = start + 48.dp.toPx()
-        tab.moveTo(0f, top)
-        tab.lineTo(depth, top + depth)
-        tab.lineTo(depth, top + length - depth)
-        tab.lineTo(0f, top + length)
-    } else {
-        drawRect(amber, size = Size(size.width, 2.dp.toPx()))
-        tab.moveTo(start, 0f)
-        tab.lineTo(start + depth, depth)
-        tab.lineTo(start + length - depth, depth)
-        tab.lineTo(start + length, 0f)
-    }
-    tab.close()
-    drawPath(tab, amber)
+    val forward = -live(stick.y)
+    return live(stick.x) * SCOUT_TURN_SPEED to forward * if (forward > 0) SCOUT_MAX_SPEED else SCOUT_BACK_SPEED
 }
 
 /** Faint ruled lines behind the notes, like a page in a field notebook. */

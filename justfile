@@ -74,6 +74,13 @@ reinstall:
 cryptids:
     @sed -n '/^fun creatureFrames/,/^}/s/^ *"\([a-z-]*\)" ->.*/\1/p' app/src/main/kotlin/app/unconfirmed/game/ui/EncounterScreen.kt
 
+# Uninstall the game and install the signed release build, for when a debug build is in the way. Wipes its saved data
+reinstall-release:
+    @test -f keystore.properties || (echo "keystore.properties is missing, see README.md" && exit 1)
+    @test -n "${GAME_CONTACT:-}" || (echo "GAME_CONTACT is not set, so the build would have no weather or cryptid requests. See README.md" && exit 1)
+    -adb uninstall app.unconfirmed.game
+    ./gradlew :app:installRelease
+
 # Install the debug build and go straight to a cryptid's encounter, over and over. See `just cryptids`
 encounter id: install
     @just cryptids | grep -qx '{{id}}' || (echo "No cryptid called '{{id}}'. Known cryptids:" && just cryptids && exit 1)

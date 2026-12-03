@@ -1,17 +1,13 @@
 package app.unconfirmed.game.ui
 
-import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,7 +25,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.unconfirmed.shared.Biome
 import app.unconfirmed.shared.SkyState
@@ -40,11 +35,14 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
-private const val FRAME_MILLIS = 33L
 private const val CROSSFADE_MILLIS = 2000
+
+/** How long the scene takes to follow a change in dread. */
+private const val DREAD_MILLIS = 6000
+
+/** The dark that closes in from above as the creature gets near. */
+private val Dread = Color(0xFF04060C)
 
 /** When animations are off, the scene is frozen at this moment, which happens to look calm. */
 private const val STILL_SECONDS = 17.3f
@@ -72,25 +70,27 @@ private val rain = Color(0xFF9FC7D9)
  * Atmosphere drawn over the scene: particles for the kind of country the player is in, the
  * weather, a time-of-day tint, a vignette and film grain. It never takes touches, so
  * anything underneath still gets them. With [frozenAt], it holds still at that many seconds in.
+ * [dread], from 0 to 1, is how close the creature feels: the light closes in, a low mist creeps
+ * across, and the fireflies, leaves and seeds go still.
  */
 @Composable
-fun AtmosphereOverlay(biome: Biome, sky: SkyState, modifier: Modifier = Modifier, frozenAt: Float? = null) {
-    val context = LocalContext.current
-    val animate = remember(frozenAt) {
-        frozenAt == null &&
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+fun AtmosphereOverlay(
+    biome: Biome,
+    sky: SkyState,
+    modifier: Modifier = Modifier,
+    frozenAt: Float? = null,
+    dread: Float = 0f,
+    /** The clock to move on: the scene's, so the two redraw together. Without one, it keeps its own. */
+    clock: SceneClock? = null,
+) {
+    val ticking = when {
+        frozenAt != null -> null
+        clock != null -> clock
+        else -> rememberSceneClock()
     }
-    var seconds by remember(frozenAt) { mutableFloatStateOf(STILL_SECONDS + (frozenAt ?: 0f)) }
-    if (animate) {
-        LaunchedEffect(Unit) {
-            val start = withFrameNanos { it }
-            while (isActive) {
-                val now = withFrameNanos { it }
-                seconds = STILL_SECONDS + (now - start) / 1e9f
-                delay(FRAME_MILLIS)
-            }
-        }
-    }
+    val animate = ticking?.animated == true
+    // Read only while drawing, so the clock redraws the overlay without recomposing it.
+    val seconds = { STILL_SECONDS + (frozenAt ?: ticking?.seconds ?: 0f) }
 
     // Each biome and weather fades in and out on its own, so a change crossfades instead of snapping.
     val biomeWeights = Biome.entries.associateWith { b ->
@@ -119,23 +119,26 @@ fun AtmosphereOverlay(biome: Biome, sky: SkyState, modifier: Modifier = Modifier
         label = "vignette",
     )
     val grain = remember { grainTexture() }
+    // Eased over several seconds, so the place changes around the player rather than snapping.
+    val closeIn by animateFloatAsState(dread.coerceIn(0f, 1f), tween(DREAD_MILLIS), label = "dread")
+    val alive = 1f - 0.8f * closeIn
 
     Canvas(modifier) {
-        val t = seconds
+        val t = seconds()
         drawRect(Brush.verticalGradient(listOf(top, bottom)))
 
         fun weight(b: Biome) = biomeWeights.getValue(b)
         fun weight(w: Weather) = weatherWeights.getValue(w)
 
         weight(Biome.FOREST).takeIf { it > 0.01f }?.let {
-            drawFireflies(t, it)
-            drawLeaves(t, it)
+            drawFireflies(t, it * alive)
+            drawLeaves(t, it * alive)
         }
         max(weight(Biome.WETLAND), weight(Biome.WATERSIDE) * 0.7f).takeIf { it > 0.01f }?.let {
             drawMist(t, it, mist, count = 5, alpha = 0.09f)
         }
         weight(Biome.URBAN).takeIf { it > 0.01f }?.let { drawSodium(t, it) }
-        weight(Biome.GRASSLAND).takeIf { it > 0.01f }?.let { drawSeeds(t, it) }
+        weight(Biome.GRASSLAND).takeIf { it > 0.01f }?.let { drawSeeds(t, it * alive) }
         max(weight(Biome.ROCKY), weight(Biome.OPEN) * 0.5f).takeIf { it > 0.01f }?.let { drawDust(t, it) }
 
         weight(Weather.CLOUDY).takeIf { it > 0.01f }?.let {
@@ -158,7 +161,11 @@ fun AtmosphereOverlay(biome: Biome, sky: SkyState, modifier: Modifier = Modifier
         weight(Weather.SNOW).takeIf { it > 0.01f }?.let { drawSnow(t, it) }
 
         if (bats > 0.01f) drawBats(t, bats)
-        drawVignette(vignette)
+        if (closeIn > 0.01f) {
+            drawRect(Brush.verticalGradient(listOf(Dread.copy(alpha = 0.2f * closeIn), Color.Transparent)))
+            drawMist(t * 0.35f, closeIn, mist, count = 4, alpha = 0.07f)
+        }
+        drawVignette(vignette + 0.3f * closeIn)
         drawGrain(grain, t, animate)
     }
 }

@@ -17,11 +17,18 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 
 /** How much of each new reading to take. Lower is steadier but slower to follow a turn. */
 private const val SMOOTHING = 0.15f
+
+/**
+ * The smallest turn passed on, in degrees: a few pixels of the scene, too little to see as a jump,
+ * but enough to ignore the jitter of a phone held still.
+ */
+private const val MIN_TURN_DEGREES = 0.25
 
 /** Below this, the back of the phone is pointing too far up or down to give a heading. */
 private const val MIN_LEVEL = 0.45f
@@ -63,7 +70,11 @@ fun rememberHeading(fallbackDegrees: Double?): Double? {
                 val length = hypot(x, y).takeIf { it > 0f } ?: return
                 east += (x / length - east) * SMOOTHING
                 north += (y / length - north) * SMOOTHING
-                heading = (Math.toDegrees(atan2(east, north).toDouble()) + 360.0) % 360.0
+                val next = (Math.toDegrees(atan2(east, north).toDouble()) + 360.0) % 360.0
+                // A phone held still still twitches by a hair. Only a real turn is passed on, so
+                // the screen isn't rebuilt and redrawn for changes nobody could see.
+                val last = heading
+                if (last == null || abs(turnDegrees(last, next)) >= MIN_TURN_DEGREES) heading = next
             }
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit

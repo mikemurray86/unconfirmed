@@ -84,7 +84,9 @@ fun CompassStick(
     val report by rememberUpdatedState(onStick)
     val heading = headingDegrees ?: 0.0
     val description = when {
-        scouting -> "Scouting stick. Push up to walk forward, left or right to turn. Facing ${compassPoint(heading)}"
+        scouting ->
+            "Scouting stick. Push up to walk forward, down to back up, left or right to turn. " +
+                "Facing ${compassPoint(heading)}"
         headingDegrees != null -> "Facing ${compassPoint(headingDegrees)}"
         else -> "Compass"
     }
@@ -93,32 +95,9 @@ fun CompassStick(
         modifier
             .size(COMPASS_STICK_SIZE)
             .semantics { contentDescription = description }
-            .pointerInput(scouting) {
-                if (!scouting) return@pointerInput
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val travel = PAD_RADIUS.toPx() * 0.6f
-                fun at(position: Offset): Offset {
-                    val pull = (position - center) / travel
-                    val length = pull.getDistance()
-                    return if (length > 1f) pull / length else pull
-                }
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if ((down.position - center).getDistance() > PAD_RADIUS.toPx() * 1.15f) return@awaitEachGesture
-                    down.consume()
-                    try {
-                        report(at(down.position))
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            change.consume()
-                            report(at(change.position))
-                        }
-                    } finally {
-                        report(Offset.Zero)
-                    }
-                }
-            },
+            // On foot it takes no touches at all, so bait or a creature behind its corner can
+            // still be tapped. A touch handler that ignores them would still hide what's behind.
+            .then(if (scouting) Modifier.scoutingStick { report(it) } else Modifier),
     ) {
         val small = DIAL_RADIUS.toPx()
         val r = lerp(small, PAD_RADIUS.toPx(), split)
@@ -200,6 +179,33 @@ fun MoveModeSwitch(scouting: Boolean, onChange: (Boolean) -> Unit, modifier: Mod
                     .clickable(role = Role.Tab) { if (!chosen) onChange(mode) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
+        }
+    }
+}
+
+/** Reads a thumb on the stick, reporting where it is to [report], and zero when it lets go. */
+private fun Modifier.scoutingStick(report: (Offset) -> Unit): Modifier = pointerInput(Unit) {
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val travel = PAD_RADIUS.toPx() * 0.6f
+    fun at(position: Offset): Offset {
+        val pull = (position - center) / travel
+        val length = pull.getDistance()
+        return if (length > 1f) pull / length else pull
+    }
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        if ((down.position - center).getDistance() > PAD_RADIUS.toPx() * 1.15f) return@awaitEachGesture
+        down.consume()
+        try {
+            report(at(down.position))
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                change.consume()
+                report(at(change.position))
+            }
+        } finally {
+            report(Offset.Zero)
         }
     }
 }

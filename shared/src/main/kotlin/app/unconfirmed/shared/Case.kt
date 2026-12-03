@@ -103,15 +103,16 @@ fun pickTeaser(definition: CaseDefinition, seed: Long): Int =
     SeededRandom(seed xor definition.id.hashCode().toLong() xor 0x7465617365L).nextInt(definition.teasers.size)
 
 /**
- * The stories the paper runs from [cases]: one for each creature, in the order the creatures first
- * appear. When a creature has more than one story, [edition] picks which runs, so the same creature
- * turns up in a different story from one edition to the next.
+ * The stories the paper runs from [cases]: one for each creature. When a creature has more than one
+ * story, [edition] picks which runs, so the same creature turns up in a different story from one
+ * edition to the next. [edition] also shuffles the order they're printed in, so the same creature
+ * isn't always on top of the pile.
  */
 fun runToday(cases: List<CaseDefinition>, edition: Long): List<CaseDefinition> =
     cases.groupBy { it.answerId }.map { (creature, stories) ->
         val random = SeededRandom(edition xor creature.hashCode().toLong() xor 0x72756EL)
-        stories[random.nextInt(stories.size)]
-    }
+        stories[random.nextInt(stories.size)] to random.nextLong()
+    }.sortedBy { it.second }.map { it.first }
 
 private fun <T> combinations(items: List<T>, size: Int): List<List<T>> = when {
     size == 0 -> listOf(emptyList())
@@ -191,6 +192,16 @@ data class ActiveCase(
     val bait: List<Lure> = emptyList(),
     /** The bait the player has set out on this case, oldest first. See [heatOf]. */
     val luresUsed: List<Lure> = emptyList(),
+    /** Whether the creature has already given the player its one fright on this case. See [scareComes]. */
+    val scared: Boolean = false,
+    /** The case's heat as the player feels it on the walk. See [feltHeatAfter]. */
+    val feltHeat: Double = 0.0,
+    /** How many [PresenceStage]s the player has been told about on this case. */
+    val presenceShown: Int = 0,
+    /** How far the player had walked when they set the trail cam, or null while it's in the kit. */
+    val camSetAtMeters: Double? = null,
+    /** How far the player had walked at their last recording, or null if they haven't made one. */
+    val recordedAtMeters: Double? = null,
 ) {
     /** The headline the player took the case under, kept for the whole case and its journal entry. */
     fun title(definition: CaseDefinition): String = definition.headline(headline)

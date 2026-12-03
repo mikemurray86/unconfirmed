@@ -22,9 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -99,8 +96,8 @@ import kotlinx.coroutines.launch
  * its own, and the player swipes the top paper aside to see the next. Paused cases are clippings
  * the player has kept above the stack.
  *
- * Debug builds also print every other state's papers, one stack per state, and scrolling up or
- * down moves between the stacks.
+ * Once neighboring states' papers reach the player, each is a stack of its own below the local
+ * one, and scrolling up or down moves between the stacks. Debug builds print every state's papers.
  */
 @Composable
 fun CaseSelectionScreen(
@@ -178,7 +175,10 @@ private val RAIL_WIDTH = 240.dp
 /** The widest a paper is printed. Past this, a tablet shows it on the desk rather than edge to edge. */
 private val PAPER_MAX_WIDTH = 880.dp
 
-/** The player's own state's pile of papers, or in debug builds every state's piles, one above the next. */
+/**
+ * The player's own state's pile of papers, then any neighboring states' piles below it, or in debug
+ * builds every state's piles, one above the next.
+ */
 @Composable
 private fun Papers(
     status: WorldStatus.ChoosingCase,
@@ -203,34 +203,161 @@ private fun Papers(
             return@BoxWithConstraints
         }
         val home = editions.indexOfFirst { it.state == status.state }.coerceAtLeast(0)
-        val pager = rememberPagerState(initialPage = home) { editions.size }
-        // Open on the player's own state, and go back to it whenever the app comes back to the
-        // front or they pretend to be somewhere else, rather than wherever they last scrolled.
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(status.state, lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { pager.scrollToPage(home) }
+        Piles(editions, home, status, hasPaused, onChoose, paper)
+    }
+}
+
+/** How far a pile has to be pulled, as a share of its height, to go on to the next state's. */
+private const val PILE_TURN_THRESHOLD = 0.2f
+
+/**
+ * Several states' piles of papers, one on top of the next. Swiping the top pile up lifts it off the
+ * desk to show the next state's pile under it, and swiping down puts the last one back. As with
+ * the papers in a pile, where the piles are is a single number, counted in piles: 1.4 means the
+ * first pile is gone and the second is 40% of the way off.
+ */
+@Composable
+private fun Piles(
+    editions: List<Edition>,
+    home: Int,
+    status: WorldStatus.ChoosingCase,
+    hasPaused: Boolean,
+    onChoose: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val count = editions.size
+    val last = (count - 1).toFloat()
+    val position = remember { Animatable(home.toFloat()) }
+    val scope = rememberCoroutineScope()
+    // Open on the player's own state, and go back to it whenever the app comes back to the front
+    // or they pretend to be somewhere else, rather than wherever they last left the piles.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(status.state, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { position.snapTo(home.toFloat()) }
+    }
+    LaunchedEffect(count) { if (position.value > last) position.snapTo(last) }
+    val base by remember { derivedStateOf { floor(position.value).toInt().coerceIn(0, count - 1) } }
+    val showing by remember { derivedStateOf { position.value.roundToInt().coerceIn(0, count - 1) } }
+    var from by remember { mutableIntStateOf(0) }
+
+    fun turnTo(pile: Int) {
+        scope.launch {
+            position.animateTo(
+                pile.coerceIn(0, count - 1).toFloat(),
+                spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+            )
         }
-        VerticalPager(
-            state = pager,
-            modifier = paper,
-            pageSpacing = 16.dp,
-            // A state's page is nearly the whole screen, so half of one is a long way to drag.
-            flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.2f),
-            key = { editions[it].state ?: "" },
-        ) { page ->
-            val edition = editions[page]
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "Debug: ${stateName(edition.state)} · ${page + 1} of ${editions.size}" +
-                        (if (edition.state == status.state) " · you are here" else "") +
-                        " · scroll for other states",
-                    fontFamily = HandFont,
-                    fontSize = 15.sp,
-                    color = Amber,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                PaperStack(edition, status, hasPaused, onChoose, Modifier.weight(1f))
+    }
+
+    val debug = status.elsewhere.isNotEmpty()
+    val edition = editions[showing]
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            when {
+                debug -> "Debug: ${stateName(edition.state)} · ${showing + 1} of $count" +
+                    (if (edition.state == status.state) " · you are here" else "") +
+                    " · swipe up or down for other states"
+                edition.state == status.state -> "Your paper · swipe up for the neighbors'"
+                showing < count - 1 -> "${stateName(edition.state)}'s paper · swipe up for more"
+                else -> "${stateName(edition.state)}'s paper · swipe down to go home"
+            },
+            fontFamily = HandFont,
+            fontSize = 15.sp,
+            color = Amber,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clipToBounds()
+                .semantics {
+                    customActions = buildList {
+                        if (showing < count - 1) {
+                            add(
+                                CustomAccessibilityAction("Next state's paper") {
+                                    turnTo(showing + 1)
+                                    true
+                                },
+                            )
+                        }
+                        if (showing > 0) {
+                            add(
+                                CustomAccessibilityAction("Previous state's paper") {
+                                    turnTo(showing - 1)
+                                    true
+                                },
+                            )
+                        }
+                    }
+                },
+        ) {
+            val height = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val drag = rememberDraggableState { delta ->
+                val next = position.value - delta / height
+                // Past the first or last pile it gives a little, with resistance, then springs back.
+                val resisted = when {
+                    next > last -> last + (next - last) * 0.35f
+                    next < 0f -> next * 0.35f
+                    else -> next
+                }
+                scope.launch { position.snapTo(resisted.coerceIn(-LAST_PAPER_GIVE, last + LAST_PAPER_GIVE)) }
+            }
+            val lift = with(LocalDensity.current) { 18.dp.toPx() }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .draggable(
+                        state = drag,
+                        orientation = Orientation.Vertical,
+                        onDragStarted = { from = showing },
+                        onDragStopped = { velocity ->
+                            val speed = velocity / height
+                            val pulled = position.value - from
+                            turnTo(
+                                when {
+                                    speed < -FLING_SPEED || (speed <= 0f && pulled >= PILE_TURN_THRESHOLD) -> from + 1
+                                    speed > FLING_SPEED || (speed >= 0f && pulled <= -PILE_TURN_THRESHOLD) -> from - 1
+                                    else -> from
+                                },
+                            )
+                        },
+                    ),
+            ) {
+                // The pile under the top one waits on the desk, a little smaller and lower, and the
+                // top one is drawn last, over it.
+                val lowest = (base + 1).coerceAtMost(count - 1)
+                for (index in lowest downTo base) {
+                    key(editions[index].state ?: "") {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val depth = index - position.value
+                                    if (depth <= 0f) {
+                                        // Lifted up and off the desk, turning a little as it goes.
+                                        translationY = depth * height * 1.05f
+                                        rotationZ = depth * 5f * (if (index % 2 == 0) 1f else -1f)
+                                    } else {
+                                        val scale = 1f - 0.06f * depth.coerceAtMost(1f)
+                                        scaleX = scale
+                                        scaleY = scale
+                                        translationY = lift * depth.coerceAtMost(1f)
+                                    }
+                                },
+                        ) {
+                            PaperStack(
+                                editions[index],
+                                status,
+                                hasPaused,
+                                onChoose,
+                                Modifier.fillMaxSize(),
+                                active = index == showing,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -240,14 +367,16 @@ private fun Papers(
 private data class Edition(val state: String?, val cases: List<CaseDefinition>)
 
 /**
- * The player's own state's papers, and in debug builds every other state's too, in alphabetical
- * order by the state's name. The player's state is always there, even on a slow news day. Stories
- * off the wire from neighboring states go in the player's own pile, after the local ones.
+ * The player's own state's papers first, then each neighboring state's whose stories have reached
+ * them, nearest first. In debug builds it's every state's papers instead, in alphabetical order by
+ * the state's name. The player's state is always there, even on a slow news day.
  */
 private fun editionsOf(status: WorldStatus.ChoosingCase): List<Edition> {
-    val home = Edition(status.state, status.local + status.wire)
-    if (status.elsewhere.isEmpty()) return listOf(home)
-    val others = status.elsewhere
+    val home = Edition(status.state, status.local)
+    if (status.elsewhere.isEmpty()) {
+        return listOf(home) + status.wire.groupBy { it.state }.map { (state, cases) -> Edition(state, cases) }
+    }
+    val others = (status.wire + status.elsewhere)
         .filter { it.state != status.state }
         .groupBy { it.state }
         .map { (state, cases) -> Edition(state, cases) }
@@ -281,6 +410,8 @@ private fun PaperStack(
     hasPaused: Boolean,
     onChoose: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** False for a pile lying under another state's: its papers can't be tapped, and show no live ad. */
+    active: Boolean = true,
 ) {
     val cases = edition.cases
     val count = cases.size.coerceAtLeast(1)
@@ -377,7 +508,7 @@ private fun PaperStack(
                                 number = index + 1,
                                 hasPaused = hasPaused,
                                 printed = printed,
-                                onTop = index == showing,
+                                onTop = active && index == showing,
                                 onChoose = onChoose,
                             )
                         }
@@ -479,7 +610,6 @@ private fun FrontPage(
                         region = status.regionOf(case),
                         headline = status.headlineOf(case),
                         teaser = status.teaserOf(case),
-                        wireFrom = case.state.takeIf { it != edition.state && case in status.wire },
                         enabled = onTop,
                         onChoose = onChoose,
                         photoHeight = photoHeight,
@@ -555,8 +685,6 @@ private fun LeadStory(
     region: Region,
     headline: String,
     teaser: String,
-    /** The neighboring state a story came in from over the wire, or null for a local one. */
-    wireFrom: String?,
     enabled: Boolean,
     onChoose: (String) -> Unit,
     /** The tallest the photo may be. */
@@ -565,23 +693,8 @@ private fun LeadStory(
     compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val kicker = wireFrom?.let { "Over the wire from ${stateName(it)}" }
     // The teaser is left off when the story has too little height for it under the headline.
     val heads: @Composable (Boolean) -> Unit = { withTeaser ->
-        if (kicker != null) {
-            Text(
-                "★ ${kicker.uppercase()} ★",
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                letterSpacing = 1.5.sp,
-                color = RedPencil,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
         BasicText(
             headline.uppercase(),
             style = TextStyle(
@@ -614,7 +727,7 @@ private fun LeadStory(
     }
     val story = modifier
         .fillMaxWidth()
-        .semantics { contentDescription = listOfNotNull(kicker, headline, teaser).joinToString(". ") }
+        .semantics { contentDescription = "$headline. $teaser" }
         .clickable(enabled = enabled, role = Role.Button) { onChoose(case.id) }
 
     if (compact) {

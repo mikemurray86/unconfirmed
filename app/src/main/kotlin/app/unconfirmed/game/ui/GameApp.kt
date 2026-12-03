@@ -77,11 +77,13 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
     }
     val hasLocation = access == LocationAccess.PRECISE
 
-    // RESUMED ties GPS to the game being on screen: there's no background location at all.
-    LaunchedEffect(hasLocation, lifecycle) {
+    // RESUMED ties GPS to the game being on screen: there's no background location at all. Full
+    // GPS only runs while walking a case on foot; elsewhere a coarse fix now and then saves battery.
+    val precise = state.wantsPreciseLocation
+    LaunchedEffect(hasLocation, lifecycle, precise) {
         if (!hasLocation) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            locationUpdates(context).collect(viewModel::onLocation)
+            locationUpdates(context, precise).collect { viewModel.onLocation(it, precise) }
         }
     }
 
@@ -106,6 +108,9 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 onTravelerMode = viewModel::setTravelerMode,
                 onTravelTo = viewModel::travelTo,
                 onOpenAbout = { showingAbout = true },
+                onShowTips = if (state.knownTips.isNotEmpty()) viewModel::resetTips else null,
+                jumpScares = state.jumpScares,
+                onJumpScares = viewModel::setJumpScares,
                 // Requests go to the game's contact, so there's nowhere to send one without it.
                 onOpenRequest = if (BuildConfig.GAME_CONTACT.isNotBlank()) ({ showingRequest = true }) else null,
                 debugWalkButton = if (BuildConfig.DEBUG) {
@@ -199,6 +204,19 @@ private fun InvestigationRoute(
             onDebugBait = viewModel::debugBait,
             onScoutingChange = viewModel::setScouting,
             onScout = viewModel::scout,
+            onFollowSign = viewModel::followSign,
+            onSignGone = viewModel::signGone,
+            onDebugSign = viewModel::debugSign,
+            onLearn = viewModel::learn,
+            onScareOver = viewModel::scareOver,
+            onDebugScare = viewModel::debugScare,
+            onPresenceSaid = viewModel::presenceSaid,
+            onSetCam = viewModel::setTrailCam,
+            onCamSeen = viewModel::camPictureSeen,
+            onDebugCam = viewModel::debugCam,
+            onStartRecording = viewModel::startRecording,
+            onFinishRecording = viewModel::finishRecording,
+            onTapeHeard = viewModel::tapeHeard,
         )
     }
 }

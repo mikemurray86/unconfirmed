@@ -176,6 +176,8 @@ private fun EncounterScene(
     SideEffect { sound?.tension = 0.6f + 0.4f * spot.visibility.toFloat() }
     DisposableEffect(sound) { onDispose { sound?.tension = 0f } }
 
+    // The scene and the weather over it move on one clock, so they redraw together.
+    val clock = rememberSceneClock()
     Box(Modifier.fillMaxSize().onSizeChanged { frame = with(density) { it.toSize().toDpSize() } }) {
         FirstPersonScene(
             scene = scene,
@@ -183,7 +185,7 @@ private fun EncounterScene(
             sky = sky,
             headingDegrees = aim,
             walkedMeters = 0.0,
-            hintBearing = null,
+            trail = null,
             modifier = Modifier.fillMaxSize(),
             creature = sceneCreature(
                 creatureId,
@@ -194,8 +196,9 @@ private fun EncounterScene(
                 stride = gait,
             ),
             waterBearing = waterBearing,
+            clock = clock,
         )
-        AtmosphereOverlay(biome = scene.biome, sky = sky, modifier = Modifier.fillMaxSize())
+        AtmosphereOverlay(biome = scene.biome, sky = sky, modifier = Modifier.fillMaxSize(), clock = clock)
         Viewfinder(Modifier.fillMaxSize())
 
         val remaining = (setup.durationSeconds - seconds).toInt().coerceAtLeast(0)

@@ -9,7 +9,9 @@ import androidx.lifecycle.viewModelScope
 import app.unconfirmed.shared.ALL_CASES
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.BAIT_LEFT_BEHIND_METERS
+import app.unconfirmed.shared.CAM_DEVELOP_METERS
 import app.unconfirmed.shared.CLUES_PER_CASE
+import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
@@ -18,30 +20,46 @@ import app.unconfirmed.shared.LocationFix
 import app.unconfirmed.shared.Lure
 import app.unconfirmed.shared.MovementTracker
 import app.unconfirmed.shared.Photo
+import app.unconfirmed.shared.PresenceStage
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.STATE_NAMES
+import app.unconfirmed.shared.Sign
+import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.baitTurnsUp
+import app.unconfirmed.shared.camCatch
+import app.unconfirmed.shared.camDeveloped
+import app.unconfirmed.shared.camOut
+import app.unconfirmed.shared.camSent
 import app.unconfirmed.shared.canBeSighted
-import app.unconfirmed.shared.canCarryMoreBait
 import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.caseSeed
 import app.unconfirmed.shared.casesIn
 import app.unconfirmed.shared.dayWindow
 import app.unconfirmed.shared.editionSeed
+import app.unconfirmed.shared.feltHeatAfter
 import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
 import app.unconfirmed.shared.journalEntryFor
 import app.unconfirmed.shared.lureAt
+import app.unconfirmed.shared.newPresenceStage
 import app.unconfirmed.shared.pickClueTypes
 import app.unconfirmed.shared.pickHeadline
 import app.unconfirmed.shared.pickTeaser
+import app.unconfirmed.shared.presenceStages
+import app.unconfirmed.shared.recorded
+import app.unconfirmed.shared.recorderMetersLeft
 import app.unconfirmed.shared.regionAt
 import app.unconfirmed.shared.runToday
+import app.unconfirmed.shared.scareComes
 import app.unconfirmed.shared.searchFindsClue
+import app.unconfirmed.shared.setCam
 import app.unconfirmed.shared.sightingAppears
+import app.unconfirmed.shared.signAt
+import app.unconfirmed.shared.signTurnsUp
 import app.unconfirmed.shared.stateName
 import app.unconfirmed.shared.suggestedBearings
+import app.unconfirmed.shared.tapeCatch
 import app.unconfirmed.shared.weekWindow
 import app.unconfirmed.shared.wireCases
 import java.util.UUID
@@ -64,8 +82,8 @@ sealed interface WorldStatus {
      * the United States. [elsewhere] lists the other states' cases, and is only filled in debug builds.
      * [headlines] and [teasers] say which headline and teaser today's paper runs each case with, by
      * case id. [region] is the scenery where the player is, which the local cases' photos show.
-     * [wire] are stories from neighboring states, which reach the paper once the player has met
-     * every creature in their own (see [wireCases]); they're printed after the local ones.
+     * [wire] are stories from neighboring states' papers, which reach the player once they've met
+     * every creature in their own (see [wireCases]); each state's are printed in a paper of its own.
      */
     data class ChoosingCase(
         val state: String?,
@@ -129,7 +147,54 @@ data class GameState(
      * of on foot. GPS walking doesn't count while it's on. Either way is always open to them.
      */
     val scouting: Boolean = false,
-)
+    /** The tips the player no longer needs, having done what each one shows. */
+    val knownTips: Set<Tip> = emptySet(),
+    /**
+     * Something catching the player's eye just now, for them to take a look at or walk on by.
+     * It's never saved: it's only there a few moments.
+     */
+    val sign: Sign? = null,
+    /** True while the creature lunges at the player: its one fright of the case. Never saved. */
+    val scare: Boolean = false,
+    /** Whether the player is happy to be startled now and then. They can turn it off in Options. */
+    val jumpScares: Boolean = true,
+    /** A change in how the place feels, for the screen to say once. Never saved. See [PresenceStage]. */
+    val presenceNotice: PresenceStage? = null,
+    /** The picture the trail cam has sent, waiting for the player to look. Never saved. */
+    val camPicture: CamCatch? = null,
+    /** True while the recorder is running. Never saved. */
+    val recording: Boolean = false,
+    /** What the last recording picked up, for the screen to play back. Never saved. */
+    val tapeResult: TapeCatch? = null,
+) {
+    /**
+     * Whether the game needs precise, every-second GPS: only while investigating on foot, where
+     * walking counts. Everywhere else a coarse fix now and then is enough to know where they are.
+     */
+    val wantsPreciseLocation: Boolean
+        get() = activeCase?.phase == CasePhase.INVESTIGATING && !scouting
+}
+
+/** A tip shown over the scene for a new player, until they've done what it shows once. */
+enum class Tip(val key: String) {
+    /** Bait lies on the ground: tap it to pick it up. */
+    BAIT("knows_bait"),
+
+    /** The creature is showing itself: tap it to raise the camera. */
+    SIGHTING("knows_sighting"),
+
+    /** Something's moving out there: tap it to take a look. */
+    SIGN("knows_sign"),
+
+    /** A clue has turned up on the ground: tap it to take a closer look. */
+    CLUE("knows_clue"),
+
+    /** Something to pass on the walk, like an empty cabin: tap it to take a look. */
+    LANDMARK("knows_landmark"),
+
+    /** The case file and field kit are in the toolbar along the bottom: tap one to use it. */
+    TOOLBAR("knows_toolbar"),
+}
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_GAME, Context.MODE_PRIVATE)
@@ -159,6 +224,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 safetyAccepted = prefs.getBoolean(KEY_SAFETY, false),
                 debugWalkButton = BuildConfig.DEBUG && prefs.getBoolean(KEY_DEBUG_WALK_BUTTON, false),
                 scouting = prefs.getBoolean(KEY_SCOUTING, false),
+                knownTips = Tip.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+                jumpScares = prefs.getBoolean(KEY_JUMP_SCARES, true),
                 travelerMode = traveler,
                 homeState = knownState,
                 visitingState = visiting,
@@ -179,18 +246,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(safetyAccepted = true) }
     }
 
-    fun onLocation(fix: LocationFix) {
-        // While scouting the fix still places the player, for the sky and their state, but walking
-        // on foot isn't counted.
-        val scouting = _state.value.scouting
-        val walked = if (scouting) 0.0 else tracker.update(fix)
-        _state.update { it.copy(fix = fix, tooFast = !scouting && tracker.isTooFast) }
+    /** Handles a new [fix]. [precise] says whether it came from precise, every-second GPS. */
+    fun onLocation(fix: LocationFix, precise: Boolean) {
+        // Walking only counts on foot in a case. Anywhere else the fix still places the player, for
+        // the sky and their state, but it's a coarse, low-power one that the tracker never sees,
+        // so it starts afresh from the first precise fix.
+        val onFoot = precise && _state.value.wantsPreciseLocation
+        val walked = if (onFoot) tracker.update(fix) else 0.0
+        if (!onFoot) tracker.reset()
+        _state.update { it.copy(fix = fix, tooFast = onFoot && tracker.isTooFast) }
         updateState(fix)
         val case = _state.value.activeCase
         when {
             case == null -> offerCases()
             case.phase == CasePhase.INVESTIGATING && walked > 0 ->
-                saveCase(search(case.copy(walkedMeters = case.walkedMeters + walked), walked))
+                saveCase(walkOn(case.copy(walkedMeters = case.walkedMeters + walked), walked))
         }
     }
 
@@ -219,6 +289,88 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Everything walking [walked] more metres does: the search, then how the place feels and
+     * whether the trail cam has anything to send. Nothing happens at driving speed.
+     */
+    private fun walkOn(case: ActiveCase, walked: Double): ActiveCase {
+        val searched = search(case, walked)
+        if (!_state.value.scouting && tracker.isTooFast) return searched
+        return sense(searched, walked)
+    }
+
+    /**
+     * Presence eases towards the case's heat as the player walks, and each new [PresenceStage] it
+     * reaches is said once. A trail cam that's been out long enough sends its picture.
+     */
+    private fun sense(case: ActiveCase, walked: Double): ActiveCase {
+        val definition = caseById(case.caseId) ?: return case
+        if (case.phase != CasePhase.INVESTIGATING) return case
+        val heat = heatOf(case, definition)
+        var sensed = case.copy(feltHeat = feltHeatAfter(case.feltHeat, heat, walked))
+        newPresenceStage(sensed.presenceShown, sensed.feltHeat)?.let { stage ->
+            _state.update { it.copy(presenceNotice = stage) }
+            sensed = sensed.copy(presenceShown = presenceStages(sensed.feltHeat))
+        }
+        if (camDeveloped(sensed) && _state.value.camPicture == null) {
+            val catch = camCatch(heat, Random.nextDouble(), Random.nextDouble())
+            _state.update { it.copy(camPicture = catch) }
+            sensed = camSent(sensed, catch, sensed.allCluesFound(definition), heat)
+        }
+        return sensed
+    }
+
+    /** The screen has said how the place feels now. */
+    fun presenceSaid() {
+        _state.update { it.copy(presenceNotice = null) }
+    }
+
+    /** Sets the trail cam where the player is. It sends a picture once they've walked on a way. */
+    fun setTrailCam() {
+        val case = _state.value.activeCase ?: return
+        if (case.phase != CasePhase.INVESTIGATING || camOut(case)) return
+        saveCase(setCam(case))
+    }
+
+    /** The player has looked at the trail cam's picture. */
+    fun camPictureSeen() {
+        _state.update { it.copy(camPicture = null) }
+    }
+
+    /** Debug builds only: the trail cam sends a picture on the next step, setting it first if need be. */
+    fun debugCam() {
+        if (!BuildConfig.DEBUG) return
+        val case = _state.value.activeCase ?: return
+        if (case.phase != CasePhase.INVESTIGATING) return
+        saveCase(case.copy(camSetAtMeters = case.walkedMeters - CAM_DEVELOP_METERS))
+        debugWalk(1.0)
+    }
+
+    /** Starts the recorder, if it's had its rest since the last take. */
+    fun startRecording() {
+        val current = _state.value
+        val case = current.activeCase ?: return
+        if (case.phase != CasePhase.INVESTIGATING || current.recording || recorderMetersLeft(case) > 0.0) return
+        _state.update { it.copy(recording = true, tapeResult = null) }
+    }
+
+    /** The recording has run its length: see what's on the tape. */
+    fun finishRecording() {
+        val current = _state.value
+        val case = current.activeCase ?: return
+        val definition = caseById(case.caseId) ?: return
+        if (!current.recording) return
+        val heat = heatOf(case, definition)
+        val catch = tapeCatch(heat, Random.nextDouble(), Random.nextDouble())
+        _state.update { it.copy(recording = false, tapeResult = catch) }
+        if (case.phase == CasePhase.INVESTIGATING) saveCase(recorded(case, catch, case.allCluesFound(definition), heat))
+    }
+
+    /** The screen has played back the recording. */
+    fun tapeHeard() {
+        _state.update { it.copy(tapeResult = null) }
+    }
+
+    /**
      * Walking can turn up the next clue at any moment, in any direction. The suggested heading is
      * only a hint, so nobody is ever sent towards a particular place. Never at driving speed.
      * Once there's a clue, the creature may show itself too, sooner the hotter the case: see
@@ -228,7 +380,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val definition = caseById(case.caseId) ?: return case
         val tooFast = !_state.value.scouting && tracker.isTooFast
         if (tooFast) return case
-        lookForBait(case, walked)
+        // The fright comes on its own: a step that brings it brings nothing else.
+        val current = _state.value
+        val clear = !current.sighting && current.sign == null && current.groundBait == null && !current.scare
+        if (current.jumpScares && clear && scareComes(case, walked, Random.nextDouble())) {
+            _state.update { it.copy(scare = true) }
+            return case.copy(scared = true, searchedMeters = case.searchedMeters + walked)
+        }
+        lookForBait(walked)
+        lookForSign(case, definition, walked)
         if (!case.allCluesFound(definition)) {
             if (searchFindsClue(case.searchedMeters, walked, Random.nextDouble())) {
                 val found = case.cluesFound + 1
@@ -257,24 +417,87 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Now and then the player comes across bait. It waits on the ground until they pick it up or
-     * walk on past it, and none turns up while their hands are full.
+     * walk on past it. There's no limit to how much they can carry.
      */
-    private fun lookForBait(case: ActiveCase, walked: Double) {
+    private fun lookForBait(walked: Double) {
         if (_state.value.groundBait != null) {
             baitPassedMeters += walked
             if (baitPassedMeters >= BAIT_LEFT_BEHIND_METERS) _state.update { it.copy(groundBait = null) }
-        } else if (canCarryMoreBait(case) && baitTurnsUp(walked, Random.nextDouble())) {
+        } else if (baitTurnsUp(walked, Random.nextDouble())) {
             baitPassedMeters = 0.0
             _state.update { it.copy(groundBait = lureAt(Random.nextDouble())) }
         }
     }
 
-    /** Picks up the bait lying ahead, if there's room to carry it. */
+    /**
+     * Now and then something catches the player's eye: a sign. Only one at a time, and never while
+     * the creature itself is showing.
+     */
+    private fun lookForSign(case: ActiveCase, definition: CaseDefinition, walked: Double) {
+        val current = _state.value
+        if (current.sign != null || current.sighting || !signTurnsUp(walked, Random.nextDouble())) return
+        val sign = signAt(heatOf(case, definition), Random.nextDouble(), Random.nextDouble(), Random.nextDouble())
+        _state.update { it.copy(sign = sign) }
+    }
+
+    /**
+     * The player took a look at the sign. If it was the creature's, the next clue, or the creature
+     * itself, is close now: see [followSign].
+     */
+    fun followSign() {
+        val current = _state.value
+        val sign = current.sign ?: return
+        val case = current.activeCase ?: return
+        val definition = caseById(case.caseId) ?: return
+        _state.update { it.copy(sign = null) }
+        learn(Tip.SIGN)
+        if (case.phase != CasePhase.INVESTIGATING) return
+        saveCase(
+            app.unconfirmed.shared.followSign(case, sign, case.allCluesFound(definition), heatOf(case, definition)),
+        )
+    }
+
+    /** The creature's fright is over. */
+    fun scareOver() {
+        _state.update { it.copy(scare = false) }
+    }
+
+    /** Turns jump scares on or off, and remembers it. */
+    fun setJumpScares(on: Boolean) {
+        prefs.edit { putBoolean(KEY_JUMP_SCARES, on) }
+        _state.update { it.copy(jumpScares = on, scare = it.scare && on) }
+    }
+
+    /** Debug builds only: the creature lunges now, whatever the odds. */
+    fun debugScare() {
+        if (!BuildConfig.DEBUG) return
+        val case = _state.value.activeCase ?: return
+        if (case.phase != CasePhase.INVESTIGATING) return
+        _state.update { it.copy(scare = true) }
+    }
+
+    /** The sign slipped by without the player taking a look. */
+    fun signGone() {
+        _state.update { it.copy(sign = null) }
+    }
+
+    /** Debug builds only: something catches the player's eye now. */
+    fun debugSign() {
+        if (!BuildConfig.DEBUG) return
+        val case = _state.value.activeCase ?: return
+        val definition = caseById(case.caseId) ?: return
+        if (case.phase != CasePhase.INVESTIGATING) return
+        val sign = signAt(heatOf(case, definition), Random.nextDouble(), Random.nextDouble(), Random.nextDouble())
+        _state.update { it.copy(sign = sign) }
+    }
+
+    /** Picks up the bait lying ahead. */
     fun pickUpBait() {
         val lure = _state.value.groundBait ?: return
         val case = _state.value.activeCase ?: return
-        if (case.phase != CasePhase.INVESTIGATING || !canCarryMoreBait(case)) return
+        if (case.phase != CasePhase.INVESTIGATING) return
         _state.update { it.copy(groundBait = null) }
+        learn(Tip.BAIT)
         saveCase(case.copy(bait = case.bait + lure))
     }
 
@@ -302,6 +525,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val case = _state.value.activeCase ?: return
         if (!_state.value.sighting || case.phase != CasePhase.INVESTIGATING) return
         _state.update { it.copy(sighting = false) }
+        learn(Tip.SIGHTING)
         saveCase(case.copy(phase = CasePhase.ENCOUNTER, sightingMeters = 0.0))
     }
 
@@ -419,7 +643,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             putString(KEY_PAUSED, json.encodeToString(ListSerializer(ActiveCase.serializer()), paused))
             remove(KEY_CASE)
         }
-        _state.update { it.copy(activeCase = null, pausedCases = paused, sighting = false, groundBait = null) }
+        _state.update {
+            it.copy(
+                activeCase = null,
+                pausedCases = paused,
+                sighting = false,
+                groundBait = null,
+                sign = null,
+                scare = false,
+                presenceNotice = null,
+                camPicture = null,
+                recording = false,
+                tapeResult = null,
+            )
+        }
         offerCases()
     }
 
@@ -497,7 +734,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         val case = current.activeCase ?: return
         if (!current.scouting || case.phase != CasePhase.INVESTIGATING || meters <= 0.0) return
-        saveCase(search(case.copy(walkedMeters = case.walkedMeters + meters), meters))
+        saveCase(walkOn(case.copy(walkedMeters = case.walkedMeters + meters), meters))
     }
 
     /** Debug builds only: counts as walking [meters], so a case can be played sitting down. */
@@ -505,7 +742,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!BuildConfig.DEBUG) return
         val case = _state.value.activeCase ?: return
         if (case.phase != CasePhase.INVESTIGATING) return
-        saveCase(search(case.copy(walkedMeters = case.walkedMeters + meters), meters))
+        saveCase(walkOn(case.copy(walkedMeters = case.walkedMeters + meters), meters))
     }
 
     /** Debug builds only: shows or hides the button that counts as walking, and remembers the choice. */
@@ -513,6 +750,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!BuildConfig.DEBUG) return
         prefs.edit { putBoolean(KEY_DEBUG_WALK_BUTTON, shown) }
         _state.update { it.copy(debugWalkButton = shown) }
+    }
+
+    /** Brings back the tips on picking up bait and tapping the creature, as for a new player. */
+    fun resetTips() {
+        prefs.edit { Tip.entries.forEach { remove(it.key) } }
+        _state.update { it.copy(knownTips = emptySet()) }
+    }
+
+    /** The player has done what [tip] shows, so it's no longer needed. */
+    fun learn(tip: Tip) {
+        if (tip in _state.value.knownTips) return
+        prefs.edit { putBoolean(tip.key, true) }
+        _state.update { it.copy(knownTips = it.knownTips + tip) }
     }
 
     /** Turns traveler mode on or off, and remembers it. Turning it off brings the player home. */
@@ -554,6 +804,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeCase = case,
                 sighting = it.sighting && searching,
                 groundBait = it.groundBait.takeIf { searching },
+                sign = it.sign.takeIf { searching },
+                scare = it.scare && searching,
+                presenceNotice = it.presenceNotice.takeIf { searching },
+                camPicture = it.camPicture.takeIf { searching },
+                recording = it.recording && searching,
+                tapeResult = it.tapeResult.takeIf { searching },
             )
         }
     }
@@ -611,6 +867,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_STATE_CELL = "state_cell"
         const val KEY_DEBUG_WALK_BUTTON = "debug_walk_button"
         const val KEY_SCOUTING = "scouting"
+        const val KEY_JUMP_SCARES = "jump_scares"
         const val KEY_TRAVELER = "traveler_mode"
         const val KEY_VISITING = "visiting_state"
         const val LOOKUP_RETRY_MILLIS = 30_000L

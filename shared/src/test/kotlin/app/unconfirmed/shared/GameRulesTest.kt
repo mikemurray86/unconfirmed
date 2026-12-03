@@ -264,7 +264,17 @@ class GameRulesTest {
             val cases = casesIn(state)
             val creatures = cases.map { it.answerId }.distinct()
             val runs = editions.map { runToday(cases, it) }
-            for (run in runs) assertEquals(creatures, run.map { it.answerId }, "$state runs every creature once")
+            for (run in runs) {
+                assertEquals(creatures.sorted(), run.map { it.answerId }.sorted(), "$state runs every creature once")
+            }
+            if (creatures.size > 1) {
+                assertTrue(
+                    runs.map { run ->
+                        run.map { it.answerId }
+                    }.toSet().size > 1,
+                    "$state shuffles its creatures",
+                )
+            }
             assertEquals(cases.toSet(), runs.flatten().toSet(), "$state runs every story in time")
             assertEquals(runs.first(), runToday(cases, editions.first()), "$state run is repeatable")
         }
