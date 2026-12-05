@@ -58,7 +58,7 @@ Each launch, Google's User Messaging Platform checks whether the player must be 
 
 ## Where it works
 
-Anywhere. There's no map data to add. The game asks the phone's geocoder which US state you're in, and offers the cases reported there. The geocoder usually needs a data connection, so the answer is saved and reused when you're offline. Outside the US, or in a state with no cases yet, the list is empty.
+Anywhere, on any device, with or without a connection. The game ships the US state borders (`shared/src/main/resources/state_borders.bin`, built from Census Bureau data by `tools/state_borders.py`) and works out which state you're in on the device, then offers the cases reported there. When the game can't tell, because location is off, there's no fix, or the fix is outside every state, the player picks their state on a map instead, or says they're outside the US. Outside the US, or in a state with no cases yet, the list is empty.
 
 Saves from the old map version can't be loaded. An open or paused case from before this change is dropped, but the journal is kept.
 

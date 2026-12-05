@@ -1,8 +1,8 @@
 # Unconfirmed privacy policy
 
-Effective 27 November 2026
+Effective 3 December 2026
 
-Unconfirmed is a game about investigating cryptids on foot. This policy explains what the game does with information about you. In short: it uses your location to run the game, sends a rough area (about 1 km across) to two services so it can show the weather and work out which US state you're in, and shows a banner ad from Google AdMob on the newspaper's front page. Everything else stays on your phone. There are no accounts and no analytics, and the developer runs no servers. The developer only hears from you if you choose to email a cryptid request.
+Unconfirmed is a game about investigating cryptids on foot. This policy explains what the game does with information about you. In short: it uses your location to run the game, sends a rough area (about 1 km across) to a weather service so the scene can match the sky, and shows a banner ad from Google AdMob on the newspaper's front page. Everything else stays on your phone. There are no accounts and no analytics, and the developer runs no servers. The developer only hears from you if you choose to email a cryptid request.
 
 ## What the game uses
 
@@ -11,18 +11,17 @@ Unconfirmed is a game about investigating cryptids on foot. This policy explains
 The game needs your location to work. It measures how far you walk and in which direction, so that clues turn up as you investigate, and it offers cases set in the US state you're in.
 
 - **Precise location** (GPS) is used only on your phone, to track your walking. It is never sent anywhere, including to the ad service.
-- **Approximate location** is sent off your phone in two cases, described below. It is your position rounded to a grid square about 1 km across. Neither service is ever sent your exact position.
+- **Which US state you're in** is worked out on your phone, from a map of state borders that comes with the game. It is never looked up online.
+- **Approximate location** is sent off your phone in one case, described below. It is your position rounded to a grid square about 1 km across. The weather service is never sent your exact position.
 
 The game only uses your location while it is open on screen. It never uses your location in the background.
 
-You can refuse or withdraw location permission at any time in your phone's settings. Without it, the game can't offer cases.
+You can refuse or withdraw location permission at any time in your phone's settings. Without it, you can still pick your state on a map and play, but walking won't turn up clues.
 
 ### Where your approximate location goes
 
-1. **Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
-2. **Which US state you're in, from your phone's geocoder.** The game asks your phone's built-in reverse geocoder which state the centre of your grid square is in. On most Android phones, Google Play services provides the geocoder and looks the point up online. Google handles that lookup under [Google's privacy policy](https://policies.google.com/privacy).
-
-Like any internet request, both services can see your phone's IP address. The game sends both requests over encrypted connections.
+**Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
+Like any internet request, the weather service can see your phone's IP address. The game sends the request over an encrypted connection.
 
 ## Ads
 
@@ -61,7 +60,7 @@ The game saves these on your phone only:
 
 - Your case journal and the photos in it, the case you're working on, and paused cases.
 - Your settings: sound, traveler mode and the state you chose for it, and whether you've seen the safety notice.
-- The last state the geocoder returned and the grid square it was for, so the game works offline and doesn't repeat the lookup.
+- The last state the game worked out and the grid square it was for, or the state you picked yourself, so the game knows your state before it has a location fix.
 - Your ad choices from the consent form. Google's consent software saves these on your phone so you aren't asked again on every launch.
 
 Journal photos aren't saved as pictures. Each one records what the scene needs to draw that moment again, such as where the camera and the creature were and the weather, and never your real location.

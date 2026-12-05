@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,12 +49,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.unconfirmed.game.BuildConfig
 import app.unconfirmed.game.GameState
 import app.unconfirmed.game.GameViewModel
+import app.unconfirmed.game.TRAVEL_STATES
 import app.unconfirmed.game.WorldStatus
 import app.unconfirmed.game.locationUpdates
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
+import app.unconfirmed.shared.STATE_NAMES
 import app.unconfirmed.shared.caseById
+import app.unconfirmed.shared.stateName
+import kotlinx.coroutines.delay
 
 @Composable
 fun GameApp(viewModel: GameViewModel = viewModel()) {
@@ -92,12 +97,39 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
     var showingAbout by rememberSaveable { mutableStateOf(false) }
     var showingRequest by rememberSaveable { mutableStateOf(false) }
     var showingOptions by rememberSaveable { mutableStateOf(false) }
+    // The map for picking a state, open over whatever screen asked for it.
+    var mapFor by rememberSaveable { mutableStateOf<MapPurpose?>(null) }
+    val pickHome = { mapFor = MapPurpose.HOME }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val case = state.activeCase
         val definition = case?.let { caseById(it.caseId) }
         when {
             !state.safetyAccepted -> SafetyScreen(viewModel::acceptSafety)
+            mapFor == MapPurpose.HOME -> HomeStateMap(
+                note = "Tap the state you're in to read its paper. Whenever the game can find you " +
+                    "from your location, it uses that instead.",
+                current = state.homeState,
+                onPick = {
+                    viewModel.pickHomeState(it)
+                    mapFor = null
+                },
+                onBack = { mapFor = null },
+            )
+            mapFor == MapPurpose.TRAVEL -> StateMapScreen(
+                title = "Where to?",
+                note = "Tap a state to read its paper and take its cases as if you were there.",
+                pickable = TRAVEL_STATES.toSet(),
+                current = state.visitingState,
+                confirmLabel = { "Read the ${stateName(it)} paper" },
+                notPickableNote = { "No cases reported in ${stateName(it)} yet." },
+                choices = listOf(MapChoice(state.homeState?.let { "Home (${stateName(it)})" } ?: "Home", null)),
+                onPick = {
+                    viewModel.travelTo(it)
+                    mapFor = null
+                },
+                onBack = { mapFor = null },
+            )
             // About and requests open from Options, and going back from them returns there.
             showingAbout -> AboutScreen { showingAbout = false }
             showingRequest -> RequestCryptidScreen { showingRequest = false }
@@ -105,8 +137,15 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 travelerMode = state.travelerMode,
                 visitingState = state.visitingState,
                 homeState = state.homeState,
+                onChangeHome = if (state.homeStatePicked) pickHome else null,
+                // Playing without location, the player can still turn it on from here.
+                onUseLocation = when {
+                    hasLocation -> null
+                    promptBlocked -> ({ context.openAppSettings() })
+                    else -> ({ requestLocation.launch(arrayOf(FINE_LOCATION, COARSE_LOCATION)) })
+                },
                 onTravelerMode = viewModel::setTravelerMode,
-                onTravelTo = viewModel::travelTo,
+                onChooseTravel = { mapFor = MapPurpose.TRAVEL },
                 onOpenAbout = { showingAbout = true },
                 onShowTips = if (state.knownTips.isNotEmpty()) viewModel::resetTips else null,
                 jumpScares = state.jumpScares,
@@ -126,11 +165,13 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 onOpenOptions = { showingOptions = true },
                 onBack = { showingJournal = false },
             )
-            !hasLocation -> LocationNeededScreen(
+            // Without location, the player can still pick their state and play by scouting.
+            !hasLocation && !state.homeStatePicked -> LocationNeededScreen(
                 access = access,
                 promptBlocked = promptBlocked,
                 onRequest = { requestLocation.launch(arrayOf(FINE_LOCATION, COARSE_LOCATION)) },
                 onOpenSettings = { context.openAppSettings() },
+                onPickState = pickHome,
             )
             case != null && definition != null -> when (case.phase) {
                 CasePhase.LEAD, CasePhase.INVESTIGATING -> InvestigationRoute(state, case, definition, viewModel)
@@ -156,10 +197,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 state = state,
                 viewModel = viewModel,
                 onOpenJournal = openJournal,
-                onOpenOptions = {
-                    showingJournal = true
-                    showingOptions = true
-                },
+                onPickState = pickHome,
             )
         }
     }
@@ -226,11 +264,19 @@ private fun WorldStatusScreen(
     state: GameState,
     viewModel: GameViewModel,
     onOpenJournal: () -> Unit,
-    onOpenOptions: () -> Unit,
+    onPickState: () -> Unit,
 ) {
     when (val status = state.status) {
-        WorldStatus.WaitingForLocation -> LoadingScreen("Waiting for a GPS signal. Stepping outside can help.")
+        WorldStatus.WaitingForLocation -> WaitingForLocationScreen(onPickState)
         WorldStatus.LocatingState -> LoadingScreen("Checking which reports cover this area...")
+        // There's nothing to go back to, so the map is the whole screen until they pick.
+        WorldStatus.ChoosingState -> HomeStateMap(
+            note = "Your location looks to be outside the United States. Tap the state you're in " +
+                "to read its paper, or say you're outside it.",
+            current = null,
+            onPick = viewModel::pickHomeState,
+            onBack = null,
+        )
         WorldStatus.Ready -> LoadingScreen("Opening the case file...")
         is WorldStatus.ChoosingCase -> CaseSelectionScreen(
             status = status,
@@ -238,15 +284,6 @@ private fun WorldStatusScreen(
             onChoose = viewModel::chooseCase,
             onResume = viewModel::resumeCase,
             onOpenJournal = onOpenJournal,
-        )
-        WorldStatus.NeedsConnection -> MessageScreen(
-            title = "Where are we?",
-            body = "Your phone couldn't say which state you're in, so the game can't tell which " +
-                "reports are local. This usually needs a data connection. Once it's found your " +
-                "state, the game remembers it for next time.",
-            action = "Try again" to viewModel::retryState,
-            // A traveler can still read another state's paper.
-            secondary = if (state.travelerMode) "Read another state's paper" to onOpenOptions else null,
         )
     }
 }
@@ -287,12 +324,13 @@ private fun LocationNeededScreen(
     promptBlocked: Boolean,
     onRequest: () -> Unit,
     onOpenSettings: () -> Unit,
+    onPickState: () -> Unit,
 ) {
     val why = "Unconfirmed uses your location while it's open to measure how far you've " +
         "walked, which is what turns up clues, and to find which state you're in, so " +
         "you get local cases. It never tracks you in the background or keeps a record " +
-        "of where you've been. Your phone's location service may look up the state " +
-        "online, and the weather service sees roughly where you are."
+        "of where you've been. It works out your state on your device, and only the " +
+        "weather service sees roughly where you are."
     val approximate = "\n\nYou've allowed approximate location. That's too blurry to measure a walk, so " +
         "the game needs precise location to work."
     val settings = "\n\nYour phone won't ask again, so turn it on in Settings: Permissions, then " +
@@ -300,9 +338,11 @@ private fun LocationNeededScreen(
     MessageScreen(
         title = if (access == LocationAccess.APPROXIMATE) "Precise location needed" else "Location needed",
         body = why + (if (access == LocationAccess.APPROXIMATE) approximate else "") +
-            (if (promptBlocked) settings else ""),
+            (if (promptBlocked) settings else "") +
+            "\n\nOr play without location: pick your state to read its paper, and scout with the " +
+            "on-screen stick. You can turn location on later in Options.",
         action = if (promptBlocked) "Open Settings" to onOpenSettings else "Allow location" to onRequest,
-    )
+    ) { OutlinedButton(onClick = onPickState) { Text("Play without location") } }
 }
 
 @Composable
@@ -320,8 +360,61 @@ private fun SafetyScreen(onAccept: () -> Unit) {
     )
 }
 
+/**
+ * Waits for the first fix. If none comes, say indoors or on a device with no GPS, the player can
+ * pick their state instead, and scout with the on-screen stick until a fix turns up.
+ */
 @Composable
-private fun LoadingScreen(message: String) {
+private fun WaitingForLocationScreen(onPickState: () -> Unit) {
+    var waitedLong by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(GPS_PATIENCE_MILLIS)
+        waitedLong = true
+    }
+    if (!waitedLong) {
+        // Anyone who knows the device has no signal, a reviewer on a tablet indoors say, can go
+        // straight to the map without waiting out the patience.
+        LoadingScreen("Waiting for a GPS signal. Stepping outside can help.") {
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onPickState) { Text("Skip and pick my state on a map") }
+        }
+        return
+    }
+    MessageScreen(
+        title = "No GPS signal yet",
+        body = "Your device hasn't found where it is. Stepping outside can help, and the game " +
+            "keeps listening. Until then, tell the game which state you're in to read its paper, " +
+            "and scout with the on-screen stick.",
+    ) {
+        CircularProgressIndicator()
+        Spacer(Modifier.height(28.dp))
+        OutlinedButton(onClick = onPickState) { Text("Pick my state on a map") }
+    }
+}
+
+private const val GPS_PATIENCE_MILLIS = 20_000L
+
+/** The map for saying which state the player is in, or that they're outside the United States. */
+@Composable
+private fun HomeStateMap(note: String, current: String?, onPick: (String?) -> Unit, onBack: (() -> Unit)?) {
+    StateMapScreen(
+        title = "Where are you?",
+        note = note,
+        pickable = STATE_NAMES.keys,
+        current = current,
+        confirmLabel = { "I'm in ${stateName(it)}" },
+        notPickableNote = { "" },
+        choices = listOf(MapChoice("Outside the United States", null)),
+        onPick = onPick,
+        onBack = onBack,
+    )
+}
+
+/** What the state map was opened for: saying where the player is, or where to read the paper from. */
+private enum class MapPurpose { HOME, TRAVEL }
+
+@Composable
+private fun LoadingScreen(message: String, extra: (@Composable () -> Unit)? = null) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -330,6 +423,7 @@ private fun LoadingScreen(message: String) {
         CircularProgressIndicator()
         Spacer(Modifier.height(24.dp))
         Text(message, style = MaterialTheme.typography.bodyLarge)
+        extra?.invoke()
     }
 }
 
@@ -339,6 +433,8 @@ fun MessageScreen(
     body: String,
     action: Pair<String, () -> Unit>? = null,
     secondary: Pair<String, () -> Unit>? = null,
+    /** Anything else the screen offers, below its buttons. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -364,6 +460,10 @@ fun MessageScreen(
         secondary?.let { (label, onClick) ->
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onClick) { Text(label) }
+        }
+        extra?.let {
+            Spacer(Modifier.height(if (action == null && secondary == null) 28.dp else 8.dp))
+            it()
         }
     }
 }

@@ -23,6 +23,10 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Every second while walking a case: walking is slow, so more fixes help the tracker see past the
 // GPS noise.
@@ -34,12 +38,36 @@ private const val FASTEST_INTERVAL_MILLIS = 500L
 private const val COARSE_INTERVAL_MILLIS = 30_000L
 private const val COARSE_FASTEST_INTERVAL_MILLIS = 10_000L
 
+// How long full GPS keeps trying for that first fix before leaving it to the low-power request,
+// so a device indoors with no signal doesn't run its GPS the whole time the game is open.
+private const val FIRST_FIX_BOOST_MILLIS = 120_000L
+
 /**
  * Foreground location only: updates stop when collection stops. The caller ties collection
  * to the screen being visible, and must already hold the fine location permission. With
- * [precise], it's high-accuracy GPS every second, for walking; without, a low-power fix now and then.
+ * [precise], it's high-accuracy GPS every second, for walking; without, a low-power fix now and then,
+ * with the GPS on only until the first fix.
  */
-fun locationUpdates(context: Context, precise: Boolean): Flow<LocationFix> = if (hasPlayServices(context)) {
+fun locationUpdates(context: Context, precise: Boolean): Flow<LocationFix> = if (precise) {
+    rawLocationUpdates(context, precise = true)
+} else {
+    channelFlow {
+        // A low-power request never turns the GPS on, so where Wi-Fi and cell towers can't place
+        // the device (Google's location accuracy turned off, no network location, an emulator) no
+        // fix would ever come. Full GPS runs alongside until the first fix from either, then stops.
+        val firstFix = launch {
+            withTimeoutOrNull(FIRST_FIX_BOOST_MILLIS) {
+                send(rawLocationUpdates(context, precise = true).first())
+            }
+        }
+        rawLocationUpdates(context, precise = false).collect { fix ->
+            firstFix.cancel()
+            send(fix)
+        }
+    }
+}
+
+private fun rawLocationUpdates(context: Context, precise: Boolean): Flow<LocationFix> = if (hasPlayServices(context)) {
     fusedLocationUpdates(context, precise)
 } else {
     platformLocationUpdates(context, precise)

@@ -101,6 +101,17 @@ soundscape:
 emulator avd="Medium_Phone_API_36.1":
     ~/Android/Sdk/emulator/emulator -avd {{avd}} &
 
+# Start a Fire tablet stand-in: an AOSP tablet with no Google services and no geocoder, like Amazon's review devices
+fire:
+    ~/Android/Sdk/emulator/emulator -avd Fire_Like_No_Google -no-snapshot-save &
+
+# Set the emulator's GPS position, for example: just gps 47.608 -122.335. Skip it to test with no GPS
+gps lat lon:
+    adb shell appops set com.android.shell android:mock_location allow
+    -adb shell cmd location providers add-test-provider gps 2>/dev/null
+    adb shell cmd location providers set-test-provider-enabled gps true
+    adb shell cmd location providers set-test-provider-location gps --location {{lat}},{{lon}} --accuracy 5
+
 # Delete build output
 clean:
     ./gradlew clean

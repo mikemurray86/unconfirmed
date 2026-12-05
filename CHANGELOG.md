@@ -2,6 +2,12 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.3.2
+
+- Your state is now worked out on your device, so the game works on Fire tablets and without a data connection.
+- Pick your state on a map when the game can't find you: with location off, no GPS signal, or outside the US.
+- Traveler mode now picks a state on the map too. Pinch or double-tap to zoom in on the small ones.
+
 ## 0.2.1
 
 - Tracks now wind across the ground as a trail of footprints you can follow.

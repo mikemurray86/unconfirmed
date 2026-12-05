@@ -3,7 +3,6 @@ package app.unconfirmed.game.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,15 +12,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +25,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.unconfirmed.game.LocalSound
-import app.unconfirmed.game.TRAVEL_STATES
 import app.unconfirmed.shared.stateName
 
 /**
@@ -42,8 +36,13 @@ fun OptionsScreen(
     travelerMode: Boolean,
     visitingState: String?,
     homeState: String?,
+    /** Set when the player picked their home state themselves, to open the map and change it. */
+    onChangeHome: (() -> Unit)?,
+    /** Set when the game has no location permission, to ask for it. */
+    onUseLocation: (() -> Unit)?,
     onTravelerMode: (Boolean) -> Unit,
-    onTravelTo: (String?) -> Unit,
+    /** Opens the map to pick whose paper to read. */
+    onChooseTravel: () -> Unit,
     onOpenAbout: () -> Unit,
     /** Null when the tips are already showing, so there's nothing to bring back. */
     onShowTips: (() -> Unit)?,
@@ -82,6 +81,9 @@ fun OptionsScreen(
                     }
                 }
 
+                onChangeHome?.let { HomePicker(homeState, it) }
+                onUseLocation?.let { PencilLink("Use my location instead", it) }
+
                 Setting(
                     "Traveler mode",
                     "Read another state's paper and take its cases as if you were there. Clues still " +
@@ -89,7 +91,7 @@ fun OptionsScreen(
                     travelerMode,
                     onTravelerMode,
                 )
-                if (travelerMode) TravelPicker(visitingState, homeState, onTravelTo)
+                if (travelerMode) TravelPicker(visitingState, homeState, onChooseTravel)
 
                 Setting(
                     "Jump scares",
@@ -140,38 +142,29 @@ private fun Setting(name: String, note: String, on: Boolean, onChange: (Boolean)
     }
 }
 
-/** Where the traveler is reading the paper from: home, or any state with cases. */
+/** The home state the player picked, with no location to find it from, and the way to change it. */
 @Composable
-private fun TravelPicker(visiting: String?, home: String?, onTravelTo: (String?) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun HomePicker(home: String?, onChange: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("You're in", fontFamily = HandFont, fontSize = 22.sp)
+        Text(
+            "You picked this. Once your location can show your state, that takes over.",
+            fontFamily = HandFont,
+            fontSize = 16.sp,
+            lineHeight = 20.sp,
+            color = BluePencil,
+        )
+        InkButton("${home?.let(::stateName) ?: "Outside the United States"}  · change", onChange, fill = Card)
+    }
+}
+
+/** Where the traveler is reading the paper from, and the way to the map to pick another. */
+@Composable
+private fun TravelPicker(visiting: String?, home: String?, onChoose: () -> Unit) {
     val homeLabel = home?.let { "Home (${stateName(it)})" } ?: "Home"
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Reading the paper from", fontFamily = HandFont, fontSize = 18.sp)
-        Box {
-            InkButton(
-                "${visiting?.let(::stateName) ?: homeLabel}  ▾",
-                onClick = { open = true },
-                fill = Card,
-            )
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text(homeLabel) },
-                    onClick = {
-                        open = false
-                        onTravelTo(null)
-                    },
-                )
-                TRAVEL_STATES.forEach { state ->
-                    DropdownMenuItem(
-                        text = { Text(stateName(state)) },
-                        onClick = {
-                            open = false
-                            onTravelTo(state)
-                        },
-                    )
-                }
-            }
-        }
+        InkButton("${visiting?.let(::stateName) ?: homeLabel}  · change", onChoose, fill = Card)
     }
 }
 

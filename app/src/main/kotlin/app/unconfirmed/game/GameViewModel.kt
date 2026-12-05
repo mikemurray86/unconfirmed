@@ -24,6 +24,7 @@ import app.unconfirmed.shared.PresenceStage
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.STATE_NAMES
 import app.unconfirmed.shared.Sign
+import app.unconfirmed.shared.StateBorders
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.baitTurnsUp
 import app.unconfirmed.shared.camCatch
@@ -64,17 +65,25 @@ import app.unconfirmed.shared.weekWindow
 import app.unconfirmed.shared.wireCases
 import java.util.UUID
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 sealed interface WorldStatus {
     data object WaitingForLocation : WorldStatus
     data object LocatingState : WorldStatus
+
+    /**
+     * The player's fix is outside every US state, so the game can't tell whose paper to give them.
+     * They pick on the map, or say they're outside the United States.
+     */
+    data object ChoosingState : WorldStatus
     data object Ready : WorldStatus
 
     /**
@@ -99,9 +108,6 @@ sealed interface WorldStatus {
         fun headlineOf(case: CaseDefinition): String = case.headline(headlines[case.id] ?: 0)
         fun teaserOf(case: CaseDefinition): String = case.teaser(teasers[case.id] ?: 0)
     }
-
-    /** The phone couldn't say which state the player is in, and there's no earlier answer to use. */
-    data object NeedsConnection : WorldStatus
 }
 
 /** The states a traveler can visit: every one with cases of its own, in order of name. */
@@ -140,6 +146,11 @@ data class GameState(
     val homeState: String? = null,
     /** In traveler mode, the state whose paper the player is reading, or null for their own. */
     val visitingState: String? = null,
+    /**
+     * Whether [homeState] is one the player picked themselves, because neither GPS nor the
+     * phone's geocoder could say. A lookup that works later replaces it.
+     */
+    val homeStatePicked: Boolean = false,
     /** Debug builds only: whether the investigation shows a button that counts as walking 25 m. */
     val debugWalkButton: Boolean = false,
     /**
@@ -204,14 +215,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val place = placePrefs(application)
     private val json = Json { ignoreUnknownKeys = true }
     private val tracker = MovementTracker()
-    private val locator = StateLocator(application)
 
     // The last state lookup. It's kept across restarts, so a player with no signal can still play
-    // where they were last time.
-    private var stateCell: Cell? = loadStateCell()
+    // where they were last time, and only redone on moving into a new cell.
     private var knownState: String? = place.getString(KEY_STATE, null)?.ifEmpty { null }
+
+    // Only a state is kept with its cell. An older version could save "outside the US" with one,
+    // and that's now asked again instead.
+    private var stateCell: Cell? = loadStateCell()?.takeIf { knownState != null }
+
+    // Whether knownState is the player's own pick, for when a fix can't say: location is off, the
+    // device never gets a signal indoors, or it's outside every US state. A fix inside one replaces it.
+    private var statePicked: Boolean = place.getBoolean(KEY_STATE_PICKED, false)
     private var lookingUp = false
-    private var lastLookupMillis = 0L
+
+    // The cell last looked up, whatever it found, so moving about inside it doesn't look it up again.
+    private var lookedUpCell: Cell? = stateCell
+
+    // Whether the last fix was outside every US state, with no pick of the player's own to use.
+    private var outsideStates = false
 
     // How far the player has gone since bait turned up on the ground ahead.
     private var baitPassedMeters = 0.0
@@ -228,6 +250,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 jumpScares = prefs.getBoolean(KEY_JUMP_SCARES, true),
                 travelerMode = traveler,
                 homeState = knownState,
+                homeStatePicked = statePicked,
                 visitingState = visiting,
                 activeCase = loadCase(),
                 journal = loadJournal(),
@@ -238,7 +261,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<GameState> = _state.asStateFlow()
 
-    private val hasKnownState: Boolean get() = stateCell != null || _state.value.visitingState != null
+    init {
+        // A player who picked their state can play without any fix, or without location at all,
+        // so the paper opens straight away instead of waiting for GPS that may never come.
+        if (statePicked) offerCases()
+    }
+
+    private val hasKnownState: Boolean
+        get() = stateCell != null || statePicked || _state.value.visitingState != null
     private val currentState: String? get() = _state.value.visitingState ?: knownState
 
     fun acceptSafety() {
@@ -264,26 +294,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Looks up the player's state on moving into a new cell, and retries now and then if it fails. */
+    /**
+     * Works out the player's state on moving into a new cell, from the borders that ship with the
+     * game. Nothing is looked up online, so it works on any device, with or without a connection.
+     */
     private fun updateState(fix: LocationFix) {
         val cell = Cell.containing(fix.point)
-        val now = System.currentTimeMillis()
-        if (cell == stateCell || lookingUp || now - lastLookupMillis < LOOKUP_RETRY_MILLIS) return
+        if (cell == lookedUpCell || lookingUp) return
         lookingUp = true
-        lastLookupMillis = now
         viewModelScope.launch {
-            // The cell's centre, not the fix, so the geocoder never sees the player closer than ~1 km.
-            val result = locator.lookUp(cell.center)
+            // The first lookup reads the borders in, so it's kept off the main thread.
+            val code = withContext(Dispatchers.Default) { StateBorders.stateAt(cell.center) }
             lookingUp = false
-            if (result is StateLookup.Found) {
-                stateCell = cell
-                knownState = result.code
-                place.edit {
-                    putString(KEY_STATE, result.code.orEmpty())
-                    putString(KEY_STATE_CELL, json.encodeToString(Cell.serializer(), cell))
+            lookedUpCell = cell
+            when {
+                // Inside a state, the borders say where the player is, over any pick of theirs.
+                code != null -> {
+                    stateCell = cell
+                    knownState = code
+                    statePicked = false
+                    outsideStates = false
+                    place.edit {
+                        putString(KEY_STATE, code)
+                        putString(KEY_STATE_CELL, json.encodeToString(Cell.serializer(), cell))
+                        remove(KEY_STATE_PICKED)
+                    }
+                }
+                // Outside them all, a pick the player made stands, as they know where they are.
+                statePicked -> Unit
+                // Otherwise they're asked, with the map.
+                else -> {
+                    stateCell = null
+                    knownState = null
+                    outsideStates = true
+                    place.edit {
+                        remove(KEY_STATE)
+                        remove(KEY_STATE_CELL)
+                    }
                 }
             }
-            _state.update { it.copy(homeState = knownState, areaState = currentState) }
+            _state.update {
+                it.copy(homeState = knownState, homeStatePicked = statePicked, areaState = currentState)
+            }
             if (_state.value.activeCase == null) offerCases()
         }
     }
@@ -552,10 +604,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         if (current.activeCase != null) return
         val status = when {
-            current.fix == null && current.visitingState == null -> WorldStatus.WaitingForLocation
-            !hasKnownState && lookingUp -> WorldStatus.LocatingState
-            !hasKnownState && lastLookupMillis == 0L -> WorldStatus.LocatingState
-            !hasKnownState -> WorldStatus.NeedsConnection
+            current.fix == null && current.visitingState == null && !statePicked -> WorldStatus.WaitingForLocation
+            outsideStates && !statePicked && current.visitingState == null -> WorldStatus.ChoosingState
+            !hasKnownState -> WorldStatus.LocatingState
             else -> {
                 // A paused case is picked up from its own card, so it isn't offered again as new, and
                 // nor is another story about the same creature.
@@ -614,11 +665,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return regionAt(currentState, point)
     }
 
-    /** Asks the geocoder again straight away, after the player has found a signal. */
-    fun retryState() {
-        lastLookupMillis = 0L
-        _state.update { it.copy(status = WorldStatus.LocatingState) }
-        _state.value.fix?.let(::updateState) ?: offerCases()
+    /**
+     * The player says which state they're in, [code], or null for outside the United States, when
+     * the game can't tell: location is off, there's no signal, or the fix is outside every US
+     * state. It's kept for next time, until a fix inside a state replaces it.
+     */
+    fun pickHomeState(code: String?) {
+        if (code != null && code !in STATE_NAMES) return
+        knownState = code
+        statePicked = true
+        place.edit {
+            putString(KEY_STATE, code.orEmpty())
+            putBoolean(KEY_STATE_PICKED, true)
+        }
+        _state.update { it.copy(homeState = code, homeStatePicked = true, areaState = currentState) }
+        offerCases()
     }
 
     /**
@@ -865,12 +926,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_JOURNAL = "journal"
         const val KEY_STATE = "state_code"
         const val KEY_STATE_CELL = "state_cell"
+        const val KEY_STATE_PICKED = "state_picked"
         const val KEY_DEBUG_WALK_BUTTON = "debug_walk_button"
         const val KEY_SCOUTING = "scouting"
         const val KEY_JUMP_SCARES = "jump_scares"
         const val KEY_TRAVELER = "traveler_mode"
         const val KEY_VISITING = "visiting_state"
-        const val LOOKUP_RETRY_MILLIS = 30_000L
         const val DEBUG_WALK_METERS = 25.0
     }
 }
