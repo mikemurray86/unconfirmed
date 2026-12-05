@@ -35,6 +35,47 @@ release-notes:
     printf '<en-US>\n%s\n</en-US>\n' "$notes"
     echo "($length of 500 characters)" >&2
 
+# Build the bundle and upload it to a Google Play track with the CHANGELOG.md notes, for example: just publish-play, or just publish-play production. Add draft to roll it out by hand. See README.md
+publish-play track="internal" draft="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{draft}}" in ""|draft) ;; *) echo "The second argument can only be draft" >&2; exit 1 ;; esac
+    credentials="${PLAY_CREDENTIALS:-play-service-account.json}"
+    test -f "$credentials" || { echo "$credentials is missing, see README.md" >&2; exit 1; }
+    notes=$(just release-notes | sed '1d;$d')
+    just bundle
+    version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+    tools/publish_play.py \
+        --package app.unconfirmed.game \
+        --bundle app/build/outputs/bundle/release/unconfirmed-release.aab \
+        --mapping app/build/outputs/mapping/release/mapping.txt \
+        --credentials "$credentials" \
+        --track {{track}} \
+        --version-name "$version" \
+        --notes "$notes" \
+        {{ if draft == "draft" { "--draft" } else { "" } }}
+
+# Build the signed APK and upload it to the Amazon Appstore with the CHANGELOG.md notes. Add submit to send it to review, otherwise press Submit in the console. See README.md
+publish-amazon submit="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{submit}}" in ""|submit) ;; *) echo "The argument can only be submit" >&2; exit 1 ;; esac
+    for name in AMAZON_APP_ID AMAZON_CLIENT_ID AMAZON_CLIENT_SECRET; do
+        test -n "${!name:-}" || { echo "$name is not set, see README.md" >&2; exit 1; }
+    done
+    notes=$(just release-notes | sed '1d;$d')
+    test -f keystore.properties || { echo "keystore.properties is missing, see README.md" >&2; exit 1; }
+    test -n "${GAME_CONTACT:-}" || { echo "GAME_CONTACT is not set, so the release would have no weather or cryptid requests. See README.md" >&2; exit 1; }
+    ./gradlew :app:assembleRelease
+    tools/publish_amazon.py \
+        --app-id "$AMAZON_APP_ID" \
+        --apk app/build/outputs/apk/release/unconfirmed-release.apk \
+        --notes "$notes" \
+        {{ if submit == "submit" { "--submit" } else { "" } }}
+
+# Upload the release to both stores: Play's internal track, and an Amazon edit left for you to submit
+publish: publish-play publish-amazon
+
 # Make the upload key for Google Play. Run once and back the file up somewhere safe
 keystore:
     @test ! -f upload-key.jks || (echo "upload-key.jks already exists" && exit 1)

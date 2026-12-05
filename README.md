@@ -50,6 +50,40 @@ Google Play takes a signed app bundle. Play App Signing holds the real signing k
 
 Both files are in `.gitignore`. Raise `versionCode` in `app/build.gradle.kts` before every upload. Add an entry for the new `versionName` to the top of `CHANGELOG.md`: a few lines on what players will notice, not every change. `just release-notes` prints it in the form the Play Console's release notes box takes. Release builds are shrunk with R8, so play a release build through a whole case before uploading it.
 
+## Publishing
+
+`just publish-play` and `just publish-amazon` build the release, take the notes from the top of `CHANGELOG.md`, and upload. Both stop before building if the changelog's newest entry isn't for the current `versionName`. `just publish` runs both. The scripts are `tools/publish_play.py` and `tools/publish_amazon.py`, run with `uv`, which fetches their few Python packages itself.
+
+### Google Play
+
+`just publish-play` uploads the bundle and its R8 mapping file, puts it on the internal track, and rolls it out to that track's testers. Pass a track to go elsewhere (`just publish-play production`), and add `draft` to leave the release for you to roll out in the Play Console (`just publish-play production draft`).
+
+It signs in as a Google Cloud service account. Set one up once:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project, and enable the **Google Play Android Developer API** for it.
+2. Under IAM & Admin → Service accounts, create a service account. It needs no Cloud roles. Open it, go to Keys → Add key → Create new key → JSON, and save the file as `play-service-account.json` at the project root. It's in `.gitignore`. To keep it elsewhere, set `PLAY_CREDENTIALS` to its path.
+3. In the Play Console, go to Users and permissions → Invite new users, and invite the service account's email address. Under App permissions, add the game, and give it **Release apps to testing tracks**, plus **Release to production, exclude devices, and use Play App Signing** if it should publish to production.
+
+A new service account can take up to a day before Play accepts it.
+
+### Amazon Appstore
+
+Amazon takes the signed APK, not the bundle. `just publish-amazon` uploads it to the version waiting in the Amazon developer console (or starts one), and sets its Recent changes. Then look it over in the console and press Submit. `just publish-amazon submit` sends it to review straight away instead.
+
+It signs in with a Login with Amazon security profile. Set one up once:
+
+1. In the [Amazon developer console](https://developer.amazon.com/), go to Apps & Services → API Access → App Submission API, and create a new security profile (or pick one).
+2. Under the profile's Web Settings, note the **Client ID** and **Client Secret**.
+3. Open the game in the console. Its App ID (`amzn1.devportal.mobileapp.…`) is on the app's page.
+4. Export all three, for example in `.envrc`:
+   ```sh
+   export AMAZON_APP_ID=amzn1.devportal.mobileapp.…
+   export AMAZON_CLIENT_ID=amzn1.application-oa2-client.…
+   export AMAZON_CLIENT_SECRET=…
+   ```
+
+The script handles one APK per version. If the console's upcoming version has several, remove the extras first.
+
 ## Ads
 
 The newspaper's front page has an AdMob banner slot (`ui/AdSlot.kt`). The AdMob app ID and the banner unit ID are in `app/build.gradle.kts`. Debug builds use Google's test banner unit, so you can tap their ads safely. Never tap the live ads in a release build, because AdMob can suspend the account for it.

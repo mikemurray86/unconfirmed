@@ -9,3 +9,4 @@ keystore.properties
 *.jks
 *.keystore
 .envrc
+play-service-account.json
