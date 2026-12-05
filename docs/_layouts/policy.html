@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }} · Unconfirmed</title>
+  <meta name="description" content="{{ page.description }}">
+  <meta name="theme-color" content="#0c0f0d">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/abril_fatface.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/special_elite.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="bar">
+    <div class="wrap">
+      <a class="mark" href="./" aria-label="Unconfirmed home">
+        <img src="img/icon.svg" alt="" width="30" height="30">
+        Unconfirmed
+      </a>
+      <nav aria-label="Sections">
+        <a href="./#how" class="hide-sm">How it plays</a>
+        <a href="./#guide" class="hide-sm">Field guide</a>
+        <a href="privacy-policy" aria-current="page">Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="policy-page">
+    <div class="wrap">
+      <article class="policy">
+        <p class="stamp" aria-hidden="true">On the record</p>
+        {{ content }}
+      </article>
+      <p class="policy-back"><a href="./">← Back to Unconfirmed</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Unconfirmed · made by <a href="https://mikemurray86.github.io/">Mike Murray</a></span>
+      <nav aria-label="Footer">
+        <a href="privacy-policy" aria-current="page">Privacy policy</a>
+        <a href="https://github.com/mikemurray86/unconfirmed">Source on GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+</body>
+</html>

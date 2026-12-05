@@ -1,3 +1,9 @@
+---
+layout: policy
+title: Privacy policy
+description: "What Unconfirmed does with information about you: location, weather, ads, and what stays on your phone."
+---
+
 # Unconfirmed privacy policy
 
 Effective 3 December 2026
@@ -87,4 +93,4 @@ If the game starts using information in a new way, this policy will be updated b
 
 ## Contact
 
-Questions about this policy: [CONTACT ADDRESS]
+Questions about this policy: cryptic_apps@proton.me
