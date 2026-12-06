@@ -115,6 +115,10 @@ reinstall:
 cryptids:
     @sed -n '/^fun creatureFrames/,/^}/s/^ *"\([a-z-]*\)" ->.*/\1/p' app/src/main/kotlin/app/unconfirmed/game/ui/EncounterScreen.kt
 
+# Open a web page of one creature's animation, from its rig in tools/cryptid_frames.py, for example: just preview bigfoot. Leave out the name to list them
+preview name="":
+    @python3 tools/creature_page.py {{name}} {{ if name == "" { "" } else { "--open" } }}
+
 # Uninstall the game and install the signed release build, for when a debug build is in the way. Wipes its saved data
 reinstall-release:
     @test -f keystore.properties || (echo "keystore.properties is missing, see README.md" && exit 1)

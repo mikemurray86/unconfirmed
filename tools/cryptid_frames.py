@@ -4,8 +4,8 @@ Generates the animation frames for the cryptids that walk or fly, as Android vec
 
 Each creature is a small jointed rig. Walkers have a torso, a head, and legs and arms of two or three
 bones. The script poses each walker at evenly spaced points through one full stride (both feet), sets
-it down so its lowest foot touches the ground line, and writes one drawable per pose. Fliers are seen
-from the front, with wings that bend along their length as they beat. The flap runs out from the
+it down so its lowest foot touches the ground line, and writes one drawable per pose. Most fliers are
+seen from the front, with wings that bend along their length as they beat. The flap runs out from the
 shoulder to the tip, so the tips trail behind on the way up and whip through on the way down. The
 body bobs against the wings, and the legs and tail swing behind it. Fliers get one drawable for each
 point through one wingbeat. A creature that stands still gets one for each point through a loop of
@@ -16,8 +16,9 @@ whatever it does in place, like a cloak stirring in the wind.
     app/src/main/res/drawable/cryptid_<name>_stand_<NN>.xml
 
 The art follows the same layers as the other cryptid art. It's drawn facing left in a 100-unit box
-with the feet at y=95. There's a dark silhouette, limbs on the far side a shade lighter so the stride
-reads, fur or skin detail, moonlight along the upper-left edges, and eyeshine.
+with the feet at y=95. There's a body in muted night colours (near-black only for creatures reported
+black), limbs on the far side a shade apart so the stride reads, fur or skin detail, moonlight along
+the upper-left edges, and eyeshine.
 
 Run from the project root:  python3 tools/cryptid_frames.py [--preview DIR]
 --preview also writes SVGs of every frame to DIR, for checking the art with rsvg-convert.
@@ -249,37 +250,79 @@ def eyes(art, glow_color, centers, r_glow, r_eye):
     art.fill(glow_color, "".join(circle(c, r_eye) for c in centers))
 
 
+def coat(near, far, detail):
+    """
+    Paints a rig drawn in the shared near-black INK, FAR and DETAIL in its own colours instead, for
+    creatures that are reported a colour other than black. Muted, so they still look like night.
+    """
+    swap = {INK: near, FAR: far, DETAIL: detail}
+
+    def wrap(rig):
+        def drawn(phase):
+            art = rig(phase)
+            art.layers = [(kind, swap.get(color, color), data, alpha, width) for kind, color, data, alpha, width in art.layers]
+            return art
+        drawn.__name__ = rig.__name__
+        return drawn
+    return wrap
+
+
 # ---- Bigfoot ------------------------------------------------------------------------------------
-# Hunched and heavy, knees always a little bent, long arms swinging wide: the classic film stride.
+# The figure from the 1967 film: massive and upright with a slight forward lean, a cone-crowned head
+# sunk into huge shoulders with no neck to speak of, a heavy brow, a barrel chest, long arms that
+# hang to the knees and swing wide, heavy legs on bent knees, big flat feet, and shaggy hair hanging
+# off the backs of the arms and legs.
 
 
+def fringe(p, q, r, count, side=1.0, length=2.4, width=1.1, t0=0.2, t1=0.85, droop=0.8):
+    """Pointed locks of hair hanging off one edge of the bone p→q, as filled triangles."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    n = math.hypot(dx, dy) or 1e-6
+    ux, uy = dx / n, dy / n
+    nx, ny = uy * side, -ux * side
+    out = []
+    for i in range(count):
+        t = t0 + (t1 - t0) * (i / max(1, count - 1))
+        bx, by = p[0] + dx * t + nx * (r - 0.8), p[1] + dy * t + ny * (r - 0.8)
+        # The tip hangs out from the edge and down, with gravity as well as along the bone.
+        tx = ux * droop + nx * 0.7
+        ty = uy * droop + ny * 0.7 + 0.5
+        m = math.hypot(tx, ty) or 1e-6
+        tip = (bx + tx / m * length, by + ty / m * length)
+        a = (bx - ux * width, by - uy * width)
+        b = (bx + ux * width, by + uy * width)
+        out.append(f"M{f(a[0])},{f(a[1])}L{f(tip[0])},{f(tip[1])}L{f(b[0])},{f(b[1])}Z")
+    return "".join(out)
+
+
+@coat("#3B2A1F", "#2A1E16", "#56402F")
 def bigfoot(phase):
-    thigh, shin = 23.0, 21.0
-    near_leg = biped_leg((0, 0), phase, thigh, shin, 24, 12, 48, lean=4)
-    far_leg = biped_leg((0, 0), phase + math.pi, thigh, shin, 24, 12, 48, lean=4)
-    feet = [biped_foot(l[3], l[4], 3.5, 9.0, 4.5) for l in (near_leg, far_leg)]
+    thigh, shin = 22.0, 20.0
+    near_leg = biped_leg((0, 0), phase, thigh, shin, 24, 14, 46, lean=4)
+    far_leg = biped_leg((0, 0), phase + math.pi, thigh, shin, 24, 14, 46, lean=4)
+    feet = [biped_foot(l[3], l[4], 4.0, 10.0, 5.0) for l in (near_leg, far_leg)]
     drop = GROUND - lowest(feet[0] + feet[1])
     hip = (50.0, drop)
 
     def place(p):
         return (p[0] + hip[0], p[1] + hip[1])
 
-    # The body rocks a little side to side with each step and twists towards the leading leg.
+    # The body rocks a little with each step, and the head barely moves on that thick neck.
     rock = 1.5 * math.sin(2 * phase)
-    torso = Frame(hip, 12 + rock)
-    shoulder = torso(1, -26)
-    neck = torso(-6, -29)
-    nod = 3 * math.sin(2 * phase + 0.8)
-    head = Frame(neck, -6 + nod)
+    torso = Frame(hip, 9 + rock)
+    shoulder = torso(1, -23)
+    neck = torso(-7, -27)
+    nod = 1.5 * math.sin(2 * phase + 0.8)
+    head = Frame(neck, 2 + nod)
 
     def arm(ph):
         # ph -π/2 is the arm furthest forward, when the elbow bends most.
         fwd = max(0.0, -math.sin(ph))
-        upper = -5 - 28 * math.sin(ph)
-        elbow = ray(shoulder, upper, 18)
-        lower = upper + 6 + 22 * fwd
-        wrist = ray(elbow, lower, 17)
-        hand = ray(wrist, lower + 4 + 10 * fwd, 5.5)
+        upper = -3 - 26 * math.sin(ph)
+        elbow = ray(shoulder, upper, 19)
+        lower = upper + 4 + 18 * fwd
+        wrist = ray(elbow, lower, 18)
+        hand = ray(wrist, lower + 4 + 8 * fwd, 6.5)
         return elbow, wrist, hand
 
     near_arm = arm(phase + math.pi)
@@ -291,46 +334,67 @@ def bigfoot(phase):
         _, knee, _, ankle, _ = leg
         k, a = place(knee), place(ankle)
         h = place((0, 0))
-        art.fill(color, capsule(h, k, 7.2, 5.0) + capsule(k, a, 5.0, 3.3) + foot_path([place(p) for p in foot]))
+        art.fill(color, capsule(h, k, 9.0, 6.4) + capsule(k, a, 6.4, 4.2) + foot_path([place(p) for p in foot]))
+        # Hair hanging off the back of the thigh and the calf.
+        art.fill(color, fringe(h, k, 9.0, 3, side=1, length=2.6, t0=0.35, t1=0.9)
+                 + fringe(k, a, 6.4, 3, side=1, length=2.2, t0=0.05, t1=0.55))
         return h, k, a
 
     def arm_parts(a, color):
         e, w, hd = a
-        art.fill(color, capsule(shoulder, e, 5.4, 4.2) + capsule(e, w, 4.2, 3.4) + capsule(w, hd, 3.6, 2.6))
+        art.fill(color, capsule(shoulder, e, 6.6, 5.0) + capsule(e, w, 5.0, 3.8) + capsule(w, hd, 4.0, 3.0))
+        # The shaggy hair under the upper arm and off the back of the forearm.
+        art.fill(color, fringe(shoulder, e, 6.6, 3, side=1, length=2.4, t0=0.4, t1=0.95)
+                 + fringe(e, w, 5.0, 3, side=1, length=2.6, t0=0.0, t1=0.6))
 
     arm_parts(far_arm, FAR)
     leg_parts(far_leg, feet[1], FAR)
 
+    # A barrel chest and big belly in front, a long straight back, and a great hump of shoulder that
+    # rises behind the head so there's no neck.
     body = shape(torso, [
-        ("M", 7, 4), ("C", 11, -5, 12.5, -17, 9.5, -25), ("C", 7, -31, 1, -34.5, -4, -33),
-        ("L", -9, -28.5), ("C", -12.5, -24, -12, -17, -9, -12), ("C", -7, -7, -7, -2, -6, 4), ("Z",),
+        ("M", 9, 6), ("C", 12.5, -3, 13.5, -14, 12, -22), ("C", 11, -29, 6, -34, 0, -35.5),
+        ("L", -6, -31), ("C", -11, -29, -14.5, -24, -14, -17), ("C", -13.5, -10, -11, -6, -9.5, -2),
+        ("C", -8.5, 1, -8, 4, -6, 7), ("Z",),
     ])
+    # Hair standing out along the back, over the buttocks, and at the back of the crown.
+    back_hair = shape(torso, [
+        ("M", 12.3, -18), ("L", 13.9, -13.5), ("L", 12.8, -14), ("L", 13.8, -8.5), ("L", 12.4, -9.2),
+        ("L", 12.9, -3.5), ("L", 11.6, -4.5), ("L", 11.4, 1.5), ("L", 10.2, 0), ("L", 10.6, -18), ("Z",),
+        ("M", 8.5, -31), ("L", 11.6, -27.5), ("L", 10.4, -27.6), ("L", 12.4, -24), ("L", 10.5, -25), ("Z",),
+    ])
+    # A cone-crowned head with the peak towards the back, a heavy shelf of brow over sunken eyes, a
+    # broad flat nose, and a jutting jaw.
     skull = shape(head, [
-        ("M", 4, -1), ("C", 5, -8, 2, -14, -3, -15.5), ("C", -8, -16.5, -11.5, -13, -12, -9),
-        ("L", -14, -7.5), ("L", -13, -5.5), ("C", -14.5, -3, -13.5, 0.5, -10.5, 2), ("C", -6, 3.5, 0, 3, 4, -1), ("Z",),
+        ("M", 6, -1), ("C", 6, -7, 4.5, -12, 1.5, -15.5), ("C", -2, -14, -6.5, -12, -9.5, -8.5),
+        ("L", -12, -7), ("L", -11.6, -5.6), ("L", -10.2, -5), ("L", -11.2, -3.6),
+        ("C", -12.8, -2.8, -12.8, -1.2, -11.8, -0.6), ("L", -11.4, 0.6), ("L", -12, 1.6),
+        ("C", -11.5, 3.8, -9, 5, -6, 5), ("C", -2, 5, 3, 3.5, 6, -1), ("Z",),
     ])
-    art.fill(INK, body + skull)
-    # Fur down the back and across the chest and belly, and the line of the jaw.
+    art.fill(INK, body + back_hair + skull)
+    # Fur on the chest and belly, the pecs, the line of the brow and the mouth.
     art.stroke(DETAIL, "".join([
-        shape(torso, [("M", 9.5, -8), ("L", 12, -5)]), shape(torso, [("M", 10.5, -15), ("L", 13, -12)]),
-        shape(torso, [("M", 9.5, -22), ("L", 12.5, -20)]), shape(torso, [("M", -7.5, -10), ("C", -5, -7, -3, -8, -1, -10)]),
-        shape(torso, [("M", -7, -21), ("C", -4, -18, -1, -18, 1, -21)]),
-        shape(head, [("M", -10.5, -1), ("Q", -8, 0.5, -5, 0)]),
+        shape(torso, [("M", -12.5, -20), ("C", -10, -16.5, -6, -16.5, -3, -19)]),
+        shape(torso, [("M", -11, -9), ("C", -9, -6, -6, -6, -4, -8)]),
+        shape(torso, [("M", -12.5, -13), ("L", -11, -11.5)]), shape(torso, [("M", -9, -13.5), ("L", -7.5, -12)]),
+        shape(torso, [("M", 10, -27), ("L", 12.5, -24.5)]), shape(torso, [("M", 11.5, -2), ("L", 13, 1)]),
+        shape(head, [("M", -9.5, -6.8), ("Q", -7.5, -6, -6, -6.8)]),
+        shape(head, [("M", -11.2, 0.6), ("Q", -9.5, 1.2, -8, 0.6)]),
+        shape(head, [("M", -2, -11), ("L", 0, -9)]), shape(head, [("M", 1, -8), ("L", 3, -6)]),
     ]), 0.8, 0.9)
     art.stroke(MOON, "".join([
-        shape(head, [("M", -4, -15), ("C", -8, -16, -11, -13, -11.8, -9.5)]),
-        shape(torso, [("M", -9.5, -27), ("C", -12, -23, -11.8, -17, -9.2, -12.5)]),
+        shape(head, [("M", 1, -15), ("C", -3, -13.6, -6.5, -11.5, -9.3, -8.6)]),
+        shape(torso, [("M", -7, -30.5), ("C", -11, -28.5, -14, -24, -13.6, -18)]),
+        shape(torso, [("M", 0.5, -35), ("C", 5, -34, 9, -31, 11, -26)]),
     ]), 0.8, 0.45)
 
     h, k, a = leg_parts(near_leg, feet[0], INK)
-    art.stroke(DETAIL, tufts(k, a, 5.0, 3, side=-1, t0=0.1, t1=0.6), 0.8, 0.9)
-    art.stroke(MOON, side_stroke(k, a, 5.0, 0.15, 0.85, 1), 0.8, 0.45)
+    art.stroke(MOON, side_stroke(k, a, 6.4, 0.15, 0.85, -1) + side_stroke(h, k, 9.0, 0.3, 0.85, -1), 0.8, 0.45)
 
     arm_parts(near_arm, INK)
     e, w, hd = near_arm
-    art.stroke(DETAIL, tufts(e, w, 4.2, 2, side=-1, t0=0.15, t1=0.45) + tufts(shoulder, e, 5.4, 2, side=-1, t0=0.5, t1=0.85), 0.8, 0.9)
-    art.stroke(MOON, side_stroke(shoulder, e, 5.4, 0.25, 0.8, 1), 0.8, 0.45)
-    eyes(art, "#F2C14E", [head(-10, -6.5)], 2.3, 0.9)
+    art.stroke(MOON, side_stroke(shoulder, e, 6.6, 0.2, 0.8, -1) + side_stroke(e, w, 5.0, 0.15, 0.7, -1), 0.8, 0.45)
+    eyes(art, "#F2C14E", [head(-8.6, -4.8)], 2.1, 0.85)
     return art
 
 
@@ -415,118 +479,142 @@ def prairie_giant(phase):
 
 
 # ---- Ringdocus -------------------------------------------------------------------------------------
-# Low-slung on four legs, high at the shoulders, head carried low, and a long ringed tail that sways.
+# Drawn from the photographs of the mount shot near Ennis in the 1880s and shown for years in
+# Sherwood's museum: a lean, wolf-like animal, long in the leg, standing high at the shoulders with
+# its back sloping down to lower hindquarters like a hyena's. A long, narrow muzzle drawn back in a
+# snarl, upright pointed ears, a shaggy coat of dark grizzled grey-brown that's roughest over the neck
+# and shoulders, and a bushy tail hanging low behind.
+
+RING_COAT = "#2A2521"
+RING_FAR = "#3A332D"
+RING_DETAIL = "#463F37"
+RING_GRIZZLE = "#7A7165"
 
 
 def ringdocus(phase):
-    # A lateral-sequence walk: hind, fore, hind, fore, each a quarter-stride after the last.
     hind_near, fore_near = phase, phase + math.pi * 0.5
     hind_far, fore_far = phase + math.pi, phase + math.pi * 1.5
 
-    def fore_leg(ph, shoulder):
-        a = -24 * math.sin(ph)
-        elbow = ray(shoulder, a, 17)
-        bend = 6 + 55 * max(0.0, math.sin(ph - math.pi * 0.6)) ** 1.3
-        wrist = ray(elbow, a - bend * 0.5, 16)
-        paw_a = a - bend * 1.5 + 90
-        toe = ray(wrist, paw_a, 4.5)
-        return elbow, wrist, toe
+    # The body is tipped back, the shoulders well above the hips. Local x runs back along the body.
+    rise = 0.8 * math.sin(2 * phase + 0.5)
+    pitch = -12 + 1.0 * math.sin(2 * phase)
+    body = Frame((34, 55 + rise), pitch)
+    sh, hp = body(-2, 2), body(32, 1)
 
-    def hind_leg(ph, hip):
-        a = 8 - 22 * math.sin(ph)
-        knee = ray(hip, a + 12, 13)
-        bend = 30 + 28 * max(0.0, math.sin(ph - math.pi * 0.6)) ** 1.3
-        hock = ray(knee, a - bend, 12)
-        ankle = ray(hock, a + 4 - bend * 0.15, 9)
-        toe = ray(ankle, 90 - 0.6 * bend + a, 4.5)
-        return knee, hock, ankle, toe
+    def fore_leg(ph):
+        fwd, lift = foot_cycle(ph, 23, 5.5)
+        paw = (sh[0] - fwd - 1, GROUND - 1.8 - lift)
+        # In the swing the wrist folds and the paw trails behind it.
+        wrist = (paw[0] + 0.8 - 0.9 * lift, paw[1] - 3.2 + 0.2 * lift)
+        elbow = reach(sh, wrist, 19, 17.5, 1)
+        return elbow, wrist, paw
 
-    # Pose everything with the body's mid-back at the origin, then lower it onto the ground.
-    rise = 1.2 * math.sin(2 * phase + 0.5)
-    pitch = 2.0 * math.sin(2 * phase)
-    body = Frame((0, rise), pitch)
-    sh, hp = body(-17, 4), body(20, 9)
-    legs = {
-        "fn": fore_leg(fore_near, sh), "ff": fore_leg(fore_far, sh),
-        "hn": hind_leg(hind_near, hp), "hf": hind_leg(hind_far, hp),
-    }
-    low = lowest([p for l in legs.values() for p in l])
-    off = (48.0, GROUND - 1.5 - low)
+    def hind_leg(ph):
+        fwd, lift = foot_cycle(ph, 23, 5.5)
+        paw = (hp[0] - fwd + 1, GROUND - 1.8 - lift)
+        hock = (paw[0] + 3.6 + 0.8 * lift, paw[1] - 8.5)
+        knee = reach(hp, hock, 13.5, 12.5, -1)
+        return knee, hock, paw
 
-    def place(p):
-        return (p[0] + off[0], p[1] + off[1])
-
-    body = Frame(place((0, rise)), pitch)
-    nod = 3.5 * math.sin(2 * phase - 0.4)
-    head = Frame(body(-28, 0), -10 + nod)
+    legs = {"fn": fore_leg(fore_near), "ff": fore_leg(fore_far), "hn": hind_leg(hind_near), "hf": hind_leg(hind_far)}
+    nod = 2.5 * math.sin(2 * phase - 0.5)
+    head_angle = 7 + nod
+    head = Frame(body(-14, -1), head_angle)
     art = Art()
 
+    def paw(p, color):
+        art.fill(color, path([("M", p[0] - 3.2, p[1] + 1.8), ("C", p[0] - 3.2, p[1] - 1.4, p[0] + 2, p[1] - 1.6, p[0] + 2.2, p[1] + 1.8), ("Z",)]))
+        art.stroke(color, "".join(f"M{f(p[0] - 2.4 + k * 1.2)},{f(p[1] + 1.2)}L{f(p[0] - 3.4 + k * 1.2)},{f(p[1] + 2.0)}" for k in range(3)), 0.5)
+
     def fore_parts(l, color):
-        e, w, t = (place(p) for p in l)
-        s = body(-17, 4)
-        art.fill(color, capsule(s, e, 6.2, 3.8) + capsule(e, w, 3.6, 2.6) + capsule(w, t, 2.6, 2.3))
-        return s, e, w
+        e, w, p = l
+        art.fill(color, capsule(sh, e, 5.6, 3.0) + capsule(e, w, 2.8, 2.1) + capsule(w, p, 2.1, 1.9))
+        paw(p, color)
+        # Long hair off the back of the upper leg.
+        art.fill(color, fringe(sh, e, 5.0, 3, side=1, length=2.6, t0=0.4, t1=0.95))
+        return e, w
 
     def hind_parts(l, color):
-        k, h, a, t = (place(p) for p in l)
-        s = body(20, 9)
-        art.fill(color, capsule(s, k, 7.5, 4.6) + capsule(k, h, 4.4, 2.6) + capsule(h, a, 2.6, 2.3) + capsule(a, t, 2.4, 2.1))
+        k, h, p = l
+        art.fill(color, capsule(hp, k, 7.0, 3.6) + capsule(k, h, 3.4, 2.1) + capsule(h, p, 2.1, 1.9))
+        paw(p, color)
+        art.fill(color, fringe(hp, k, 6.4, 3, side=-1, length=2.8, t0=0.3, t1=0.8))
         return k, h
 
-    fore_parts(legs["ff"], FAR)
-    hind_parts(legs["hf"], FAR)
+    fore_parts(legs["ff"], RING_FAR)
+    hind_parts(legs["hf"], RING_FAR)
 
-    # The tail: a chain of bones that sways, the wave running from the root to the tip.
-    root = body(31, 1)
-    angle = -62.0
-    tail = [root]
-    for i in range(7):
-        angle += -11 + 7 * math.sin(phase - i * 0.7)
-        tail.append(ray(tail[-1], angle, 3.3))
-    radii = [4.0 - i * 0.42 for i in range(8)]
-    art.fill(INK, "".join(capsule(tail[i], tail[i + 1], radii[i], radii[i + 1]) for i in range(7)))
+    # The bushy tail, hanging low from the rump and swinging, with ragged hair along both sides.
+    tail = [body(37.5, -3.5)]
+    angle = -64.0
+    for i in range(8):
+        angle += 6 + 4 * math.sin(phase - i * 0.6)
+        tail.append(ray(tail[-1], angle, 3.1))
+    radii = [2.2, 3.0, 3.5, 3.7, 3.6, 3.2, 2.6, 1.8, 0.9]
+    art.fill(RING_COAT, "".join(capsule(tail[i], tail[i + 1], radii[i], radii[i + 1]) for i in range(8)))
+    art.fill(RING_COAT, "".join(fringe(tail[i], tail[i + 1], radii[i], 2, side=sd, length=2.0, width=0.8, t0=0.2, t1=0.8)
+                                for i in range(1, 7) for sd in (-1, 1)))
 
+    # The torso: deep in the chest, high and hunched over the shoulders, sloping down to the rump,
+    # tucked up at the belly.
     torso = shape(body, [
-        ("M", -30, 6), ("C", -28, -2, -24, -8, -15, -12), ("C", -6, -15, 4, -13, 14, -9),
-        ("C", 24, -5, 31, -3, 33, 3), ("C", 34, 10, 28, 15, 20, 15), ("L", -18, 14),
-        ("C", -24, 13, -29, 11, -30, 6), ("Z",),
+        ("M", -7, 3), ("C", -8, -4, -6, -10, 0, -11.5), ("C", 8, -12, 18, -9, 28, -7.5),
+        ("C", 35, -6.5, 39.5, -4, 39, 1), ("C", 38.5, 5, 35, 6.5, 30, 5.5), ("C", 24, 4, 18, 4.5, 12, 7),
+        ("C", 6, 9.5, 0, 10.5, -4, 8.5), ("C", -6.5, 7, -7, 5, -7, 3), ("Z",),
     ])
+    # The neck, thick with hair, running forward and a little down to the head.
+    neck = poly([body(-3, -10.5), head(2.5, -6.5), head(3.5, 3), body(-6.5, 6.5)])
+    # A long, narrow wolf's muzzle, the lips drawn back off the teeth.
     skull = shape(head, [
-        ("M", 4, -5), ("C", 0, -8, -6, -8, -10, -6), ("L", -17, -3), ("C", -20, -2, -20, 2, -17, 3),
-        ("L", -8, 5), ("C", -2, 7, 4, 6, 5, 2), ("Z",),
+        ("M", 3.5, -5), ("C", 1, -7, -3, -7.2, -5.5, -5.8), ("C", -8, -4.6, -12, -3.2, -17, -1.8),
+        ("C", -18.6, -1.4, -18.8, 0.2, -17.6, 0.8), ("L", -9, 1.2), ("C", -6, 1.4, -3, 2.4, -1, 3), ("L", 3.5, 3.5), ("Z",),
     ])
-    ear = shape(head, [("M", -3, -6.5), ("L", -1, -12), ("L", 2.5, -6), ("Z",)])
-    art.fill(INK, torso + skull + ear)
-    fore_parts(legs["fn"], INK)
-    hk, hh = hind_parts(legs["hn"], INK)
+    # The lower jaw hangs a little open from the head, opening and closing as it breathes.
+    gape = 3.5 + 1.5 * math.sin(2 * phase + 1)
+    jaw = Frame(head(-3, 2.4), head_angle + gape)
+    lower = shape(jaw, [("M", 2, -0.2), ("L", -13, 0.2), ("C", -14, 0.4, -14, 1.8, -12.8, 2.0), ("C", -8, 2.8, -2, 3.4, 4, 2.4), ("Z",)])
+    ears = shape(head, [("M", -1.6, -6.2), ("L", 0.2, -13.5), ("L", 3.2, -5.4), ("Z",)])
+    art.fill(RING_COAT, torso + neck + skull + lower + ears)
+    # Teeth bared along both jaws.
+    art.fill("#D9D2BF", "".join(poly([head(x - 0.45, 0.9), head(x, 2.4 if k % 3 == 0 else 1.8), head(x + 0.45, 0.9)])
+                                for k, x in enumerate((-16.6, -15.2, -13.8, -12.4, -11, -9.6)))
+             + "".join(poly([jaw(x - 0.45, 0.4), jaw(x, -1.4 if k % 2 == 0 else -0.9), jaw(x + 0.45, 0.4)])
+                       for k, x in enumerate((-12.4, -11, -9.6, -8.2))), 0.9)
 
-    # A crest of bristles along the high shoulders.
-    art.stroke(INK, "".join(
-        shape(body, [("M", x, y), ("L", x + dx, y - 3)])
-        for x, y, dx in ((-18, -10.5, -1.2), (-13, -12.5, -0.6), (-8, -13.6, 0), (-3, -13.8, 0.5), (2, -13.2, 0.9), (7, -11.8, 1.2))
-    ), 0.8, 1.0)
-    art.stroke(DETAIL, "".join([
-        shape(head, [("M", -17, 0.5), ("L", -8, 0.5)]),
-        shape(body, [("M", -12, -6), ("Q", -9, 2, -12, 10)]), shape(body, [("M", 10, -4), ("Q", 13, 3, 10, 11)]),
-        shape(body, [("M", 22, 2), ("Q", 25, 6, 24, 11)]),
-    ]), 0.9, 0.9)
-    # Pale rings round the tail, and teeth showing under the snout.
-    rings = []
-    for i in range(1, 7):
-        p, q = tail[i], tail[i + 1]
-        mx, my = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
-        dx, dy = q[0] - p[0], q[1] - p[1]
-        n = math.hypot(dx, dy) or 1e-6
-        r = radii[i] * 0.85
-        rings.append(f"M{f(mx + dy / n * r)},{f(my - dx / n * r)}L{f(mx - dy / n * r)},{f(my + dx / n * r)}")
-    art.stroke("#E8E2D0", "".join(rings), 0.9, 0.35)
-    art.stroke("#E8E2D0", shape(head, [("M", -15, 3.2), ("L", -14.6, 4.6), ("M", -12, 3.8), ("L", -11.6, 5.2)]), 0.5, 0.7)
+    # The shaggy coat: a ragged mane standing up along the neck and over the shoulders, and long
+    # hair hanging under the chest and belly.
+    mane = ""
+    for i, t in enumerate([k / 9 for k in range(10)]):
+        x, y = -4 + 22 * t, -11.2 + 1.6 * t - 0.4 * math.sin(t * math.pi)
+        h = 2.0 * (1 - t) + 0.9 + 0.7 * ((i * 7) % 3) / 2
+        lean = 2.6 + 0.4 * math.sin(phase + i)
+        mane += poly([body(x - 1.4, y + 1.4), body(x + lean, y - h), body(x + 2.0, y + 1.0)])
+    for t in (0.15, 0.4, 0.65):
+        b = (head(2.8, -6.6)[0] * (1 - t) + body(-3, -10.5)[0] * t, head(2.8, -6.6)[1] * (1 - t) + body(-3, -10.5)[1] * t)
+        mane += poly([(b[0] - 1.5, b[1] + 1), (b[0] + 1.6, b[1] - 2.2), (b[0] + 1.6, b[1] + 1)])
+    shag = "".join(poly([body(x - 1.6, y), body(x + 0.8 + 0.3 * math.sin(phase * 2 + x), y + 2.4 + 0.8 * (k % 2)), body(x + 1.6, y)])
+                   for k, (x, y) in enumerate([(-5, 7.5), (-1, 9.4), (3, 9.6), (7, 8.6), (11, 7.2), (15, 5.4), (19, 4.6), (23, 4.6)]))
+    shag += "".join(poly([(b[0] - 1.2, b[1]), (b[0] - 0.2, b[1] + 3), (b[0] + 1.2, b[1])])
+                    for b in (head(1, 3.4), head(-1.5, 3.0), body(-6.6, 4.5)))
+    art.fill(RING_COAT, mane + shag)
+
+    fe, fw = fore_parts(legs["fn"], RING_COAT)
+    hk, hh = hind_parts(legs["hn"], RING_COAT)
+
+    # Grizzled hair, the line of the mouth, and the moon along the mane, the muzzle and the near legs.
+    grizzle = "".join(tufts(body(x, -9.5 + 0.08 * x), body(x + 6, -8.6 + 0.08 * x), 1.2, 2, side=-1, length=2.2)
+                      for x in range(-2, 30, 6))
+    art.stroke(RING_GRIZZLE, grizzle, 0.6, 0.4)
+    art.stroke(RING_DETAIL, shape(head, [("M", -17, 0.6), ("L", -8, 1.3), ("Q", -5, 1.6, -3.4, 0.6)]), 0.6, 0.9)
     art.stroke(MOON, "".join([
-        shape(body, [("M", -27, 0), ("C", -24, -7, -17, -11, -9, -13.5)]),
-        shape(head, [("M", -1, -7.5), ("C", -5, -8, -8, -7, -12, -5)]),
-        side_stroke(hk, hh, 4.4, 0.1, 0.9, 1, inset=0.4),
-    ]), 0.8, 0.45)
-    eyes(art, "#F2C14E", [head(-11, -2.5)], 2.2, 0.8)
+        shape(head, [("M", -1, -6.6), ("C", -4, -6.6, -8, -4.6, -12, -3.2), ("L", -16.6, -2)]),
+        shape(body, [("M", 1, -11.6), ("C", 8, -12, 18, -9.2, 27, -7.8)]),
+        side_stroke(sh, fe, 5.6, 0.3, 0.85, 1, inset=0.8),
+        side_stroke(fe, fw, 2.8, 0.1, 0.9, 1, inset=0.5),
+        side_stroke(hh, legs["hn"][2], 2.1, 0.1, 0.8, 1, inset=0.4),
+    ]), 0.7, 0.45)
+    art.stroke(MOON, shape(head, [("M", -1.2, -6.6), ("L", 0.3, -12.6)]), 0.6, 0.4)
+    eyes(art, "#E3A83A", [head(-7.2, -3.6)], 1.5, 0.6)
     return art
 
 
@@ -666,8 +754,13 @@ def billiwhack(phase):
         tip = ray(hoof_top, 90 - roll * 2.2, 4.0)
         return knee, ankle, hoof_top, tip, roll
 
+    def hoof_points(ht, roll):
+        fr = Frame(ht, roll * 2.2)
+        return [fr(2.0, -0.5), fr(-2.4, -0.5), fr(-3.4, 3.2), fr(2.6, 3.2)]
+
     near_leg, far_leg = leg(phase), leg(phase + math.pi)
-    low = lowest([p for l in (near_leg, far_leg) for p in l[:4]]) + 3.4
+    # Set it down on whichever hoof is lowest as drawn, so one is always on the ground.
+    low = lowest(hoof_points(near_leg[2], near_leg[4]) + hoof_points(far_leg[2], far_leg[4]))
     hip = (52.0, GROUND - low)
 
     def place(p):
@@ -697,9 +790,8 @@ def billiwhack(phase):
         h, k, a, ht = place((0, 0)), place(knee), place(ankle), place(hoof_top)
         art.fill(color, capsule(h, k, 8.0, 5.2) + capsule(k, a, 4.8, 2.8) + capsule(a, ht, 2.6, 2.1))
         # A cloven hoof: a dark wedge, split at the front.
-        fr = Frame(ht, roll * 2.2 - 90 + 90)
-        hoof = shape(fr, [("M", 2.0, -0.5), ("L", -2.4, -0.5), ("L", -3.4, 3.2), ("L", 2.6, 3.2), ("Z",)])
-        art.fill(INK, hoof)
+        fr = Frame(ht, roll * 2.2)
+        art.fill(INK, poly([place(q) for q in hoof_points(hoof_top, roll)]))
         art.stroke(color, shape(fr, [("M", -1.4, 1.0), ("L", -2.4, 3.3)]), 0.6)
         return k, a
 
@@ -946,7 +1038,7 @@ def batsquatch(phase):
     bob = 3.8 * math.sin(phase - 0.7)
     angle = wingbeat(phase, 14, 34, 44, 1.0, droop=9)
     chord = 0.84 - 0.16 * math.cos(phase)
-    wl, wr = pair((41, 33 + bob), (59, 33 + bob), angle, chord)
+    wl, wr = pair((41, 33 + bob), (59, 33 + bob), angle, chord, size=0.9)
     art = Art()
     art.fill(INK, wl.poly(BAT_WING_SHAPE) + wr.poly(BAT_WING_SHAPE))
     art.stroke(DETAIL, "".join(w.line(b) for w in (wl, wr) for b in BAT_WING_FINGERS), 0.9, 0.9)
@@ -1502,21 +1594,23 @@ class Wing:
     One wing in one pose. `side` is 1 for the wing on the right of the picture, -1 for the left.
     The angle above level at a distance x out along the wing comes from `angle(x)`, so a wing can
     bend: the flap runs out from the shoulder, and the tip trails it. `chord` squashes the wing's
-    depth, as it turns edge-on on the upstroke.
+    depth, as it turns edge-on on the upstroke. `size` shrinks or grows the whole wing, bend and
+    all, so a wingspan can be fitted inside the box without redrawing the wing.
     """
 
     STEP = 0.5
 
-    def __init__(self, shoulder, side, angle, chord=1.0):
-        self.shoulder, self.side, self.angle, self.chord = shoulder, side, angle, chord
+    def __init__(self, shoulder, side, angle, chord=1.0, size=1.0):
+        self.shoulder, self.side, self.angle, self.chord, self.size = shoulder, side, angle, chord, size
         self.spine = [(shoulder[0], shoulder[1])]
 
     def _along(self, x):
+        step = self.STEP * self.size
         while (len(self.spine) - 1) * self.STEP < x:
             n = len(self.spine) - 1
             a = math.radians(self.angle((n + 0.5) * self.STEP))
             px, py = self.spine[-1]
-            self.spine.append((px + self.side * math.cos(a) * self.STEP, py - math.sin(a) * self.STEP))
+            self.spine.append((px + self.side * math.cos(a) * step, py - math.sin(a) * step))
         i = x / self.STEP
         lo = int(i)
         hi = min(lo + 1, len(self.spine) - 1)
@@ -1528,7 +1622,8 @@ class Wing:
         x = max(0.0, x)
         px, py = self._along(x)
         a = math.radians(self.angle(x))
-        return px + self.side * math.sin(a) * y * self.chord, py + math.cos(a) * y * self.chord
+        d = y * self.chord * self.size
+        return px + self.side * math.sin(a) * d, py + math.cos(a) * d
 
     def poly(self, pts):
         q = [self(x, y) for x, y in pts]
@@ -1549,8 +1644,8 @@ def wingbeat(phase, base, amp, length, lag, droop=0.0):
     return lambda x: base + amp * math.sin(phase - lag * x / length) - droop * (x / length) ** 2
 
 
-def pair(shoulder_l, shoulder_r, angle, chord):
-    return Wing(shoulder_l, -1, angle, chord), Wing(shoulder_r, 1, angle, chord)
+def pair(shoulder_l, shoulder_r, angle, chord, size=1.0):
+    return Wing(shoulder_l, -1, angle, chord, size), Wing(shoulder_r, 1, angle, chord, size)
 
 
 def poly(pts, dx=0.0, dy=0.0):
@@ -1584,11 +1679,12 @@ MOTH_WING = [(0, -1.5), (10, -3.5), (22, -4.5), (33, -4), (39, -1.5), (37, 4), (
              (37, 13), (39, 18), (33, 23), (21, 24.5), (11, 21.5), (4, 16), (0, 11)]
 
 
+@coat("#403F3D", "#2F2E2D", "#5A5855")
 def mothman(phase):
     bob = 3.2 * math.sin(phase - 0.5)
     angle = wingbeat(phase, 16, 34, 40, 1.1, droop=6)
     chord = 0.84 - 0.16 * math.cos(phase)
-    wl, wr = pair((43, 31 + bob), (57, 31 + bob), angle, chord)
+    wl, wr = pair((43, 31 + bob), (57, 31 + bob), angle, chord, size=0.9)
     art = Art()
     art.fill(INK, wl.poly(MOTH_WING) + wr.poly(MOTH_WING))
     # Veins, and the eye-spots that stare back from each wing.
@@ -1627,6 +1723,7 @@ BAT_WING = [(0, -1.5), (9, -3.5), (17, -5.5), (28, -4), (39, -2.5), (33.5, 3), (
 BAT_FINGERS = [[(1, -1), (17, -4.5)], [(17, -4.5), (38, -2.5)], [(17, -4.5), (33.5, 9.5)], [(17, -4.5), (24, 15)]]
 
 
+@coat("#3A2826", "#2A1D1C", "#57403D")
 def jersey_devil(phase):
     bob = 3.6 * math.sin(phase - 0.6)
     angle = wingbeat(phase, 18, 40, 39, 0.9, droop=8)
@@ -1689,54 +1786,136 @@ def jersey_devil(phase):
 
 
 # ---- The winged monster -----------------------------------------------------------------------------
-# The Southwest's featherless flier, seen from the front: long, narrow wings of bare skin running out
-# to sharp tips, a hooked claw at each wrist, a small body, a crested head with a long beak hanging
-# down towards you, and clawed legs trailing below. Slow, heavy beats with long glides between.
+# What the Tombstone Epitaph described in April 1890: "a huge alligator with an extremely elongated
+# tail and an immense pair of wings", the wings "a thick and nearly transparent membrane... devoid of
+# feathers or hair, as was the entire body", smooth skin, a long head with jaws "thickly set with
+# strong, sharp teeth", eyes "as large as a dinner plate" that "protruded halfway from the head", and
+# "only two feet... a short distance from where the wings were joined to the body".
+#
+# Unlike the other fliers it's seen side-on, crossing the sky, so the jaws, the long body and the tail
+# all show. It faces left like the walkers and is turned round when it flies right. Each wing is joined
+# along the body from shoulder to hip and beats up and down, seen from a little above, so the near
+# wing swings out below the body when it's level and the far wing shows above the back.
 
-PTERO_WING = [(0, -2), (12, -4), (19, -6), (32, -4.5), (48, -1.5), (38, 3), (26, 7), (13, 11), (4, 14), (0, 13)]
-PTERO_SKIN = "#2E2925"
-PTERO_BODY = "#3E3833"
+WM_SKIN = "#2B2723"
+WM_BELLY = "#4A433C"
+WM_NEAR_WING = "#3A332D"
+WM_FAR_WING = "#4B433B"
+WM_BONE = "#1C1916"
+WM_DETAIL = "#403A33"
+
+# The wing laid flat: (x along the body, fraction of the span out from it). The leading edge runs out
+# from the shoulder to the wrist and on to the tip; finger bones spread from the wrist to the scalloped
+# trailing edge, which comes back in to the hip.
+WM_SPAN = 44.0
+WM_WRIST = (25.0, 0.42)
+WM_FINGERS = [(31.0, 1.0), (43.0, 0.86), (52.0, 0.56)]
+WM_OUTLINE = [(30.0, 0.0), (27.0, 0.22), WM_WRIST, (28.0, 0.72), (31.0, 1.0), (35.0, 0.88), (39.0, 0.84),
+              (43.0, 0.86), (45.5, 0.7), (48.5, 0.6), (52.0, 0.56), (55.0, 0.36), (58.0, 0.17), (61.0, 0.05), (62.0, 0.0)]
+
+
+def side_wing(root_y, elevation, tilt, turn, sign):
+    """
+    A wing seen from the side, for one moment of the beat. `elevation(f)` is the angle above level at
+    a fraction f out along the span, so the wing can bend. The view is from a little above and turned
+    a little towards the tail, so a wing reaching towards us (sign 1) drops lower on the page and
+    sweeps back, and the far one (sign -1) rises and reaches forward. Returns a function from (x, f)
+    to a point on the page.
+    """
+    steps = 40
+    xs, ys = [0.0], [0.0]
+    for k in range(steps):
+        a = math.radians(elevation((k + 0.5) / steps))
+        xs.append(xs[-1] + sign * turn * math.cos(a) * WM_SPAN / steps)
+        ys.append(ys[-1] + (-math.sin(a) + sign * tilt * math.cos(a)) * WM_SPAN / steps)
+
+    def at(x, frac):
+        i = min(max(frac, 0.0), 1.0) * steps
+        lo = min(int(i), steps - 1)
+        t = i - lo
+        return x + xs[lo] + (xs[lo + 1] - xs[lo]) * t, root_y + ys[lo] + (ys[lo + 1] - ys[lo]) * t
+    return at
 
 
 def winged_monster(phase):
-    bob = 4.0 * math.sin(phase - 0.6)
-    # Mostly gliding: the beat is strongest in one part of the cycle and the wings hold level after.
-    beat = math.sin(phase) * (0.6 + 0.4 * math.sin(phase))
-    angle = lambda x: 6 + 30 * beat - 10 * (x / 48) ** 2 + 6 * math.sin(phase - 1.0 * x / 48)
-    chord = 0.85 - 0.15 * math.cos(phase)
-    wl, wr = pair((45, 42 + bob), (55, 42 + bob), angle, chord)
     art = Art()
-    art.fill(PTERO_SKIN, wl.poly(PTERO_WING) + wr.poly(PTERO_WING))
-    # The long wing finger along the leading edge, and creases in the membrane.
-    art.stroke(DETAIL, "".join(w.line(c) for w in (wl, wr) for c in (
-        [(1, -1.5), (19, -5.5), (47, -1.5)], [(19, -5.5), (26, 6.5)], [(19, -5.5), (12, 10)])), 0.8, 0.9)
-    art.stroke(INK, "".join(w.line([(19, -6), (18.5, -9.5), (16.5, -10.5)], 3) for w in (wl, wr)), 1.1)
-    art.stroke(MOON, wl.line([(1, -2), (12, -4.1), (19, -6.1), (32, -4.6), (47.5, -1.6)]), 0.8, 0.45)
-    art.stroke(MOON, wr.line([(1, -2), (12, -4.1), (19, -6.1), (32, -4.6)]), 0.7, 0.25)
+    # Mostly flapping, with a little glide: the downstroke is stronger than the upstroke, and the body
+    # rises on each downstroke.
+    beat = math.sin(phase) * (0.75 + 0.25 * math.sin(phase))
+    bob = 2.6 * math.sin(phase - 1.2)
+    elevation = lambda frac: 12 + 46 * math.sin(phase - 1.1 * frac) * (0.75 + 0.25 * math.sin(phase - 1.1 * frac)) - 10 * frac * frac
+    root_y = 52 + bob
+    near = side_wing(root_y + 1.5, elevation, 0.42, 0.34, 1)
+    far = side_wing(root_y - 2.5, elevation, 0.42, 0.34, -1)
 
-    # Legs trailing below, claws curled, swinging a little behind the beat.
-    swing = 3 * math.sin(phase - 1.8)
-    for side in (-1, 1):
-        hip = (50 + side * 3, 56 + bob)
-        knee, ankle = dangle(hip, side * 6 + swing * 0.4, 9, 9, 4 + swing)
-        art.fill(PTERO_BODY, capsule(hip, knee, 2.4, 1.7) + capsule(knee, ankle, 1.7, 1.2))
-        art.stroke(INK, "".join(f"M{f(ankle[0])},{f(ankle[1])}Q{f(ankle[0] + k)},{f(ankle[1] + 3)} {f(ankle[0] + k * 1.6)},{f(ankle[1] + 2.6)}"
-                                for k in (-1.4, 0, 1.4)), 0.7)
-    body = [("M", 50, 34), ("C", 53.5, 34, 55.5, 38, 55, 44), ("C", 54.5, 50, 53, 56, 50, 58), ("C", 47, 56, 45.5, 50, 45, 44),
-            ("C", 44.5, 38, 46.5, 34, 50, 34), ("Z",)]
-    # The head, seen from the front: a narrow skull with a crest rising behind it, and the long
-    # beak pointing down and out towards the viewer.
-    head = [("M", 50, 22), ("C", 53, 22, 54.5, 25, 54, 29), ("C", 53.5, 32, 52, 34, 50, 34.5), ("C", 48, 34, 46.5, 32, 46, 29),
-            ("C", 45.5, 25, 47, 22, 50, 22), ("Z",)]
-    crest = [("M", 48.5, 23), ("C", 48, 17, 49, 11, 51.5, 7), ("C", 51.5, 12, 52, 18, 52, 23), ("Z",)]
-    beak = [("M", 48.3, 31), ("L", 51.7, 31), ("L", 50.4, 44), ("L", 49.6, 44), ("Z",)]
-    art.fill(PTERO_BODY, path(body, 0, bob) + path(head, 0, bob) + path(crest, 0, bob))
-    art.fill(INK, path(beak, 0, bob))
-    art.stroke(DETAIL, path([("M", 47, 40), ("Q", 50, 42, 53, 40), ("M", 47.2, 46), ("Q", 50, 48, 52.8, 46),
-                             ("M", 49.2, 33), ("L", 49.8, 43)], 0, bob), 0.7, 0.9)
-    art.stroke(MOON, path([("M", 46.5, 27), ("C", 46.4, 24.5, 47.6, 22.4, 50, 22.2), ("M", 49, 21), ("C", 49.2, 15, 50, 10, 51.4, 7.6),
-                           ("M", 45.2, 40), ("C", 45, 46, 46.5, 52, 49, 56.5)], 0, bob), 0.8, 0.45)
-    eyes(art, "#F2C14E", [(47.8, 27.5 + bob), (52.2, 27.5 + bob)], 1.6, 0.6)
+    def wing(w, color, alpha, moon_alpha):
+        art.fill(color, poly([w(x, fr) for x, fr in WM_OUTLINE]), alpha)
+        wrist = w(*WM_WRIST)
+        bones = "".join(f"M{f(wrist[0])},{f(wrist[1])}L{f(w(x, fr)[0])},{f(w(x, fr)[1])}" for x, fr in WM_FINGERS)
+        arm = "M" + "L".join(f"{f(px)},{f(py)}" for px, py in (w(30, 0), w(27, 0.22), wrist))
+        art.stroke(WM_BONE, arm, 1.3, 0.95)
+        art.stroke(WM_BONE, bones, 0.7, 0.9)
+        # A hooked claw at the wrist, and the moon along the leading edge.
+        art.stroke(WM_BONE, f"M{f(wrist[0])},{f(wrist[1])}L{f(wrist[0] - 2.2)},{f(wrist[1] - 0.6)}L{f(wrist[0] - 2.6)},{f(wrist[1] + 0.8)}", 0.8)
+        art.stroke(MOON, "M" + "L".join(f"{f(px)},{f(py)}" for px, py in (w(30, 0.05), w(27, 0.22), wrist, w(28, 0.72), w(31, 1.0))), 0.7, moon_alpha)
+
+    wing(far, WM_FAR_WING, 0.8, 0.25)
+
+    # The tail: very long, tapering to a point, rippling up and down a beat behind the body.
+    tail = []
+    for k in range(19):
+        t = k / 18
+        x = 60 + 37 * t
+        y = root_y + 0.5 + 4 * t * t + 2.6 * t * math.sin(phase - 1.6 - t * 3.2)
+        tail.append((x, y, 4.2 * (1 - t) ** 0.8 + 0.35))
+    art.fill(WM_SKIN, poly([(x, y - r) for x, y, r in tail] + [(x, y + r) for x, y, r in reversed(tail)]))
+
+    # Two short legs just behind where the wings join, drawn up under the body, claws curled.
+    tuck = 0.5 + 0.5 * math.sin(phase - 2.0)
+    feet = ""
+    for dx, c in ((0, WM_SKIN), (-3.2, WM_FAR_WING)):
+        hip = (58 + dx, root_y + 3.5)
+        knee = (60.5 + dx, root_y + 8 - tuck)
+        ankle = (64 + dx, root_y + 9.5 - tuck * 1.5)
+        art.fill(c, capsule(hip, knee, 2.8, 2.0) + capsule(knee, ankle, 2.0, 1.4))
+        feet += "".join(f"M{f(ankle[0])},{f(ankle[1])}Q{f(ankle[0] + 2)},{f(ankle[1] + k)} {f(ankle[0] + 3.2)},{f(ankle[1] + k * 1.6 - 0.6)}"
+                        for k in (-0.4, 0.8, 2.0))
+    art.stroke(WM_BONE, feet, 0.7)
+
+    # The body: long, thick and alligator-like, with a paler belly.
+    body = path([
+        ("M", 22, root_y - 1.5), ("C", 27, root_y - 6.5, 40, root_y - 7.2, 52, root_y - 6),
+        ("C", 58, root_y - 5.2, 62, root_y - 4.6, 63, root_y - 3.4), ("L", 63, root_y + 4.6),
+        ("C", 55, root_y + 6.8, 38, root_y + 7.2, 28, root_y + 5.4), ("C", 24, root_y + 4.6, 22, root_y + 2, 22, root_y - 1.5), ("Z",),
+    ])
+    # The head: about a quarter of the body's length, long flat jaws hanging a little open on rows of
+    # teeth, and a great eye bulging out of the top of the skull.
+    gape = 3 + 2.5 * (0.5 + 0.5 * math.sin(phase * 2 + 0.6))
+    jaw_drop = Frame((22, root_y + 2), gape)
+    skull = path([
+        ("M", 25, root_y - 3.5), ("C", 21, root_y - 5.4, 16, root_y - 5.6, 12, root_y - 4.4), ("L", 4, root_y - 2.4),
+        ("C", 2, root_y - 1.9, 1.8, root_y, 3.2, root_y + 0.4), ("L", 14, root_y + 1), ("C", 18, root_y + 1.2, 22, root_y + 2, 25, root_y + 3), ("Z",),
+    ])
+    jaw = shape(jaw_drop, [("M", 3, 0), ("L", -17.5, -0.6), ("C", -19, -0.4, -19, 1.4, -17.4, 1.8),
+                           ("C", -11, 2.6, -3, 3.0, 4, 2.4), ("Z",)])
+    eye_c = (14.8, root_y - 4.6)
+    art.fill(WM_SKIN, body + skull + jaw + circle(eye_c, 3.0))
+    art.fill(WM_BELLY, path([("M", 28, root_y + 4.2), ("C", 38, root_y + 6, 55, root_y + 5.6, 63, root_y + 3.4),
+                             ("L", 63, root_y + 4.6), ("C", 55, root_y + 6.8, 38, root_y + 7.2, 28, root_y + 5.4), ("Z",)]), 0.7)
+    art.fill("#D9D2BF", "".join(poly([(x - 0.5, root_y + 0.6 + (x - 3) * 0.03), (x, root_y + 2.0 + (x - 3) * 0.03), (x + 0.5, root_y + 0.6 + (x - 3) * 0.03)])
+                                for x in (4.5, 6.5, 8.5, 10.5, 12.5, 14.5))
+             + "".join(poly([jaw_drop(x - 0.5, -0.3), jaw_drop(x, -1.6), jaw_drop(x + 0.5, -0.3)]) for x in (-16, -13.5, -11, -8.5, -6)), 0.9)
+    # Faint scales on the smooth hide, the line of the mouth, and the moon along the head and back.
+    art.stroke(WM_DETAIL, "".join(path([("M", x - 1.2, y), ("Q", x, y + 1.1, x + 1.2, y)])
+                                  for x, y in [(30 + 4 * k, root_y - 2.2 + (k % 2) * 2.4) for k in range(8)]), 0.5, 0.8)
+    art.stroke(WM_DETAIL, path([("M", 3.5, root_y + 0.2), ("L", 14, root_y + 0.8), ("Q", 19, root_y + 1.1, 22, root_y - 0.4)]), 0.6, 0.9)
+    art.stroke(MOON, path([("M", 2.6, root_y - 1.8), ("L", 12, root_y - 4.4), ("C", 16, root_y - 5.6, 21, root_y - 5.4, 25, root_y - 3.8),
+                           ("M", 27, root_y - 5), ("C", 36, root_y - 7, 46, root_y - 6.8, 56, root_y - 5.6)]), 0.6, 0.45)
+    art.stroke(MOON, "M" + "L".join(f"{f(x)},{f(y - r + 0.4)}" for x, y, r in tail[:12]), 0.5, 0.35)
+    # The eye, as big as a dinner plate and bulging from the head, shining back.
+    eyes(art, "#F2C14E", [(eye_c[0] - 0.4, eye_c[1] - 0.2)], 2.8, 1.5)
+
+    wing(near, WM_NEAR_WING, 0.88, 0.45)
     return art
 
 
@@ -1748,13 +1927,14 @@ BIRD_WING = [(0, -2), (12, -4.5), (24, -4.5), (31, -3), (31, 12), (27, 12), (24,
 PRIMARIES = [(27, -3, 44, -1.5, 2.4), (28, 0, 43, 3.5, 2.4), (29, 3.5, 41.5, 8, 2.3), (29, 7, 39, 12, 2.2), (29, 10, 36, 15, 2.1)]
 
 
+@coat("#33281F", "#251D17", "#54453A")
 def thunderbird(phase):
     bob = 4.5 * math.sin(phase - 0.5)
     angle = wingbeat(phase, 10, 30, 47, 1.0, droop=10)
     # On the upstroke the primaries open into a gap-fingered fan, and the wing turns edge-on.
     chord = 0.8 - 0.2 * math.cos(phase)
     spread = 0.5 + 0.5 * math.sin(phase + 0.4)
-    wl, wr = pair((44, 41 + bob), (56, 41 + bob), angle, chord)
+    wl, wr = pair((44, 41 + bob), (56, 41 + bob), angle, chord, size=0.94)
     art = Art()
 
     # The tail fans out under the body, tilting a touch as the bird steers.
@@ -1908,9 +2088,10 @@ def black_panther(phase):
 # A wolf's head on a man's body, walking upright with a forward stoop, arms long and clawed.
 # Amber eyeshine. Leaner than Bigfoot, with a ruff of fur at the neck and pointed ears.
 
-DOG_FAR = "#1E1B18"
+DOG_FAR = "#352F2A"
 
 
+@coat("#48413A", "#352F2A", "#625A50")
 def dogman(phase):
     thigh, shin = 22.0, 21.0
     near_leg = biped_leg((0, 0), phase, thigh, shin, 26, 14, 52, lean=6)
@@ -2003,10 +2184,11 @@ def dogman(phase):
 # A snake with its tail in its mouth, rolling along like a wheel. One full stride is one turn, so
 # the stride is the hoop's circumference. Bands round the body and the head turning over show the roll.
 
-HOOP_BAND = "#3A352C"
-HOOP_BELLY = "#5C5444"
+HOOP_BAND = "#272017"
+HOOP_BELLY = "#6A5D46"
 
 
+@coat("#3E3426", "#2C251B", "#5A4E3C")
 def hoop_snake(phase):
     art = Art()
     r = 26.0
@@ -2096,6 +2278,14 @@ def hidebehind(phase):
 # its shoulder and a lantern swinging from its forward hand.
 
 KNOCKER_LAMP = "#F2C14E"
+KNOCKER_COAT = "#4A3C2D"
+KNOCKER_COAT_FAR = "#382E23"
+KNOCKER_TROUSERS = "#35302A"
+KNOCKER_HOOD = "#6A3A28"
+KNOCKER_SKIN = "#8A6A52"
+KNOCKER_BEARD = "#8A857A"
+KNOCKER_BEARD_DETAIL = "#68635A"
+KNOCKER_IRON = "#26221D"
 
 
 def tommyknocker(phase):
@@ -2123,11 +2313,11 @@ def tommyknocker(phase):
 
     # The far arm carries a short pick over the shoulder.
     grip = torso(4, -7)
-    art.fill(FAR, capsule(shoulder, grip, 2.4, 1.8))
-    leg_parts(far_leg, feet[1], FAR)
+    art.fill(KNOCKER_COAT_FAR, capsule(shoulder, grip, 2.4, 1.8))
+    leg_parts(far_leg, feet[1], "#2A2621")
     handle_top = torso(10, -24)
     art.stroke("#2C251C", segment(grip, handle_top, -0.2, 1.0), 1.3)
-    art.fill(INK, shape(Frame(handle_top, 6 + rock), [("M", -7, 1.5), ("C", -3, -1.5, 3, -1.5, 7, 2.5), ("L", 6.5, 3.2), ("C", 3, 1, -3, 1, -6.8, 2.6), ("Z",)]))
+    art.fill(KNOCKER_IRON, shape(Frame(handle_top, 6 + rock), [("M", -7, 1.5), ("C", -3, -1.5, 3, -1.5, 7, 2.5), ("L", 6.5, 3.2), ("C", 3, 1, -3, 1, -6.8, 2.6), ("Z",)]))
 
     body = shape(torso, [
         ("M", 5, 2), ("C", 7, -4, 7, -10, 5, -14), ("C", 2, -17, -4, -17, -7, -14),
@@ -2141,22 +2331,24 @@ def tommyknocker(phase):
     # A long beard down to the belt, stirring as it walks.
     sway = 1.2 * math.sin(2 * phase + 1.2)
     beard = shape(head, [("M", -8.5, -1.5), ("C", -10, 3, -9 + sway, 9, -6 + sway, 13), ("C", -3, 9, -1, 4, 1, -1), ("Z",)])
-    art.fill(INK, body + hood + face)
-    art.fill("#2A2620", beard)
-    art.stroke(DETAIL, "".join(shape(head, [("M", -7 + d, 0), ("Q", -7.5 + d + sway * 0.5, 6, -6 + d + sway, 11)]) for d in (0, 2.2)), 0.5, 0.9)
-    art.stroke(DETAIL, shape(torso, [("M", -7.5, -3), ("L", 5.5, -3)]), 1.0, 0.9)
+    art.fill(KNOCKER_COAT, body)
+    art.fill(KNOCKER_HOOD, hood)
+    art.fill(KNOCKER_SKIN, face)
+    art.fill(KNOCKER_BEARD, beard)
+    art.stroke(KNOCKER_BEARD_DETAIL, "".join(shape(head, [("M", -7 + d, 0), ("Q", -7.5 + d + sway * 0.5, 6, -6 + d + sway, 11)]) for d in (0, 2.2)), 0.5, 0.9)
+    art.stroke(KNOCKER_IRON, shape(torso, [("M", -7.5, -3), ("L", 5.5, -3)]), 1.0, 0.9)
 
-    leg_parts(near_leg, feet[0], INK)
+    leg_parts(near_leg, feet[0], KNOCKER_TROUSERS)
     # The near arm hangs forward holding the lantern, which swings on its bail.
     swing = 14 * math.sin(phase + math.pi)
     elbow = ray(shoulder, -18 + swing * 0.6, 6.5)
     hand = ray(elbow, -30 + swing * 0.6, 6)
-    art.fill(INK, capsule(shoulder, elbow, 2.4, 1.9) + capsule(elbow, hand, 1.9, 1.6))
+    art.fill(KNOCKER_COAT, capsule(shoulder, elbow, 2.4, 1.9) + capsule(elbow, hand, 1.9, 1.6))
     lamp_angle = -swing * 0.4
     lamp = Frame(ray(hand, lamp_angle, 3.5), lamp_angle)
-    art.stroke(DETAIL, segment(hand, lamp(0, 0), 0, 1), 0.5)
+    art.stroke(KNOCKER_IRON, segment(hand, lamp(0, 0), 0, 1), 0.5)
     art.fill(KNOCKER_LAMP, circle(lamp(0, 3.4), 6.5), 0.22)
-    art.fill(INK, shape(lamp, [("M", -2.2, 0), ("L", 2.2, 0), ("L", 2.6, 1.2), ("L", -2.6, 1.2), ("Z",),
+    art.fill(KNOCKER_IRON, shape(lamp, [("M", -2.2, 0), ("L", 2.2, 0), ("L", 2.6, 1.2), ("L", -2.6, 1.2), ("Z",),
                                ("M", -2.4, 5.6), ("L", 2.4, 5.6), ("L", 2.8, 6.8), ("L", -2.8, 6.8), ("Z",)]))
     art.fill(KNOCKER_LAMP, shape(lamp, [("M", -1.8, 1.2), ("L", 1.8, 1.2), ("L", 2.1, 5.6), ("L", -2.1, 5.6), ("Z",)]))
     art.stroke(MOON, "".join([
@@ -2168,69 +2360,108 @@ def tommyknocker(phase):
 
 
 # ---- Caiman -------------------------------------------------------------------------------------
-# A small crocodilian on sprawling legs, belly nearly on the ground, a long flat snout and a heavy
-# tail that swings side to side as it walks. Ridged scutes along the back, and eyes up on top of its head.
+# A small crocodilian doing the "high walk" it uses on land: belly carried clear of the ground on
+# legs tucked under it, a long flat snout with the teeth showing along the jaw line, eyes raised on
+# top of the head with the bony ridge between them that gives the spectacled caiman its name, rows of
+# bony scutes down the back, and a heavy tail with a double crest that merges into one, swinging as
+# it goes and dragging its tip.
 
-CAIMAN = "#151612"
-CAIMAN_FAR = "#24251F"
-CAIMAN_DETAIL = "#34362D"
+CAIMAN = "#32341F"
+CAIMAN_FAR = "#40422B"
+CAIMAN_DETAIL = "#4A4C34"
+CAIMAN_BELLY = "#6E6B4A"
+CAIMAN_MOON = "#A9AC92"
 
 
 def caiman(phase):
     art = Art()
-    ground = GROUND
-    belly = ground - 4.5
+    rise = 0.4 * math.sin(2 * phase)
+    dy = rise
     sway = math.sin(phase)
 
-    def leg(x, ph, color):
-        # A sprawled leg: the elbow sticks out and up, the foot plants ahead and pushes back.
-        reach = 5.5 * math.sin(ph)
-        lift = max(0.0, -math.cos(ph)) * 2.4
-        hip = (x, belly - 2.5)
-        elbow = (x - 2 - reach * 0.4, belly - 5.5 - lift * 0.5)
-        foot = (x - 3 - reach, ground - 1.2 - lift)
-        art.fill(color, capsule(hip, elbow, 2.6, 2.0) + capsule(elbow, foot, 2.0, 1.5))
-        toes = "".join(segment(foot, (foot[0] - 2.6 + k * 1.3, foot[1] + 1.1), 0, 1) for k in range(3))
-        art.stroke(color, toes, 0.8)
+    def leg(root, ph, color, fore):
+        # Each foot is down for most of the stride and moves back steadily while it is, then swings
+        # forward. Elbows point back and knees forward, splayed a little out from the body.
+        fwd, lift = foot_cycle(ph, 13, 2.8, duty=0.7)
+        foot = (root[0] - fwd - (1.5 if fore else 0.5), GROUND - 1.4 - lift)
+        ankle = (foot[0] + (0.8 if fore else 2.2), foot[1] - 1.6)
+        joint = reach(root, ankle, 6.0 if fore else 6.8, 6.0, 1 if fore else -1)
+        art.fill(color, capsule(root, joint, 3.0 if fore else 3.8, 2.3) + capsule(joint, ankle, 2.3, 1.7))
+        # The foot: a small hand in front, a longer webbed foot behind, with splayed clawed toes.
+        n, length = (4, 2.6) if fore else (3, 3.6)
+        toes = ""
+        for k in range(n):
+            spread = (k - (n - 1) / 2) * (1.1 if fore else 0.9)
+            toes += f"M{f(ankle[0])},{f(ankle[1])}L{f(foot[0] - length + spread)},{f(foot[1] + 1.2)}"
+        art.stroke(color, toes, 1.0)
+        art.fill(color, circle((ankle[0] - 0.4, ankle[1] + 0.6), 1.5))
+        return joint, ankle
 
-    leg(30, phase + math.pi, CAIMAN_FAR)
-    leg(58, phase, CAIMAN_FAR)
-    # The tail: thick at the hips, thinning to a point, curving with the stride.
+    shoulder, hip = (30, 82.5 + dy), (56, 81.5 + dy)
+    leg(shoulder, phase + math.pi * 1.5, CAIMAN_FAR, True)
+    leg(hip, phase + math.pi, CAIMAN_FAR, False)
+
+    # The tail: thick at the hips, thinning to a point that drags, swinging with the stride.
     tail = []
-    for k in range(13):
-        t = k / 12
-        x = 62 + 34 * t
-        y = belly - 3.5 + 3.5 * t + sway * 2.5 * t * t
-        tail.append((x, y, 4.2 * (1 - t) + 0.5))
-    top = [(x, y - r) for x, y, r in tail]
-    bottom = [(x, y + r) for x, y, r in reversed(tail)]
-    art.fill(CAIMAN, poly(top + bottom))
-    # The body, long and flat, and the head with its long snout.
+    for k in range(17):
+        t = k / 16
+        x = 61 + 36 * t
+        y = 81.9 + dy * (1 - t) + 10.4 * t ** 1.4 + sway * 1.4 * t * t
+        tail.append((x, y, 4.7 * (1 - t) ** 0.9 + 0.4))
+    art.fill(CAIMAN, poly([(x, y - r) for x, y, r in tail] + [(x, y + r) for x, y, r in reversed(tail)]))
+    # The crest: two rows of scutes near the hips, merging into one taller row down the tail.
+    crest = ""
+    for k, (x, y, r) in enumerate(tail[1:15], 1):
+        h = 1.0 + 1.2 * (k / 15) if k > 6 else 1.1
+        crest += poly([(x - 1.0, y - r + 0.4), (x - 0.1, y - r - h), (x + 0.9, y - r + 0.4)])
+        if k <= 6:
+            crest += poly([(x + 0.2, y - r + 0.9), (x + 1.1, y - r - 0.6), (x + 2.0, y - r + 0.9)])
+    art.fill(CAIMAN, crest)
+    # Dark bands across the tail, and its paler underside.
+    art.stroke(CAIMAN_DETAIL, "".join(segment((x - 0.6, y - r + 0.6), (x + 0.6, y + r - 0.6), 0, 1)
+                                      for x, y, r in tail[3:15:2]), 0.8, 0.55)
+    art.stroke(CAIMAN_BELLY, "M" + "L".join(f"{f(x)},{f(y + r - 0.5)}" for x, y, r in tail[:10]), 0.9, 0.6)
+
+    # The body: a long low barrel, flat along the back.
     body = path([
-        ("M", 20, belly - 3), ("C", 22, belly - 9, 34, belly - 10, 46, belly - 10),
-        ("C", 56, belly - 10, 63, belly - 9, 64, belly - 5), ("C", 64, belly - 1, 58, belly + 1, 46, belly + 1),
-        ("C", 34, belly + 1, 24, belly + 1, 20, belly - 3), ("Z",),
-    ])
+        ("M", 20, 81.5), ("C", 24, 76.4, 34, 75.6, 44, 75.6), ("C", 53, 75.6, 59, 75.8, 63, 77.4),
+        ("L", 63.5, 86.5), ("C", 55, 88.6, 37, 88.8, 27, 87.4), ("C", 22.5, 86.8, 20, 85, 20, 81.5), ("Z",),
+    ], 0, dy)
+    # The head: a broad skull, eyes raised on top, a long snout tapering to the nostrils at the tip.
     head = path([
-        ("M", 22, belly - 7), ("C", 18, belly - 9, 14, belly - 8.5, 12, belly - 7.5), ("L", 3, belly - 6),
-        ("C", 1, belly - 5.6, 1, belly - 3.6, 3, belly - 3.4), ("L", 14, belly - 2.6), ("C", 18, belly - 2.2, 22, belly - 2.5, 23, belly - 4),
-        ("Z",),
-    ])
-    art.fill(CAIMAN, body + head)
-    leg(30, phase, CAIMAN)
-    leg(58, phase + math.pi, CAIMAN)
-    # Scutes in rows along the back and tail, the jaw line and a few teeth.
-    scutes = "".join(poly([(x - 1.1, belly - 9.6), (x, belly - 11.4), (x + 1.1, belly - 9.6)]) for x in range(26, 62, 3))
-    scutes += "".join(poly([(x - 0.9, y - r + 0.2), (x, y - r - 1.4), (x + 0.9, y - r + 0.2)]) for x, y, r in tail[1:10:2])
-    art.fill(CAIMAN, scutes)
-    art.stroke(CAIMAN_DETAIL, "".join([
-        path([("M", 3.5, belly - 4.4), ("L", 15, belly - 4), ("Q", 18, belly - 4.2, 20, belly - 5.5)]),
-        path([("M", 30, belly - 6), ("Q", 40, belly - 4, 52, belly - 6)]),
-    ]), 0.6, 0.9)
-    art.stroke("#D9D2BF", "".join(segment((x, belly - 4.2), (x + 0.3, belly - 3.2), 0, 1) for x in (6, 9, 12)), 0.5, 0.8)
-    art.stroke(MOON, path([("M", 3, belly - 6.2), ("L", 12, belly - 7.6), ("C", 16, belly - 8.8, 24, belly - 9.6, 34, belly - 10.2)]), 0.6, 0.45)
+        ("M", 25, 79), ("C", 21, 77.4, 18, 77.4, 14.5, 78.4), ("L", 6, 80.2), ("C", 3.6, 80.6, 2.4, 82, 3.2, 83.4),
+        ("L", 13.5, 84.6), ("C", 18, 85.4, 22, 86, 26, 85.6), ("Z",),
+    ], 0, dy)
+    bumps = circle((16, 77.9 + dy), 1.7) + circle((4.6, 80.4 + dy), 1.0)
+    art.fill(CAIMAN, body + head + bumps)
+    # The paler belly and throat.
+    art.fill(CAIMAN_BELLY, path([("M", 4, 83.6), ("L", 13.5, 84.7), ("C", 18, 85.4, 22, 86, 27, 87.2),
+                                 ("C", 37, 88.6, 55, 88.4, 63.4, 86.4), ("L", 63.3, 85.2), ("C", 55, 87, 37, 87.2, 27, 85.8),
+                                 ("C", 22, 84.8, 18, 84.2, 13.5, 83.6), ("Z",)], 0, dy), 0.6)
+    # The jaw line, curving up at the back in the crocodilian grin, with teeth along it.
+    art.stroke(CAIMAN_DETAIL, path([("M", 3.6, 82.4), ("L", 14, 83), ("Q", 18.5, 83.2, 21.5, 81.6)], 0, dy), 0.7, 0.9)
+    art.fill("#D9D2BF", "".join(poly([(x - 0.4, y), (x + (0.1 if up else 0), y + (-1.0 if up else 1.0)), (x + 0.4, y)])
+                                for x, y, up in ((5.5, 82.5 + dy, False), (8, 82.6 + dy, True), (10.5, 82.8 + dy, False),
+                                                 (13, 82.95 + dy, True), (16, 83.05 + dy, False))), 0.85)
+    # The bony ridge between the eyes, and rows of scutes down the back and flank.
+    art.stroke(CAIMAN_DETAIL, path([("M", 14.2, 78.6), ("Q", 12.8, 79, 11.6, 79.4)], 0, dy), 0.7, 0.9)
+    art.fill(CAIMAN, "".join(poly([(x - 1.0, 76.1 + dy + max(0, x - 53) * 0.14), (x, 74.4 + dy + max(0, x - 53) * 0.14),
+                                   (x + 1.0, 76.1 + dy + max(0, x - 53) * 0.14)]) for x in range(27, 62, 3)))
+    art.stroke(CAIMAN_DETAIL, "".join(segment((x - 0.8, 79.4 + dy + (0.5 if x % 2 else 0)), (x + 0.8, 79.4 + dy + (0.5 if x % 2 else 0)), 0, 1)
+                                      for x in range(29, 61, 3))
+               + "".join(segment((x - 0.7, 82.2 + dy), (x + 0.7, 82.2 + dy), 0, 1) for x in range(31, 59, 4)), 1.1, 0.8)
+
+    hk, ha = leg(hip, phase, CAIMAN, False)
+    fe, fa = leg(shoulder, phase + math.pi * 0.5, CAIMAN, True)
+
+    art.stroke(CAIMAN_MOON, "".join([
+        path([("M", 3.4, 81.2), ("L", 6, 80.4), ("L", 14.2, 78.5), ("C", 17, 77.6, 21, 77.4, 24.5, 78.8)], 0, dy),
+        path([("M", 24, 77.6), ("C", 32, 75.8, 42, 75.7, 52, 75.8)], 0, dy),
+        side_stroke(hip, hk, 3.8, 0.2, 0.8, 1, inset=0.5),
+        side_stroke(fe, fa, 2.3, 0.1, 0.8, 1, inset=0.5),
+    ]), 0.6, 0.45)
     # Eyes raised on top of the head, shining back.
-    eyes(art, "#E3A83A", [(16, belly - 8.6)], 1.4, 0.6)
+    eyes(art, "#E3A83A", [(16, 77.6 + dy)], 1.5, 0.65)
     return art
 
 
@@ -2292,65 +2523,558 @@ def kraken(phase):
     return art
 
 # ---- Menehune -----------------------------------------------------------------------------------
-# Two of the small people of Hawaiian tradition, walking one behind the other at night, each with a
-# stone on the shoulder for the wall they're building. Stocky and strong, shown only as silhouettes.
+# Two of the small people of Hawaiian tradition, walking one behind the other at night with stones
+# for the wall they're building. Stocky and strong: broad shoulders, thick arms and legs, knees bent
+# under the load, a malo at the waist, a face in profile under thick hair. The one in front carries
+# a block of basalt up on its shoulder, steadied with both hands; the one behind hugs its stone to
+# its chest. Shown as silhouettes, with the moon along the shoulders and the top of each stone.
 
-STONE = "#2A2A27"
-STONE_DETAIL = "#3E3D38"
+STONE = "#47453F"
+STONE_TOP = "#5E5B54"
+STONE_DETAIL = "#2E2C28"
+MALO = "#7A5B3B"  # a loincloth of kapa, bark cloth
+MENEHUNE_SKIN = "#6B4A35"
+MENEHUNE_SKIN_FAR = "#56392A"
+MENEHUNE_BACK = "#5C3F2E"
+MENEHUNE_BACK_FAR = "#4A3326"
+MENEHUNE_HAIR = "#17130F"
 
 
-def menehune_one(art, phase, x, scale, color):
-    thigh, shin = 8.0 * scale, 7.5 * scale
-    near = biped_leg((0, 0), phase, thigh, shin, 24, 10, 46, lean=2)
-    far = biped_leg((0, 0), phase + math.pi, thigh, shin, 24, 10, 46, lean=2)
-    feet = [biped_foot(l[3], l[4], 1.8 * scale, 4.2 * scale, 2.4 * scale) for l in (near, far)]
+def reach(a, b, l1, l2, bend=1.0):
+    """
+    The elbow or knee for a limb from a to b with bones l1 and l2. For a limb pointing down, `bend`
+    1 puts the joint behind the line a→b (+x, as for an elbow) and -1 in front of it (as for a knee).
+    """
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    d = min(math.hypot(dx, dy), l1 + l2 - 1e-3) or 1e-6
+    x = (d * d + l1 * l1 - l2 * l2) / (2 * d)
+    h = math.sqrt(max(0.0, l1 * l1 - x * x))
+    ux, uy = dx / d, dy / d
+    return (a[0] + ux * x + uy * h * bend, a[1] + uy * x - ux * h * bend)
+
+
+def menehune_one(art, phase, x, scale, color, far_color, carry):
+    s = scale
+    thigh, shin = 7.6 * s, 7.0 * s
+    near = biped_leg((0, 0), phase, thigh, shin, 22, 16, 48, lean=3)
+    far = biped_leg((0, 0), phase + math.pi, thigh, shin, 22, 16, 48, lean=3)
+    feet = [biped_foot(l[3], l[4], 2.0 * s, 4.4 * s, 2.6 * s) for l in (near, far)]
     hip = (x, GROUND - lowest(feet[0] + feet[1]))
 
     def place(p):
         return (p[0] + hip[0], p[1] + hip[1])
 
-    torso = Frame(hip, 4 + 2 * math.sin(2 * phase))
-    shoulder = torso(-0.5 * scale, -12 * scale)
-    far_color = FAR if color == INK else color
-    for leg, foot, c in ((far, feet[1], far_color), (near, feet[0], color)):
+    # Leaning into the walk under the weight, rocking a little with each step.
+    rock = 1.5 * math.sin(2 * phase)
+    torso = Frame(hip, 8 + rock)
+    shoulder = torso(-0.5 * s, -13 * s)
+    head = Frame(torso(-1.8 * s, -15.5 * s), -6 + 1.5 * math.sin(2 * phase + 0.8))
+
+    def leg_parts(leg, foot, c):
         _, knee, _, ankle, _ = leg
-        k, a = place(knee), place(ankle)
-        art.fill(c, capsule(place((0, 0)), k, 3.4 * scale, 2.6 * scale) + capsule(k, a, 2.6 * scale, 2.0 * scale)
-                 + foot_path([place(p) for p in foot]))
+        h, k, a = place((0, 0)), place(knee), place(ankle)
+        art.fill(c, capsule(h, k, 3.9 * s, 3.1 * s) + capsule(k, a, 3.0 * s, 2.1 * s) + foot_path([place(p) for p in foot]))
+        return k, a
+
+    def arm(c, hand, bend):
+        elbow = reach(shoulder, hand, 6.6 * s, 6.2 * s, bend)
+        art.fill(c, capsule(shoulder, elbow, 2.6 * s, 2.1 * s) + capsule(elbow, hand, 2.1 * s, 1.7 * s) + circle(hand, 1.9 * s))
+        return elbow
+
+    # The stone, a rough block of basalt, and where the hands hold it.
+    # Up on the shoulder, it rests across the top of the back behind the head, the far hand reaching
+    # round behind to steady it while the near arm swings with the stride. Hugged to the chest, it
+    # sits in the crook of both arms.
+    if carry == "shoulder":
+        stone = Frame(torso(8 * s, -19 * s), 10 + rock)
+        far_hand, far_bend = stone(5.2 * s, 1.4 * s), -1
+        fwd = max(0.0, -math.sin(phase + math.pi))
+        swing = -30 * math.sin(phase + math.pi)
+        near_elbow = ray(shoulder, swing, 6.6 * s)
+        near_hand, near_bend = ray(near_elbow, swing + 10 + 34 * fwd, 6.2 * s), 1
+    else:
+        stone = Frame(torso(-9.5 * s, -9.5 * s), -4 + rock)
+        near_hand, far_hand = stone(0.5 * s, 3.8 * s), stone(-4.5 * s, 3.0 * s)
+        near_bend, far_bend = -1, -1
+
+    # Far side first: the far arm, the far leg.
+    if carry == "shoulder":
+        arm(far_color, far_hand, far_bend)
+    leg_parts(far, feet[1], far_color)
+
     body = shape(torso, [
-        ("M", 5 * scale, 1 * scale), ("C", 7 * scale, -4 * scale, 7.5 * scale, -10 * scale, 5 * scale, -13.5 * scale),
-        ("C", 2 * scale, -16 * scale, -4 * scale, -16 * scale, -6.5 * scale, -13 * scale),
-        ("C", -8 * scale, -9 * scale, -7.5 * scale, -4 * scale, -5.5 * scale, 1 * scale), ("Z",),
+        ("M", 5.5 * s, 1 * s), ("C", 7.6 * s, -4 * s, 8.6 * s, -10 * s, 6.8 * s, -14 * s),
+        ("C", 5 * s, -16.8 * s, 0 * s, -17.4 * s, -3.6 * s, -16.2 * s),
+        ("C", -7.6 * s, -14.8 * s, -8.8 * s, -10.5 * s, -7.8 * s, -7 * s),
+        ("C", -7.2 * s, -4 * s, -6.6 * s, -1.4 * s, -5.6 * s, 1 * s), ("Z",),
     ])
-    head = circle(torso(-1.2 * scale, -18.5 * scale), 3.6 * scale)
-    art.fill(color, body + head)
-    # Both arms up to steady the stone on the near shoulder.
-    # The stone rides on the shoulder behind the head, one hand up to steady it.
-    stone_c = torso(6.5 * scale, -16.5 * scale)
-    hand = (stone_c[0] - 4 * scale, stone_c[1] + 1 * scale)
-    elbow = (shoulder[0] - 3.5 * scale, shoulder[1] + 2.5 * scale)
-    art.fill(color, capsule(shoulder, elbow, 2.1 * scale, 1.7 * scale) + capsule(elbow, hand, 1.7 * scale, 1.4 * scale))
-    # The other arm swings with the stride.
-    swing = 20 * math.sin(phase)
-    low_elbow = ray(shoulder, swing, 5.5 * scale)
-    low_hand = ray(low_elbow, swing + 12, 5 * scale)
-    art.fill(color, capsule(shoulder, low_elbow, 2.0 * scale, 1.7 * scale) + capsule(low_elbow, low_hand, 1.7 * scale, 1.4 * scale))
-    stone = shape(Frame(stone_c, 0), [
-        ("M", -6 * scale, 1.5 * scale), ("C", -6.5 * scale, -2.5 * scale, -3 * scale, -4.5 * scale, 1 * scale, -4.2 * scale),
-        ("C", 5 * scale, -4 * scale, 7 * scale, -1.5 * scale, 6 * scale, 2 * scale),
-        ("C", 3 * scale, 3.2 * scale, -3 * scale, 3.2 * scale, -6 * scale, 1.5 * scale), ("Z",),
+    neck = capsule(torso(-0.8 * s, -14 * s), head(0.2 * s, -2.4 * s), 3.0 * s, 2.7 * s)
+    # A face in profile: brow, nose, lips and chin, under a thick mass of hair.
+    face = shape(head, [
+        ("M", 3.2 * s, -1 * s), ("C", 5 * s, -4 * s, 5.4 * s, -8 * s, 3.6 * s, -10 * s),
+        ("C", 1.6 * s, -12 * s, -2.4 * s, -12 * s, -4 * s, -10 * s), ("L", -4.5 * s, -8 * s),
+        ("L", -4.1 * s, -7.1 * s), ("L", -5.8 * s, -5.1 * s), ("L", -4.6 * s, -4.5 * s),
+        ("L", -5 * s, -3.6 * s), ("L", -4.4 * s, -2.7 * s), ("C", -4.5 * s, -1.4 * s, -3.4 * s, -0.6 * s, -2.2 * s, -0.8 * s), ("Z",),
     ])
-    art.fill(STONE, stone)
-    art.stroke(STONE_DETAIL, "".join(circle((stone_c[0] + (k - 1) * 2.5 * scale, stone_c[1] - 0.5 * scale), 0.5 * scale) for k in range(3)), 0.5, 0.9)
-    art.stroke(MOON, shape(Frame(stone_c, 0), [("M", -5.5 * scale, 0), ("C", -5.5 * scale, -2.5 * scale, -2 * scale, -4 * scale, 1 * scale, -3.8 * scale)]), 0.6, 0.5)
-    art.stroke(MOON, shape(torso, [("M", -6.4 * scale, -12 * scale), ("C", -7.8 * scale, -8 * scale, -7.4 * scale, -4 * scale, -5.6 * scale, 0)]), 0.6, 0.4)
+    # Thick, curly hair: a ring of small curls round the crown and the back of the head.
+    hair = "".join(circle(head(cx * s, cy * s), r * s) for cx, cy, r in (
+        (-3.4, -10.4, 1.5), (-1.6, -12.2, 1.7), (0.8, -12.9, 1.8), (3.1, -12.2, 1.8), (4.8, -10.4, 1.7),
+        (5.5, -8, 1.6), (5.3, -5.6, 1.5), (4.4, -3.6, 1.3)))
+    art.fill(color, body + neck + face)
+    art.fill(MENEHUNE_HAIR, hair)
+    # The malo: a band of cloth round the waist, its ends hanging front and back and swinging.
+    sway = 1.0 * math.sin(phase * 2 + 0.6)
+    art.fill(MALO, shape(torso, [
+        ("M", -6.4 * s, -1.2 * s), ("C", -2 * s, -0.4 * s, 2.5 * s, -0.4 * s, 6.4 * s, -1.6 * s),
+        ("L", 6.2 * s, 1.4 * s), ("C", 2.5 * s, 2.4 * s, -2 * s, 2.4 * s, -6 * s, 1.6 * s), ("Z",),
+        ("M", -5.6 * s, 1.4 * s), ("L", -6.4 * s + sway * s, 6.4 * s), ("L", -3.4 * s + sway * s, 6.6 * s), ("L", -3.2 * s, 2 * s), ("Z",),
+        ("M", 4 * s, 1.6 * s), ("L", 4.4 * s + sway * s, 5.6 * s), ("L", 6.6 * s + sway * s, 5.2 * s), ("L", 6 * s, 1.2 * s), ("Z",),
+    ]))
+
+    k, a = leg_parts(near, feet[0], color)
+
+    rock_pts = [(-6.2, 1.6), (-5.4, -2.4), (-1.6, -4.4), (4.2, -3.8), (6.6, -0.6), (5.8, 2.8), (-1.8, 3.6)]
+    top_pts = [(-5.4, -2.4), (-1.6, -4.4), (4.2, -3.8), (3, -1.6), (-2.6, -0.8)]
+    scaled = lambda pts: [(px * s, py * s) for px, py in pts]
+    if carry == "chest":
+        # The far arm comes round under the stone from the far side before the stone is drawn.
+        arm(far_color, far_hand, far_bend)
+    art.fill(STONE, poly([stone(*p) for p in scaled(rock_pts)]))
+    art.fill(STONE_TOP, poly([stone(*p) for p in scaled(top_pts)]))
+    art.stroke(STONE_DETAIL, shape(stone, [("M", 0.4 * s, -1.2 * s), ("L", 1.2 * s, 1.4 * s), ("L", 0.2 * s, 3.2 * s)]), 0.5, 0.9)
+    art.stroke(MOON, shape(stone, [("M", -5.6 * s, -2.2 * s), ("L", -1.6 * s, -4.4 * s), ("L", 4 * s, -3.9 * s)]), 0.6, 0.55)
+    # The near arm over the stone.
+    e = arm(color, near_hand, near_bend)
+
+    # Moonlight on the head, the shoulders, the front of the chest and the near shin.
+    art.stroke(MOON, "".join([
+        shape(head, [("M", -4.2 * s, -9.6 * s), ("L", -4.6 * s, -8 * s)]),
+        shape(torso, [("M", -3.4 * s, -16.2 * s), ("C", -7.4 * s, -14.8 * s, -8.6 * s, -10.5 * s, -7.7 * s, -7 * s)]),
+        side_stroke(k, a, 3.0 * s, 0.15, 0.85, 1, inset=0.5),
+        side_stroke(shoulder, e, 2.6 * s, 0.2, 0.8, 1, inset=0.5),
+        side_stroke(e, near_hand, 2.1 * s, 0.1, 0.8, 1, inset=0.5),
+    ]), 0.6, 0.45)
+    # The line of the mouth, and the ear.
+    art.stroke(DETAIL, "".join([
+        shape(head, [("M", -4.4 * s, -2.7 * s), ("L", -3.2 * s, -2.6 * s)]),
+        shape(head, [("M", 1.2 * s, -7 * s), ("C", 2.4 * s, -7.4 * s, 2.6 * s, -5 * s, 1.4 * s, -4.6 * s)]),
+    ]), 0.5, 0.8)
 
 
 def menehune(phase):
     art = Art()
     # The one behind is a little smaller and fainter, a step out of time with the one in front.
-    menehune_one(art, phase + 2.2, 68, 1.0, FAR)
-    menehune_one(art, phase, 38, 1.15, INK)
+    menehune_one(art, phase + 2.2, 70, 1.0, MENEHUNE_BACK, MENEHUNE_BACK_FAR, "chest")
+    menehune_one(art, phase, 37, 1.15, MENEHUNE_SKIN, MENEHUNE_SKIN_FAR, "shoulder")
+    return art
+
+
+# ---- Quadruped foot cycle ---------------------------------------------------------------------------
+# A foot that's down for `duty` of the stride and moves back at a steady speed while it is, so it
+# stays put on the ground as the ground slides past, then lifts and swings forward again.
+
+
+def foot_cycle(phase, stride, height, duty=0.62):
+    """(forward offset, lift) for a foot: 0 at mid-stance, + forward of the hip, at this phase."""
+    t = (phase / (2 * math.pi)) % 1.0
+    if t < duty:
+        return stride * (0.5 - t / duty), 0.0
+    u = (t - duty) / (1 - duty)
+    return stride * (smooth(0, 1, u) - 0.5), height * math.sin(math.pi * u)
+
+
+# ---- Sheepsquatch ----------------------------------------------------------------------------------
+# West Virginia's woolly beast: as big as a bear and built like one, with a great hump of shoulder
+# and the back sloping down to the rump, in a coat of dirty white wool that hangs ragged under the
+# belly. A ram's horns curl round beside a long, dark face with a heavy brow and a mouth open on its
+# fangs. It goes on all fours to travel, heavy and rolling, on clawed feet that leave prints like a
+# bear's.
+
+SHEEP_WOOL = "#A8A190"
+SHEEP_FAR = "#837D70"
+SHEEP_DETAIL = "#8A8374"
+SHEEP_STAIN = "#7C7566"
+SHEEP_SKIN = "#2B2723"
+SHEEP_SKIN_FAR = "#3B3732"
+SHEEP_HORN = "#5E5649"
+SHEEP_HORN_DETAIL = "#7A7163"
+SHEEP_MOON = "#E6E1D5"
+BONE = "#D9D2BF"
+
+
+def wool(fr, cx, cy, rx, ry, bumps, depth, lift=None):
+    """A woolly blob in frame `fr`: an ellipse with a scalloped edge, and `lift(x)` raising its top."""
+    pts = []
+    n = bumps * 5
+    for k in range(n):
+        th = 2 * math.pi * k / n
+        b = 1 + depth * (abs(math.sin(bumps * th / 2)) - 0.6)
+        x, y = cx + rx * math.cos(th) * b, cy + ry * math.sin(th) * b
+        if lift and y < cy:
+            y -= lift(x) * (cy - y) / ry
+        pts.append(fr(x, y))
+    return poly(pts)
+
+
+def sheepsquatch(phase):
+    hind_near, fore_near = phase, phase + math.pi * 0.5
+    hind_far, fore_far = phase + math.pi, phase + math.pi * 1.5
+
+    def fore_leg(ph, shoulder):
+        fwd, lift = foot_cycle(ph, 22, 6)
+        paw = (shoulder[0] - fwd - 2, GROUND - 2.6 - lift)
+        wrist = (paw[0] + 1.0 + 0.4 * lift, paw[1] - 4)
+        elbow = reach(shoulder, wrist, 17, 14, 1)
+        return elbow, wrist, paw
+
+    def hind_leg(ph, hip):
+        fwd, lift = foot_cycle(ph, 22, 6)
+        paw = (hip[0] - fwd - 1, GROUND - 2.6 - lift)
+        ankle = (paw[0] + 3.5 + 0.6 * lift, paw[1] - 3.5)
+        knee = reach(hip, ankle, 15, 14, -1)
+        return knee, ankle, paw
+
+    # The body rolls and the head swings low, twice each stride.
+    rise = 1.0 * math.sin(2 * phase + 0.5)
+    pitch = 1.2 * math.sin(2 * phase)
+    body = Frame((53, GROUND - 42 + rise), pitch)
+    sh, hp = body(-17, 4), body(19, 4)
+    legs = {
+        "fn": fore_leg(fore_near, sh), "ff": fore_leg(fore_far, sh),
+        "hn": hind_leg(hind_near, hp), "hf": hind_leg(hind_far, hp),
+    }
+    nod = 3.5 * math.sin(2 * phase - 0.6)
+    head = Frame(body(-31, 1), -20 + nod)
+    art = Art()
+
+    def paw(p, color):
+        art.fill(color, path([("M", p[0] - 3.6, p[1] + 2.6), ("C", p[0] - 3.8, p[1] - 1.6, p[0] + 3, p[1] - 2, p[0] + 3.2, p[1] + 2.6), ("Z",)]))
+        art.stroke(BONE, "".join(f"M{f(p[0] - 2.6 + k * 1.6)},{f(p[1] + 1.4)}Q{f(p[0] - 4 + k * 1.6)},{f(p[1] + 1.8)} {f(p[0] - 4.6 + k * 1.6)},{f(p[1] + 2.6)}"
+                                 for k in range(3)), 0.6, 0.75)
+
+    def fore_parts(l, wool_color, skin):
+        e, w, p = l
+        art.fill(skin, capsule(e, w, 4.0, 3.2) + capsule(w, p, 3.2, 2.9))
+        paw(p, skin)
+        art.fill(wool_color, capsule(sh, e, 6.6, 4.2) + fringe(sh, e, 5.8, 3, side=1, length=2.6, t0=0.55, t1=1.0))
+        return e, w
+
+    def hind_parts(l, wool_color, skin):
+        k, a, p = l
+        art.fill(skin, capsule(k, a, 4.2, 3.0) + capsule(a, p, 3.0, 2.9))
+        paw(p, skin)
+        art.fill(wool_color, capsule(hp, k, 8.0, 4.8) + fringe(hp, k, 6.8, 3, side=-1, length=2.6, t0=0.55, t1=1.0))
+        return k, a
+
+    fore_parts(legs["ff"], SHEEP_FAR, SHEEP_SKIN_FAR)
+    hind_parts(legs["hf"], SHEEP_FAR, SHEEP_SKIN_FAR)
+
+    # A heavy, woolly body: a great hump at the shoulders, the back sloping down to the rump, a
+    # ruff at the neck, ragged wool hanging under the belly, and a short tail.
+    cx, cy, rx, ry = 1, 1, 30, 13
+    hump = lambda x: 8 * math.exp(-((x + 13) / 11) ** 2) - 2.5 * smooth(5, 28, x)
+
+    def back(x):
+        u = (x - cx) / rx
+        return cy - ry * math.sqrt(max(0.0, 1 - u * u)) - hump(x)
+
+    coat = wool(body, cx, cy, rx, ry, 26, 0.16, hump) + wool(body, -25, -3, 9, 12, 12, 0.22)
+    coat += wool(body, 30, -3, 3.2, 3.6, 6, 0.3)
+    shag = "".join(poly([body(x - 2, 11), body(x + 0.4 * math.sin(phase * 2 + x), 17.5 + 1.8 * math.sin(x * 1.7)), body(x + 2, 11)])
+                   for x in range(-20, 27, 4))
+    art.fill(SHEEP_WOOL, coat + shag)
+    # Dirt worked into the wool of the ruff, where it drags through the brush.
+    art.fill(SHEEP_STAIN, wool(body, -24, 5, 5, 5, 8, 0.4), 0.45)
+
+    # The head, low and thrust forward: a long dark face with a Roman nose under a heavy brow and
+    # a cap of wool, the jaw dropping open on its fangs as it breathes.
+    gape = 10 + 4 * math.sin(2 * phase + 1.0)
+    jaw = Frame(head(1, 2.4), -gape)
+    art.fill(SHEEP_SKIN, shape(jaw, [("M", 0, 0), ("L", -12.4, 0.6), ("C", -13.4, 0.8, -13.4, 2.6, -12, 3),
+                                      ("C", -8, 3.8, -3, 3.6, 1, 2.2), ("Z",)]))
+    art.fill(BONE, shape(jaw, [("M", -11, 0.7), ("L", -10.4, -1.4), ("L", -9.6, 0.7), ("Z",),
+                               ("M", -7.6, 0.5), ("L", -7.2, -0.8), ("L", -6.6, 0.4), ("Z",)]), 0.9)
+    face = shape(head, [
+        ("M", 3, -5), ("C", 0, -7.5, -4, -8.2, -6.8, -7.2), ("C", -9.6, -5.8, -12.6, -2.6, -14, 0.6),
+        ("C", -14.4, 1.8, -13.8, 2.6, -12.6, 2.6), ("L", -6, 2.4), ("C", -2, 2.6, 1, 2.6, 3, 2.6), ("C", 4.6, 1, 4.6, -2.6, 3, -5), ("Z",),
+    ])
+    art.fill(SHEEP_SKIN, face)
+    art.fill(BONE, shape(head, [("M", -12, 2.5), ("L", -11.4, 4.8), ("L", -10.6, 2.5), ("Z",),
+                                ("M", -8.6, 2.4), ("L", -8.2, 3.8), ("L", -7.6, 2.4), ("Z",)]), 0.9)
+    art.fill(SHEEP_WOOL, wool(head, 0.5, -5.4, 5.5, 3.6, 10, 0.3))
+    art.stroke(DETAIL, shape(head, [("M", -8.6, -5.6), ("Q", -6.6, -4.4, -4.6, -5.2)]), 0.9, 0.9)
+
+    # A ram's horn: thick at the root, sweeping back and down and curling round forward beside the
+    # face, ridged across its length.
+    horn = [head(1.5, -7)]
+    angle, seg = -150.0, 3.4
+    for i in range(10):
+        angle += 25
+        horn.append(ray(horn[-1], angle, seg))
+        seg *= 0.9
+    hr = [3.0 - i * 0.22 for i in range(11)]
+    art.fill(SHEEP_HORN, "".join(capsule(horn[i], horn[i + 1], hr[i], hr[i + 1]) for i in range(10)))
+    ridges = []
+    for i in range(1, 10):
+        (px, py), (qx, qy) = horn[i], horn[i + 1]
+        n_ = math.hypot(qx - px, qy - py) or 1e-6
+        r = hr[i] * 0.95
+        ridges.append(f"M{f(px + (qy - py) / n_ * r)},{f(py - (qx - px) / n_ * r)}L{f(px - (qy - py) / n_ * r)},{f(py + (qx - px) / n_ * r)}")
+    art.stroke(SHEEP_HORN_DETAIL, "".join(ridges), 0.5, 0.9)
+
+    fe, fw = fore_parts(legs["fn"], SHEEP_WOOL, SHEEP_SKIN)
+    hk, ha = hind_parts(legs["hn"], SHEEP_WOOL, SHEEP_SKIN)
+
+    # Curls in the wool, and the moon along the back, the face and the near foreleg.
+    curls = ""
+    for i, x in enumerate(range(-18, 26, 5)):
+        for row, dy in enumerate((3.5, 8.5)):
+            y = back(x) + dy + 1.5 * ((i + row) % 2)
+            w_ = 1.4 + 0.3 * ((i + row) % 3)
+            curls += shape(body, [("M", x - w_, y), ("Q", x, y - 1.8, x + w_, y)])
+    for x, y in ((-6, 6), (2, 7), (10, 6), (-26, 0), (-22, 6)):
+        curls += shape(body, [("M", x - 1.5, y), ("Q", x, y - 1.8, x + 1.5, y)])
+    art.stroke(SHEEP_DETAIL, curls, 0.7, 0.9)
+    art.stroke(SHEEP_MOON, "".join([
+        shape(body, [("M", x, back(x) + 2.4) if k == 0 else ("L", x, back(x) + 2.4) for k, x in enumerate(range(-22, 24, 2))]),
+        shape(head, [("M", -6.8, -7), ("C", -9.6, -5.6, -12.6, -2.4, -13.8, 0.6)]),
+        side_stroke(sh, fe, 6.6, 0.45, 0.9, 1, inset=1.2),
+    ]), 0.8, 0.5)
+    eyes(art, "#E3A83A", [head(-6.4, -3.6)], 1.7, 0.65)
+    return art
+
+
+# ---- Ogua ---------------------------------------------------------------------------------------
+# A giant turtle of the Potomac, hauled out on the bank: a high, ridged shell like a snapping
+# turtle's with a saw-toothed rim at the back, thick scaly legs sprawling out under it on big claws,
+# a tail longer than the shell with a crest of plates along it, dragging on the ground, and two
+# heads on long necks, as some tell it, each looking about on its own.
+
+OGUA = "#191B14"
+OGUA_FAR = "#292C22"
+OGUA_DETAIL = "#363A2E"
+OGUA_MOON = "#8F947E"
+
+
+def ogua(phase):
+    art = Art()
+    rise = 0.5 * math.sin(2 * phase)
+    base = GROUND - 9 + rise   # the underside of the shell
+    cx, rx, ry = 43.5, 18.0, 20.0
+
+    def top(x):
+        u = (x - cx) / rx
+        return base - 2 - ry * math.sqrt(max(0.0, 1 - u * u)) ** 0.8
+
+    def leg(x, ph, color):
+        # A sprawled leg: the upper part juts out to the side, so from here the knee sits high and
+        # the foot plants out ahead of it and pushes back.
+        fwd, lift = foot_cycle(ph, 11, 3.5, duty=0.65)
+        hip = (x, base - 2)
+        foot = (x - 3 - fwd, GROUND - 2.4 - lift)
+        knee = (x - 2 - fwd * 0.5, base + 0.5 - lift * 0.4)
+        art.fill(color, capsule(hip, knee, 5.0, 4.2) + capsule(knee, foot, 4.2, 3.2))
+        art.fill(color, path([("M", foot[0] - 4, foot[1] + 2.4), ("C", foot[0] - 4, foot[1] - 1.8, foot[0] + 3.4, foot[1] - 2, foot[0] + 3.6, foot[1] + 2.4), ("Z",)]))
+        art.stroke(color, "".join(f"M{f(foot[0] - 3 + k * 1.6)},{f(foot[1] + 2)}Q{f(foot[0] - 4.6 + k * 1.6)},{f(foot[1] + 2.4)} {f(foot[0] - 5.2 + k * 1.6)},{f(foot[1] + 2.4)}" for k in range(3)), 0.8)
+        art.stroke(OGUA_DETAIL, "".join(circle((knee[0] + dx, knee[1] + dy), 0.6) for dx, dy in ((-1, -1), (1.2, 0.4), (-0.4, 1.8), (0.6, 3.6))), 0.5, 0.9)
+        return knee, foot
+
+    # Two heads, each on a long neck from under the front of the shell, looking about out of step.
+    def neck_head(root, aim, nod, color, size):
+        hd = (aim[0], aim[1] + nod)
+        art.fill(color, capsule(root, hd, 3.8 * size, 3.2 * size))
+        fr = Frame(hd, 4 + nod * 2)
+        k = size
+        art.fill(color, shape(fr, [
+            ("M", 2.5 * k, -3.6 * k), ("C", -1 * k, -5.6 * k, -6 * k, -5.6 * k, -9 * k, -3.8 * k), ("L", -11.2 * k, -2.2 * k),
+            ("L", -11.6 * k, 0.6 * k), ("L", -10.2 * k, 1.6 * k), ("L", -10 * k, 0.4 * k), ("C", -7 * k, 2.6 * k, -2 * k, 3.4 * k, 2.6 * k, 2.6 * k), ("Z",),
+        ]))
+        art.stroke(OGUA_DETAIL, shape(fr, [("M", -10 * k, 0.4 * k), ("Q", -6 * k, 0.8 * k, -2.5 * k, -0.2 * k)]), 0.6, 0.9)
+        art.stroke(OGUA_MOON, shape(fr, [("M", 1 * k, -4.4 * k), ("C", -2 * k, -5.6 * k, -6 * k, -5.4 * k, -9 * k, -3.6 * k)]), 0.6, 0.45)
+        return fr
+
+    far_head = neck_head((cx - 13.5, base - 6), (cx - 25.5, base - 15), 1.8 * math.sin(phase + 1.9), OGUA_FAR, 0.9)
+    near_head = neck_head((cx - 14.5, base - 3), (cx - 27.5, base - 6), 1.6 * math.sin(phase * 2 - 0.4) * 0.6 + 1.2 * math.sin(phase), OGUA, 1.0)
+
+    leg(cx - 12.5, phase + math.pi * 1.5, OGUA_FAR)
+    leg(cx + 11, phase + math.pi, OGUA_FAR)
+
+    # The tail: thick at the root, tapering to a point, lying along the ground and swinging a
+    # little, with a row of plates standing up along its top.
+    tail = []
+    for k in range(15):
+        t = k / 14
+        x = cx + rx - 2 + 37 * t
+        y = base - 3 + (GROUND - 1.8 - (base - 3)) * smooth(0, 0.55, t) + 0.6 * t * math.sin(phase - t * 3)
+        tail.append((x, y, 3.8 * (1 - t) + 0.4))
+    art.fill(OGUA, poly([(x, y - r) for x, y, r in tail] + [(x, y + r) for x, y, r in reversed(tail)]))
+    art.fill(OGUA, "".join(poly([(x - 1.2, y - r + 0.3), (x - 0.2, y - r - 2.2 * (1 - k / 14) - 0.6), (x + 1.2, y - r + 0.3)])
+                           for k, (x, y, r) in enumerate(tail[1:12], 1)))
+
+    # The shell: a high dome with three ridged keels, the plates marked out, and a saw-toothed rim
+    # at the back.
+    xs = [cx - rx + 2 * rx * k / 30 for k in range(31)]
+    dome = [(x, top(x)) for x in xs]
+    teeth = []
+    for k in range(5):
+        x0 = cx + rx - 1 - k * 2.6
+        teeth += [(x0 + 1.2, base + 1.2), (x0 - 0.2, base + 3.2), (x0 - 1.4, base + 1.2)]
+    shell = poly(dome + [(cx + rx + 0.5, base)] + teeth + [(cx - rx + 3, base + 1.6), (cx - rx - 0.5, base - 2)])
+    art.fill(OGUA, shell)
+    knobs = "".join(poly([(x - 1.6, top(x) + 0.6), (x, top(x) - 2.2), (x + 1.6, top(x) + 0.6)]) for x in (cx - 11, cx - 5, cx + 1, cx + 7, cx + 12))
+    art.fill(OGUA, knobs)
+    plates = "".join(f"M{f(x)},{f(top(x) + 0.5)}Q{f(x + 1.5)},{f((top(x) + base) / 2)} {f(x + 0.5)},{f(base - 4)}" for x in (cx - 12, cx - 4, cx + 4, cx + 11))
+    plates += f"M{f(cx - rx + 1)},{f(base - 4)}Q{f(cx)},{f(base - 2.6)} {f(cx + rx - 1)},{f(base - 4)}"
+    plates += f"M{f(cx - rx + 4)},{f(top(cx - rx + 4) + 5)}Q{f(cx)},{f(top(cx) + 7)} {f(cx + rx - 4)},{f(top(cx + rx - 4) + 5)}"
+    art.stroke(OGUA_DETAIL, plates, 0.8, 0.9)
+    art.stroke(OGUA_MOON, "M" + "L".join(f"{f(x)},{f(top(x) + 0.5)}" for x in xs[1:17]), 0.8, 0.5)
+
+    nk1, _ = leg(cx - 10.5, phase + math.pi * 0.5, OGUA)
+    nk2, _ = leg(cx + 10, phase, OGUA)
+    art.stroke(OGUA_MOON, segment((nk1[0] - 4, nk1[1] - 1), (nk1[0] - 3.4, nk1[1] + 4), 0, 1), 0.6, 0.4)
+    eyes(art, "#C9B458", [near_head(-6.4, -2.2)], 1.5, 0.6)
+    eyes(art, "#C9B458", [far_head(-6.4 * 0.9, -2.2 * 0.9)], 1.3, 0.5)
+    return art
+
+
+# ---- Grafton Monster --------------------------------------------------------------------------------
+# What a reporter saw at the roadside on River Road in 1964: seven to nine feet tall, smooth and white
+# like a seal's hide, standing upright, and with no head at all, the body simply rounding off on top
+# where the head should be. It stands facing you and barely moves: it breathes, it shifts its weight,
+# its arms stir at its sides. Its frames loop on the clock.
+
+GRAFTON = "#C9C5BA"
+GRAFTON_SHADE = "#A29E93"
+GRAFTON_DEEP = "#837F75"
+GRAFTON_MOON = "#EFECE4"
+
+
+def grafton_monster(phase):
+    art = Art()
+    sway = 1.0 * math.sin(phase)
+    breath = 0.5 + 0.5 * math.sin(phase * 2 - 0.5)
+
+    def lean(x, y):
+        # The whole body pivots a little at the feet as the weight shifts.
+        return (x + sway * (93 - y) / 85, y)
+
+    # Thick legs, a little apart, under the hips.
+    for side in (-1, 1):
+        hip = lean(50 + side * 6.5, 64)
+        knee = lean(50 + side * 6.8, 78)
+        ankle = (50 + side * 6.6, 90.5)
+        art.fill(GRAFTON_SHADE, capsule(hip, knee, 5.6, 4.8) + capsule(knee, ankle, 4.8, 3.6)
+                 + poly([(ankle[0] - 4.4, 91.4), (ankle[0] + 4.4, 91.4), (ankle[0] + 4.8, 95), (ankle[0] - 4.8, 95)]))
+    # The body: a smooth dome on top where a head should be, broad sloping shoulders, a thick trunk.
+    rows = [(9, 0.0), (10.5, 5.5), (13, 9.0), (17, 12.0), (22, 14.2), (30, 15.4), (40, 15.6),
+            (50, 15.0), (58, 14.0), (64, 12.8), (67, 11.0), (68.5, 6)]
+    left, right = [], []
+    for y, half in rows:
+        h = half * (1 + 0.025 * breath * (1 if 20 < y < 55 else 0))
+        left.append(lean(50 - h, y))
+        right.append(lean(50 + h, y))
+    trunk = poly(left + list(reversed(right)))
+    art.fill(GRAFTON, trunk)
+    # Shadow down the side away from the moon, deepest at the edge.
+    art.fill(GRAFTON_SHADE, poly([lean(50 + h * 0.45, y) for y, h in rows] + [lean(50 + h, y) for y, h in reversed(rows)]), 0.55)
+    art.fill(GRAFTON_DEEP, poly([lean(50 + h * 0.8, y) for y, h in rows[2:]] + [lean(50 + h, y) for y, h in reversed(rows[2:])]), 0.5)
+    # Arms hanging close at the sides, stirring out of step with each other.
+    for side in (-1, 1):
+        stir = 2.2 * math.sin(phase + (0 if side < 0 else 2.4))
+        sh = lean(50 + side * 13.5, 20)
+        el = lean(50 + side * (16.5 + stir * 0.3), 37)
+        wr = lean(50 + side * (16 + stir), 53 - abs(stir) * 0.4)
+        color = GRAFTON if side < 0 else GRAFTON_SHADE
+        art.fill(color, capsule(sh, el, 4.2, 3.6) + capsule(el, wr, 3.6, 3.0)
+                 + path([("M", wr[0] - 3, wr[1]), ("C", wr[0] - 3.4, wr[1] + 5, wr[0] + 3.4, wr[1] + 5, wr[0] + 3, wr[1]), ("Z",)]))
+        art.stroke(GRAFTON_DEEP, segment(sh, el, 0.1, 0.9), 0.5, 0.5)
+    # Folds in the hide where a neck would be, and at the waist, as on a seal.
+    art.stroke(GRAFTON_DEEP, "".join([
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in (lean(42, 15.5), lean(46, 16.8), lean(50, 17.2), lean(54, 16.8), lean(58, 15.5))),
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in (lean(44, 19.6), lean(50, 20.6), lean(56, 19.6))),
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in (lean(39, 57), lean(45, 58.4), lean(52, 58.6), lean(60, 57.4))),
+    ]), 0.6, 0.6)
+    # The wet-looking sheen of the hide: moonlight along the top and down the near side.
+    art.stroke(GRAFTON_MOON, "".join([
+        "M" + "L".join(f"{f(x + 0.8)},{f(y + 0.4)}" for x, y in left[:8]),
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in (lean(44, 12), lean(47, 10.6), lean(50, 10.2))),
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in (lean(42, 28), lean(41.5, 36), lean(42, 44))),
+    ]), 1.0, 0.7)
+    return art
+
+
+# ---- Flatwoods Monster ------------------------------------------------------------------------------
+# What Kathleen May and the boys met on the hilltop in 1952: ten feet tall and man-shaped, under a
+# great pointed hood shaped like the ace of spades, its face glowing orange-red with two brighter
+# eyes, a dark green body that falls in stiff pleats like a skirt, and small arms ending in long
+# claws. It glided rather than walked, so it hangs just off the ground, bobbing, the hem stirring
+# over a faint mist, the glow of its face pulsing. Its frames loop on the clock.
+
+FLATWOODS_BODY = "#1C2A1E"
+FLATWOODS_PLEAT = "#30432F"
+FLATWOODS_FACE = "#D9673B"
+FLATWOODS_EYES = "#F6E27F"
+
+
+def flatwoods_monster(phase):
+    art = Art()
+    bob = -(1.4 + 1.2 * math.sin(phase))
+    glow = 0.5 + 0.5 * math.sin(phase * 2)
+
+    # A faint mist on the ground under it, thinner as it rises.
+    art.fill("#9FB8A0", path([("M", 30, GROUND), ("C", 36, GROUND - 2.2, 64, GROUND - 2.2, 70, GROUND),
+                              ("C", 64, GROUND + 0.8, 36, GROUND + 0.8, 30, GROUND), ("Z",)]), round(0.14 + 0.06 * (1 + bob / 2.6), 3))
+
+    # The hood: the ace of spades, its point high above the head and its two lobes behind the shoulders.
+    hood = path([("M", 50, 5), ("C", 47.5, 12, 36, 18, 34.5, 28), ("C", 33.8, 35, 38.5, 40.5, 44, 40),
+                 ("C", 47, 39.6, 49, 38, 50, 36.5), ("C", 51, 38, 53, 39.6, 56, 40), ("C", 61.5, 40.5, 66.2, 35, 65.5, 28),
+                 ("C", 64, 18, 52.5, 12, 50, 5), ("Z",)], 0, bob)
+    art.fill(INK, hood)
+    art.stroke(DETAIL, path([("M", 50, 9), ("C", 48, 15, 40, 20, 39, 28), ("M", 50, 9), ("C", 52, 15, 60, 20, 61, 28)], 0, bob), 0.8, 0.9)
+
+    # The body, falling from narrow shoulders and flaring like a skirt to a stirring hem.
+    left, right = [], []
+    for k in range(12):
+        y = 38 + 54 * k / 11
+        t = k / 11
+        half = 8.5 + 7 * t ** 1.2
+        stir = 0.9 * t * t * math.sin(phase * 2 - t * 3)
+        left.append((50 - half + stir, y + bob))
+        right.append((50 + half + stir, y + bob))
+    hem = [(left[-1][0] + (right[-1][0] - left[-1][0]) * k / 6, 92 + bob + 0.8 * math.sin(phase * 2 + k * 1.4) * (k % 2))
+           for k in range(1, 6)]
+    art.fill(FLATWOODS_BODY, poly(left + hem + list(reversed(right))))
+    # The stiff pleats, fanning out to the hem.
+    pleats = ""
+    for k in (-2, -1, 0, 1, 2):
+        top_ = (50 + k * 2.6, 42 + bob)
+        foot = (50 + k * 5.6 + 0.9 * math.sin(phase * 2 - 3), 91 + bob)
+        pleats += f"M{f(top_[0])},{f(top_[1])}L{f(foot[0])},{f(foot[1])}"
+    art.stroke(FLATWOODS_PLEAT, pleats, 0.9, 0.9)
+    art.stroke(MOON, "M" + "L".join(f"{f(x + 0.7)},{f(y)}" for x, y in left[:9]), 0.8, 0.4)
+
+    # Small arms held out from the sides, long claws flexing.
+    flex = math.sin(phase * 2 + 0.8)
+    for side in (-1, 1):
+        sh = (50 + side * 8, 44 + bob)
+        el = (50 + side * 13, 52 + bob)
+        wr = (50 + side * 15, 58 + bob + flex * 0.6)
+        art.fill(FLATWOODS_BODY, capsule(sh, el, 2.4, 1.9) + capsule(el, wr, 1.9, 1.4))
+        claws = ""
+        for k in (-1, 0, 1):
+            a = side * (-6 + k * 16) - 10 * side * flex
+            mid = ray(wr, a, 3.2)
+            tip = ray(mid, a + side * (14 + 8 * flex), 3.2)
+            claws += f"M{f(wr[0])},{f(wr[1])}Q{f(mid[0])},{f(mid[1])} {f(tip[0])},{f(tip[1])}"
+        art.stroke(INK, claws, 0.7)
+
+    # The face in the opening of the hood: a pulsing orange-red glow, and two brighter eyes.
+    art.fill(FLATWOODS_FACE, circle((50, 27 + bob), 10 + 2 * glow), round(0.12 + 0.1 * glow, 3))
+    art.fill(FLATWOODS_FACE, path([("M", 50, 20.5), ("C", 54.5, 20.5, 56, 24, 55.5, 28), ("C", 55, 32, 53, 34.5, 50, 34.5),
+                                   ("C", 47, 34.5, 45, 32, 44.5, 28), ("C", 44, 24, 45.5, 20.5, 50, 20.5), ("Z",)], 0, bob))
+    art.stroke("#8E3A22", path([("M", 46, 31), ("Q", 50, 32.6, 54, 31)], 0, bob), 0.6, 0.8)
+    eyes(art, FLATWOODS_EYES, [(47.6, 26.2 + bob), (52.4, 26.2 + bob)], 2.0 + 0.6 * glow, 1.1)
+    art.stroke(MOON, path([("M", 49.5, 6.5), ("C", 47, 13, 37, 19, 35.5, 28)], 0, bob), 0.8, 0.45)
     return art
 
 
@@ -2568,7 +3292,7 @@ def owl(phase):
 CREATURES = {
     "bigfoot": (bigfoot, "walk", "Bigfoot mid-stride, arms swinging."),
     "prairie_giant": (prairie_giant, "walk", "The Prairie Giant: very tall and thin, long fingers at its sides."),
-    "ringdocus": (ringdocus, "walk", "The Ringdocus: low-slung, high at the shoulders, head carried low, ringed tail."),
+    "ringdocus": (ringdocus, "walk", "The Ringdocus: a lean, shaggy, wolf-like beast, high at the shoulders and sloping to the rump like a hyena."),
     "gumberoo": (gumberoo, "walk", "The Gumberoo: a hairless, coal-black bear, shiny-hided, with ember eyes."),
     "billiwhack": (billiwhack, "walk", "The Billiwhack Monster: upright goat-ape, twisted horns, grey-white hair, cloven hooves."),
     "nightcrawler": (nightcrawler, "walk", "A pair of Fresno Nightcrawlers: small, white, all legs and a head."),
@@ -2578,7 +3302,7 @@ CREATURES = {
     "wimpus": (wimpus, "walk", "The Wimpus: a lead-grey salamander with three feathery horns each side of its head."),
     "chupacabra": (chupacabra, "walk", "The Chupacabra: hairless, grey and hunched, spines down its back, red eyes."),
     "red_ghost": (red_ghost, "walk", "The Red Ghost: a shaggy red camel, pacing, with a dead rider strapped to its hump."),
-    "winged_monster": (winged_monster, "fly", "The Southwest's winged monster: featherless, leathery wings, a crested head and long beak."),
+    "winged_monster": (winged_monster, "fly", "The Southwest's winged monster, side-on: an alligator-like body and long tail, toothed jaws, a huge eye and great membrane wings."),
     "dark_watchers": (dark_watcher, "stand", "A Dark Watcher: a still figure in a wide hat and long cloak, stirred by the wind."),
     "mothman": (mothman, "fly", "Mothman with wings spread and red eyes."),
     "jersey_devil": (jersey_devil, "fly", "The Jersey Devil: leathery wings, a horse-like head and a forked tail."),
@@ -2590,7 +3314,11 @@ CREATURES = {
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),
     "caiman": (caiman, "walk", "A caiman: a small crocodilian on sprawling legs, with a long snout and heavy tail."),
     "kraken": (kraken, "stand", "A kraken: a giant squid's arms rising out of a dark swell, curling and uncurling."),
-    "menehune": (menehune, "walk", "Two Menehune walking at night, each with a stone on the shoulder."),
+    "menehune": (menehune, "walk", "Two Menehune walking at night with stones for a wall, one on the shoulder and one hugged to the chest."),
+    "flatwoods_monster": (flatwoods_monster, "stand", "The Flatwoods Monster: a spade-shaped hood, a glowing face, hovering just off the ground."),
+    "grafton_monster": (grafton_monster, "stand", "The Grafton Monster: tall, smooth and white like a seal, with no head."),
+    "sheepsquatch": (sheepsquatch, "walk", "Sheepsquatch on all fours: dirty white wool, ram's horns and clawed feet."),
+    "ogua": (ogua, "walk", "The Ogua: a giant two-headed turtle with a ridged shell and a long tail, hauled out on the bank."),
 }
 
 # Ordinary animals, written as animal_<name>_<kind>_<NN>.xml so they're never taken for a cryptid.

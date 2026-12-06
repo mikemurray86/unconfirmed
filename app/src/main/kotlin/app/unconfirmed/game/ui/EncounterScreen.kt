@@ -338,6 +338,11 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "caiman" -> CreatureFrames.caiman
     "kraken" -> CreatureFrames.kraken
     "menehune" -> CreatureFrames.menehune
+    // West Virginia's own.
+    "flatwoods-monster" -> CreatureFrames.flatwoodsMonster
+    "grafton-monster" -> CreatureFrames.graftonMonster
+    "sheepsquatch" -> CreatureFrames.sheepsquatch
+    "ogua" -> CreatureFrames.ogua
     else -> CreatureFrames.bigfoot
 }
 
@@ -414,9 +419,10 @@ private val CreatureMotion.beatsPerStride: Double get() = when (this) {
 
 private fun creatureProfile(creatureId: String): CreatureProfile = when (creatureId) {
     // Stride lengths match the walk cycles' art, so the feet stay put on the ground.
-    // The Ringdocus is long and low, so its art fills only half its box from top to bottom.
+    // The Ringdocus is wolf-sized and longer than it is tall, so its art fills a little over half its
+    // box from top to bottom.
     "bigfoot", "mogollon-monster" -> CreatureProfile(CreatureMotion.WALKS, 2.4f, strideMeters = 1.9, footprint = 0.2f)
-    "ringdocus" -> CreatureProfile(CreatureMotion.WALKS, 1.2f, strideMeters = 1.2, fill = 0.5f, footprint = 0.38f)
+    "ringdocus" -> CreatureProfile(CreatureMotion.WALKS, 1.0f, strideMeters = 0.64, fill = 0.58f, footprint = 0.4f)
     "prairie-giant" -> CreatureProfile(CreatureMotion.WALKS, 3.2f, strideMeters = 1.9, footprint = 0.12f)
     "mothman" -> CreatureProfile(CreatureMotion.FLIES, 2.0f, pace = 0.8, footprint = 0.3f)
     "jersey-devil" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 1.2, footprint = 0.28f)
@@ -470,7 +476,8 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         nearness = 0.6,
     )
     "red-ghost" -> CreatureProfile(CreatureMotion.WALKS, 2.6f, strideMeters = 1.6, fill = 0.78f, footprint = 0.32f)
-    "winged-monster" -> CreatureProfile(CreatureMotion.FLIES, 2.0f, pace = 0.6, footprint = 0.4f)
+    // Seen side-on, long-bodied and the size of a small plane, so it's drawn bigger than the others.
+    "winged-monster" -> CreatureProfile(CreatureMotion.FLIES, 4.0f, pace = 0.6, footprint = 0.45f)
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
     "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f)
     "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f)
@@ -507,9 +514,9 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // The caiman is long and very low, so it comes in closer than most.
     "caiman" -> CreatureProfile(
         CreatureMotion.WALKS,
-        0.36f,
-        strideMeters = 0.47,
-        fill = 0.17f,
+        0.45f,
+        strideMeters = 0.4,
+        fill = 0.21f,
         footprint = 0.48f,
         nearness = 0.45,
     )
@@ -519,10 +526,30 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     "menehune" -> CreatureProfile(
         CreatureMotion.WALKS,
         0.9f,
-        strideMeters = 0.52,
-        fill = 0.48f,
+        strideMeters = 0.49,
+        fill = 0.54f,
         footprint = 0.3f,
         nearness = 0.5,
+    )
+    // West Virginia's, measured from the art like the others. The Flatwoods Monster hangs just off
+    // the ground and the Grafton Monster stands at the roadside, so both keep watch from posts. The
+    // Sheepsquatch is on all fours, and the Ogua is long and low, so it comes in closer.
+    "flatwoods-monster" -> CreatureProfile(CreatureMotion.STANDS, 3.0f, fill = 0.92f, footprint = 0.2f)
+    "grafton-monster" -> CreatureProfile(CreatureMotion.STANDS, 2.5f, fill = 0.86f, footprint = 0.18f)
+    "sheepsquatch" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.4f,
+        strideMeters = 0.8,
+        fill = 0.62f,
+        footprint = 0.4f,
+    )
+    "ogua" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.0f,
+        strideMeters = 0.5,
+        fill = 0.34f,
+        footprint = 0.46f,
+        nearness = 0.7,
     )
     "tommyknocker" -> CreatureProfile(
         CreatureMotion.WALKS,
