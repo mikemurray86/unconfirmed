@@ -619,11 +619,12 @@ def ringdocus(phase):
 
 
 # ---- Gumberoo -------------------------------------------------------------------------------------
-# Bigger than a bear and built like one, on four thick legs with a hump at the shoulders, but almost
-# hairless: a smooth, shiny black hide where the moonlight slides along the back instead of catching
-# fur. Flat, round, clawless paws, a stub of a tail, and a slow rolling walk with the head swinging
-# low. Fire is the one thing that kills it, so its eyes glow like embers and a thread of smoke
-# rises off its back.
+# Bigger than a bear and built like one, but rounder: a high hump at the shoulders, the back sloping
+# away to a lower rump, and a heavy belly that sags between thick, pillar-like legs. Almost hairless:
+# a smooth, shiny black hide, tough as rubber, where the moonlight slides along the back instead of
+# catching fur. Flat, round, clawless paws, a stub of a tail, and a slow rolling walk with the head
+# swinging low. Fire is the one thing that kills it, so its eyes glow like embers and threads of smoke
+# rise off its back.
 
 
 def gumberoo(phase):
@@ -634,7 +635,7 @@ def gumberoo(phase):
         a = -20 * math.sin(ph)
         elbow = ray(shoulder, a + 4, 17)
         lift = max(0.0, math.sin(ph - math.pi * 0.6)) ** 1.3
-        wrist = ray(elbow, a - 10 * lift, 15)
+        wrist = ray(elbow, a - 10 * lift, 14)
         # The paw sits flat on the ground in stance and curls back under as it swings forward.
         toe = ray(wrist, 90 - 70 * lift, 5)
         return elbow, wrist, toe
@@ -643,9 +644,9 @@ def gumberoo(phase):
         a = 6 - 20 * math.sin(ph)
         knee = ray(hip, a + 14, 15)
         lift = max(0.0, math.sin(ph - math.pi * 0.6)) ** 1.3
-        ankle = ray(knee, a - 14 - 30 * lift, 13)
+        ankle = ray(knee, a - 14 - 30 * lift, 12)
         # Flat-footed like a bear: the whole sole goes down, heel and all.
-        toe = ray(ankle, 90 - 55 * lift + 0.5 * a, 7)
+        toe = ray(ankle, 90 - 55 * lift + 0.5 * a, 6.5)
         return knee, ankle, toe
 
     rise = 1.0 * math.sin(2 * phase + 0.5)
@@ -656,8 +657,10 @@ def gumberoo(phase):
         "fn": fore_leg(fore_near, sh), "ff": fore_leg(fore_far, sh),
         "hn": hind_leg(hind_near, hp), "hf": hind_leg(hind_far, hp),
     }
-    # The paws are round, so their lowest edge is a radius below the bones.
-    low = lowest([p for l in legs.values() for p in l]) + 3.0
+    # The paws are big and round, so their lowest edge is a radius below the bones: the wrist and
+    # ankle are wider than the toe.
+    joint_r = {"f": 4.6, "h": 4.4}
+    low = max(max(l[1][1] + joint_r[k[0]], l[2][1] + 4.0) for k, l in legs.items())
     off = (56.0, GROUND - low)
 
     def place(p):
@@ -666,69 +669,80 @@ def gumberoo(phase):
     body = Frame(place((0, rise)), pitch)
     # The head swings low and rises again, twice each stride, as a bear's does.
     nod = 4.0 * math.sin(2 * phase - 0.6)
-    head = Frame(body(-30, 1), -6 + nod)
+    head = Frame(body(-27, -1), -8 + nod)
     art = Art()
 
     def fore_parts(l, color):
         e, w, t = (place(p) for p in l)
         s = body(-19, 6)
-        art.fill(color, capsule(s, e, 8.0, 5.4) + capsule(e, w, 5.2, 4.0) + capsule(w, t, 3.6, 3.0))
-        return e, w
+        art.fill(color, capsule(s, e, 10.5, 7.0) + capsule(e, w, 6.6, 5.4) + capsule(w, t, 4.6, 4.0))
+        return e, w, t
 
     def hind_parts(l, color):
         k, a, t = (place(p) for p in l)
         s = body(19, 8)
-        art.fill(color, capsule(s, k, 9.5, 5.8) + capsule(k, a, 5.4, 3.8) + capsule(a, t, 3.4, 3.0))
-        return k, a
+        art.fill(color, capsule(s, k, 12.0, 7.2) + capsule(k, a, 6.8, 5.0) + capsule(a, t, 4.4, 4.0))
+        return k, a, t
 
     fore_parts(legs["ff"], FAR)
     hind_parts(legs["hf"], FAR)
 
     torso = shape(body, [
-        ("M", -33, 4), ("C", -32, -6, -26, -15, -15, -17), ("C", -6, -18.5, 4, -15, 13, -13),
-        ("C", 23, -11, 31, -7, 33, 1), ("C", 34, 9, 29, 15, 21, 16), ("C", 8, 18.5, -8, 18.5, -20, 16),
-        ("C", -27, 14, -33, 11, -33, 4), ("Z",),
+        ("M", -30, 2), ("C", -31, -8, -26, -17, -16, -19.5), ("C", -8, -21, -2, -18, 6, -16.5),
+        ("C", 18, -15, 30, -11, 33, -1), ("C", 35, 8, 30, 15, 22, 17), ("C", 12, 21.5, -6, 22.5, -18, 18),
+        ("C", -26, 15, -30, 10, -30, 2), ("Z",),
     ])
-    stub = shape(body, [("M", 31, -5), ("C", 35, -6, 37, -3, 35, 0), ("L", 32, 0), ("Z",)])
+    stub = shape(body, [("M", 32, -4), ("C", 35, -4.5, 36, -2, 34.5, -0.5), ("L", 32.5, 0), ("Z",)])
+    # A broad, flat skull and a short, thick muzzle, the head held low on a neck as thick as itself.
+    neck = poly([body(-24, -15), head(6, -9), head(6, 6), body(-28, 10)])
     skull = shape(head, [
-        ("M", 5, -6), ("C", 2, -10, -5, -10.5, -9, -8), ("C", -12, -6, -14, -4.5, -17, -3.5),
-        ("C", -19.5, -2.5, -19.5, 1.5, -17, 2.5), ("C", -13, 4, -9, 6, -4, 6.5), ("C", 2, 7, 6, 4, 5, -6), ("Z",),
+        ("M", 6, -8), ("C", 2, -12.5, -6, -12.5, -10, -9.5), ("C", -12, -8, -13, -6.5, -15, -5.6),
+        ("C", -18, -4.6, -21, -4.2, -22, -2.2), ("C", -22.6, -0.2, -21.6, 1.4, -19.5, 1.8),
+        ("C", -17, 3.6, -13, 5.6, -8, 6.5), ("C", 0, 8, 7, 5, 6, -8), ("Z",),
     ])
-    ears = circle(head(0.5, -8.5), 2.4) + circle(head(3.5, -7.5), 2.0)
-    art.fill(INK, torso + stub + skull + ears)
-    fore_parts(legs["fn"], INK)
-    hk, ha = hind_parts(legs["hn"], INK)
+    ears = circle(head(-2.5, -11), 2.8) + circle(head(2, -10.5), 2.4)
+    art.fill(INK, torso + stub + neck + skull + ears)
+    art.fill(DETAIL, shape(head, [("M", -22.3, -3.4), ("C", -21.4, -4.4, -19.8, -4.2, -19.6, -2.8), ("C", -20.2, -1.6, -21.8, -1.6, -22.3, -3.4), ("Z",)]))
+    fe, fw, ft = fore_parts(legs["fn"], INK)
+    hk, ha, ht = hind_parts(legs["hn"], INK)
 
-    # No fur, so the detail is the hide itself: folds at the neck and behind the shoulder, and the
-    # pads of the near paws.
+    # No fur, so the detail is the hide itself: rolls of it at the neck, a crease behind the
+    # shoulder and in front of the haunch, the mouth, and the edge of each broad, clawless paw.
     art.stroke(DETAIL, "".join([
-        shape(body, [("M", -27, -6), ("Q", -24, 1, -26, 9)]),
-        shape(body, [("M", -23, -9), ("Q", -19, -1, -21, 8)]),
-        shape(body, [("M", 8, -10), ("Q", 11, 0, 7, 12)]),
-        shape(head, [("M", -16, -0.5), ("L", -10, 0.5)]),
+        shape(body, [("M", -25, -11), ("Q", -22.5, -4, -25, 3)]),
+        shape(body, [("M", -21, -14), ("Q", -18, -7, -20, 1)]),
+        shape(body, [("M", -10, 6), ("Q", -8, 12, -11, 17)]),
+        shape(body, [("M", 10, 2), ("Q", 13, 9, 11, 15)]),
+        shape(head, [("M", -19.5, 1.6), ("C", -17, 2.6, -14, 2.8, -11.5, 1.6)]),
+        shape(head, [("M", -14.5, -5.4), ("Q", -12, -2.5, -9, -3)]),
     ]), 0.9, 0.9)
-    # The shine that makes it look hairless: a long highlight down the back, and more on the head,
-    # the rump and the near limbs.
+    # The shine that makes it look hairless and rubbery: broad soft sheen with a bright line along
+    # the hump, the back, the head and the near limbs.
     art.stroke(MOON, "".join([
-        shape(body, [("M", -29, -4), ("C", -26, -12, -19, -16, -10, -16.5)]),
-        shape(body, [("M", -4, -16), ("C", 6, -14.5, 18, -12, 27, -8)]),
-        shape(head, [("M", -2, -8.5), ("C", -6, -9, -10, -7, -14, -4.5)]),
-        side_stroke(hk, ha, 5.4, 0.1, 0.9, 1, inset=0.6),
-    ]), 1.1, 0.55)
-    art.stroke(MOON, shape(body, [("M", -18, -13), ("C", -12, -15, -6, -15, -1, -14)]), 2.2, 0.25)
-    # A thread of smoke off its back, drifting up and back as it walks.
-    base = body(4, -15)
-    pts = [base]
-    for i in range(1, 7):
-        t = i / 6
-        # The curl travels up the thread once a stride, so the cycle loops cleanly.
-        pts.append((base[0] + 3.5 * t + 1.6 * t * math.sin(phase - i * 0.9), base[1] - 13 * t))
-    smoke = f"M{f(pts[0][0])},{f(pts[0][1])}" + "".join(
-        f"Q{f(pts[i][0])},{f(pts[i][1])} {f((pts[i][0] + pts[i + 1][0]) / 2)},{f((pts[i][1] + pts[i + 1][1]) / 2)}"
-        for i in range(1, 6)
-    )
-    art.stroke("#8A8378", smoke, 1.1, 0.5)
-    eyes(art, "#E8743B", [head(-10, -4)], 2.0, 0.75)
+        shape(body, [("M", -27, -6), ("C", -25, -13, -20, -18, -12, -19.6)]),
+        shape(body, [("M", -3, -18.2), ("C", 6, -16.6, 18, -14.6, 28, -9)]),
+        shape(head, [("M", 1, -11.2), ("C", -4, -12, -9, -10, -13, -6.8)]),
+        shape(head, [("M", -15.5, -5.8), ("C", -18, -4.9, -20.5, -4.4, -21.6, -3)]),
+        side_stroke(hk, ha, 6.8, 0.1, 0.7, 1, inset=0.8),
+        side_stroke(fe, fw, 6.6, 0.15, 0.7, 1, inset=0.8),
+    ]), 1.0, 0.55)
+    art.stroke(MOON, shape(body, [("M", -20, -16), ("C", -14, -19, -6, -18.5, 2, -16.4)]), 2.6, 0.22)
+    art.stroke(MOON, shape(body, [("M", 20, -11), ("C", 26, -8, 30, -4, 30.5, 2)]), 2.2, 0.15)
+    # Threads of smoke off its back, drifting up and back as it walks.
+    smoke = ""
+    for base, height, drift, lag in ((body(2, -17), 15, 4.0, 0.0), (body(12, -15.5), 10, 3.0, 1.7)):
+        pts = [base]
+        for i in range(1, 7):
+            t = i / 6
+            # The curl travels up the thread once a stride, so the cycle loops cleanly.
+            pts.append((base[0] + drift * t + 1.8 * t * math.sin(phase - lag - i * 0.9), base[1] - height * t))
+        smoke += f"M{f(pts[0][0])},{f(pts[0][1])}" + "".join(
+            f"Q{f(pts[i][0])},{f(pts[i][1])} {f((pts[i][0] + pts[i + 1][0]) / 2)},{f((pts[i][1] + pts[i + 1][1]) / 2)}"
+            for i in range(1, 6)
+        )
+    art.stroke("#8A8378", smoke, 2.2, 0.22)
+    art.stroke("#A59D90", smoke, 0.9, 0.5)
+    eyes(art, "#E8743B", [head(-12, -6.4)], 1.9, 0.7)
     return art
 
 
@@ -1920,14 +1934,44 @@ def winged_monster(phase):
 
 
 # ---- Thunderbird -----------------------------------------------------------------------------------
-# An enormous bird with a hooked beak, the long primaries spread like fingers. Big slow beats.
+# An enormous dark bird, condor-built: broad wings with a deep row of secondaries along the trailing
+# edge and long primaries splayed like fingers at the tip. The head is turned aside in profile to show
+# the long hooked beak, and a pale ruff rings the base of the neck (the 1977 Lawndale witnesses
+# described a black bird with a white ring around its neck). Big slow beats.
 
-BIRD_WING = [(0, -2), (12, -4.5), (24, -4.5), (31, -3), (31, 12), (27, 12), (24, 15.5), (21, 13), (18, 16),
-             (15, 13.5), (12, 16), (9, 13.5), (6, 15), (3, 13), (0, 12)]
-PRIMARIES = [(27, -3, 44, -1.5, 2.4), (28, 0, 43, 3.5, 2.4), (29, 3.5, 41.5, 8, 2.3), (29, 7, 39, 12, 2.2), (29, 10, 36, 15, 2.1)]
+TB_COAT = "#33281F"
+TB_DARK = "#271E17"
+TB_COVERT = "#41342A"
+TB_DETAIL = "#56473B"
+TB_RUFF = "#968E80"
+TB_BEAK = "#7D705D"
+TB_TALON = "#6A5F50"
 
 
-@coat("#33281F", "#251D17", "#54453A")
+def scallops(x0, x1, y0, y1, count, depth):
+    """A feathered trailing edge from x0 back to x1: rounded tips at y0..y1 with notches `depth` up."""
+    pts = []
+    for i in range(count):
+        a, b = i / count, (i + 1) / count
+        xa, xb = x0 + (x1 - x0) * a, x0 + (x1 - x0) * b
+        ya, yb = y0 + (y1 - y0) * a, y0 + (y1 - y0) * b
+        pts += [(xa, ya - depth), (xa + (xb - xa) * 0.3, ya + (yb - ya) * 0.3), (xa + (xb - xa) * 0.7, ya + (yb - ya) * 0.7)]
+    pts.append((x1, y1 - depth))
+    return pts
+
+
+# The wing flat: leading edge out to the wrist and hand, then the secondaries back along the trailing
+# edge, deepest at mid-wing as on a condor.
+TB_SECONDARIES = scallops(28, 0, 12, 14, 10, 2.4)
+TB_SECONDARIES = [(x, y + 2.5 * math.sin(math.pi * (28 - x) / 28)) for x, y in TB_SECONDARIES]
+BIRD_WING = [(0, -2.5), (6, -4), (12, -5.2), (18, -5.6), (24, -4.6), (30, -3), (31.5, 3), (30.5, 9)] + TB_SECONDARIES
+TB_COVERTS = [(0, -2), (6, -3.5), (12, -4.7), (18, -5.1), (24, -4.1), (29.5, -2.5), (30, 1)] + \
+    [(x, y + 0.5 * math.sin(math.pi * (29 - x) / 29)) for x, y in scallops(29, 0, 5.5, 5, 12, 1.6)]
+# Primaries: base along the hand, angle below the span line (degrees), and length.
+PRIMARIES = [(28.5, -2.6, -6, 13.5), (29.5, -0.5, 2, 15.5), (30.3, 1.6, 10, 16), (30.5, 3.8, 18, 15.5),
+             (30.3, 5.8, 27, 14.5), (29.8, 7.6, 36, 13), (29, 9.2, 45, 11.5)]
+
+
 def thunderbird(phase):
     bob = 4.5 * math.sin(phase - 0.5)
     angle = wingbeat(phase, 10, 30, 47, 1.0, droop=10)
@@ -1939,41 +1983,78 @@ def thunderbird(phase):
 
     # The tail fans out under the body, tilting a touch as the bird steers.
     tilt = 3 * math.sin(phase * 0.5)
-    tail = [("M", 46, 56), ("L", 39, 72 + tilt), ("L", 43, 74 + tilt * 0.5), ("L", 47, 73), ("L", 50, 76),
-            ("L", 53, 73), ("L", 57, 74 - tilt * 0.5), ("L", 61, 72 - tilt), ("L", 54, 56), ("Z",)]
-    art.fill(INK, path(tail, 0, bob))
-    for w in (wl, wr):
-        art.fill(INK, w.poly(BIRD_WING))
-        for x0, y0, x1, y1, r in PRIMARIES:
-            # Splayed further apart as the wing opens, closed into a blade on the downstroke.
-            ys = (y1 - y0 * 0.2) * (0.75 + 0.35 * spread)
-            mid = w(x0 + (x1 - x0) * 0.5, y0 + (ys + y0 * 0.2 - y0) * 0.5)
-            art.fill(INK, capsule(w(x0, y0), mid, r, r * 0.85) + capsule(mid, w(x1, y0 * 0.2 + ys), r * 0.85, r * 0.45))
-    coverts = [[(2, 3), (14, 1), (27, 2)], [(2, 7), (14, 6), (28, 7)]]
-    art.stroke(DETAIL, "".join(w.line(c) for w in (wl, wr) for c in coverts), 0.8, 0.9)
-    art.stroke(MOON, wl.line([(1, -2), (12, -4.6), (24, -4.6), (30, -3.2)]), 0.8, 0.45)
-    art.stroke(MOON, wr.line([(1, -2), (12, -4.6), (24, -4.6), (30, -3.2)]), 0.7, 0.25)
+    tail = [("M", 46, 55), ("L", 39.5, 71 + tilt), ("L", 42, 73.5 + tilt * 0.7), ("L", 44.5, 72.5 + tilt * 0.4),
+            ("L", 47, 75), ("L", 50, 73.5), ("L", 53, 75), ("L", 55.5, 72.5 - tilt * 0.4), ("L", 58, 73.5 - tilt * 0.7),
+            ("L", 60.5, 71 - tilt), ("L", 54, 55), ("Z",)]
+    art.fill(TB_COAT, path(tail, 0, bob))
+    art.stroke(TB_DETAIL, path([("M", 47.5, 60), ("L", 43, 71), ("M", 50, 60), ("L", 50, 72), ("M", 52.5, 60), ("L", 57, 71)], 0, bob), 0.7, 0.8)
 
-    body = [("M", 50, 36), ("C", 55, 36, 58, 40, 58, 46), ("C", 58, 52, 55.5, 58, 50, 59), ("C", 44.5, 58, 42, 52, 42, 46),
-            ("C", 42, 40, 45, 36, 50, 36), ("Z",)]
-    head = [("M", 50, 27), ("C", 54, 27, 56, 30, 55.5, 34), ("L", 54, 38), ("L", 46, 38), ("L", 44.5, 34.5),
-            ("L", 41, 34), ("C", 39.5, 34.5, 39, 36.5, 40, 37.5), ("C", 40.5, 36.6, 41.4, 36.4, 42.4, 36.7),
-            ("L", 44.6, 36.4), ("L", 44.4, 33), ("C", 44.4, 29.5, 46.5, 27, 50, 27), ("Z",)]
-    art.fill(INK, path(body, 0, bob) + path(head, 0, bob))
-    # Talons drawn up under the body, flexing with each beat.
+    for w in (wl, wr):
+        for bx, by, th, ln in PRIMARIES:
+            # Splayed further apart as the wing opens, closed into a blade on the downstroke.
+            a = math.radians(th * (0.45 + 0.75 * spread))
+            l = ln * (0.92 + 0.08 * spread)
+            mid = (bx + math.cos(a) * l * 0.55, by + math.sin(a) * l * 0.55)
+            # The tips lift a touch, bent up by the air.
+            tip = (bx + math.cos(a) * l, by + math.sin(a) * l - 1.2)
+            art.fill(TB_COAT, capsule(w(bx, by), w(*mid), 2.0, 1.6) + capsule(w(*mid), w(*tip), 1.6, 0.5))
+        art.fill(TB_COAT, w.poly(BIRD_WING))
+        art.fill(TB_COVERT, w.poly(TB_COVERTS))
+        # The separations between the secondaries, from under the coverts to each notch.
+        notches = TB_SECONDARIES[0::3]
+        art.stroke(TB_DETAIL, "".join(w.line([(x + 0.3, 5.5), (x, y)], 3) for x, y in notches[1:-1:2]), 0.6, 0.55)
+        art.stroke(TB_DETAIL, w.line([(1, 1), (10, -0.5), (20, -1), (28, 0)]), 0.6, 0.6)
+    art.stroke(MOON, wl.line([(1, -2.5), (12, -5.3), (18, -5.7), (24, -4.7), (30, -3.1)]), 0.8, 0.45)
+    art.stroke(MOON, wr.line([(1, -2.5), (12, -5.3), (18, -5.7), (24, -4.7), (30, -3.1)]), 0.7, 0.25)
+
+    body = [("M", 50, 36), ("C", 55.5, 36, 58, 40.5, 58, 46), ("C", 58, 52, 55, 57.5, 50, 58.5),
+            ("C", 45, 57.5, 42, 52, 42, 46), ("C", 42, 40.5, 44.5, 36, 50, 36), ("Z",)]
+    art.fill(TB_COAT, path(body, 0, bob))
+    # Breast feathers, rows of small chevrons.
+    chevrons = []
+    for row, (y, xs) in enumerate([(43, (46, 50, 54)), (47.5, (44.5, 48, 52, 55.5)), (52, (47, 50.5, 53.5))]):
+        for x in xs:
+            chevrons += [("M", x - 1.3, y), ("L", x, y + 1.3), ("L", x + 1.3, y)]
+    art.stroke(TB_DETAIL, path(chevrons, 0, bob), 0.6, 0.85)
+    art.stroke(MOON, path([("M", 42.7, 43), ("C", 42.5, 48, 43.5, 52.5, 46, 56)], 0, bob), 0.8, 0.4)
+
+    # Feathered legs drawn up under the body, talons flexing with each beat.
+    art.fill(TB_DARK, capsule((46.8, 54.5 + bob), (47.2, 58.5 + bob), 2.2, 1.6) + capsule((53.2, 54.5 + bob), (52.8, 58.5 + bob), 2.2, 1.6))
     grip = 0.5 + 0.5 * math.sin(phase - 1.8)
     talons = ""
-    for side in (-1, 1):
-        x = 50 + side * 3.5
-        talons += f"M{f(x)},{f(57 + bob)}L{f(x)},{f(61 + bob)}"
+    for x in (47, 53):
         for k in (-1.6, 0, 1.6):
-            talons += f"M{f(x)},{f(61 + bob)}Q{f(x + k * 1.2)},{f(63 + bob)} {f(x + k * (0.6 + 0.6 * grip))},{f(64 + bob - grip)}"
-    art.stroke(INK, talons, 1.0)
-    art.stroke(DETAIL, path([("M", 45, 40), ("Q", 50, 43, 55, 40), ("M", 45.5, 45), ("L", 47, 47.5), ("M", 50, 45.5),
-                             ("L", 50, 48), ("M", 54.5, 45), ("L", 53, 47.5), ("M", 46.5, 51), ("L", 48, 53), ("M", 53.5, 51),
-                             ("L", 52, 53), ("M", 47, 62), ("L", 45, 70), ("M", 50, 62), ("L", 50, 72), ("M", 53, 62), ("L", 55, 70)], 0, bob), 0.8, 0.9)
-    art.stroke(MOON, path([("M", 45, 31), ("C", 46, 28.5, 48, 27, 50, 27), ("M", 42.6, 43), ("C", 42.4, 48, 43.5, 53, 46, 56.5)], 0, bob), 0.8, 0.45)
-    eyes(art, "#F2C14E", [(47, 32 + bob)], 2, 0.7)
+            talons += f"M{f(x)},{f(59 + bob)}Q{f(x + k * 1.2)},{f(61.5 + bob)} {f(x + k * (0.6 + 0.6 * grip))},{f(62.5 + bob - grip)}"
+    art.stroke(TB_TALON, talons, 0.9)
+
+    # The neck rises out of a pale ruff, the head turned to look ahead along the flight.
+    nod = 4 * math.sin(phase - 1.2)
+    art.fill(TB_DARK, capsule((50, 39 + bob), (49.5, 31 + bob), 3.6, 3.0))
+    # A soft collar of pale feathers, rounded lobes overlapping the dark breast.
+    ruff = [(43.8, 38.5)]
+    for i in range(7):
+        t0, t1 = i / 7, (i + 1) / 7
+        sag = 1.2 * math.sin(math.pi * (t0 + t1) / 2)
+        x0, x1 = 43.8 + 12.4 * t0, 43.8 + 12.4 * t1
+        ruff += [(x0 + (x1 - x0) * 0.25, 40.2 + sag), (x0 + (x1 - x0) * 0.75, 40.2 + sag), (x1, 39 + 1.2 * math.sin(math.pi * t1))]
+    ruff += [(56.2, 38.5), (55, 35.6), (50, 34.2), (45, 35.6)]
+    art.fill(TB_RUFF, poly(ruff, 0, bob))
+    art.stroke(MOON, path([("M", 44.6, 37.4), ("C", 46, 35.4, 48, 34.8, 50, 34.8)], 0, bob), 0.6, 0.5)
+
+    hf = Frame((49.5, 29 + bob), nod)
+    head = [("M", 4, -1), ("C", 4, -4.8, 1, -6.2, -2, -6), ("C", -4.4, -5.8, -5.8, -4.4, -6.2, -2.4),
+            ("L", -6.2, 1.8), ("C", -4.5, 3.6, -1.5, 4.6, 1.5, 4.6), ("C", 3.4, 4.2, 4, 2, 4, -1), ("Z",)]
+    art.fill(TB_COAT, shape(hf, head))
+    upper = [("M", -5.6, -2.8), ("C", -8.8, -3.4, -12.4, -2.6, -13.8, 0.2), ("C", -14.4, 1.5, -14, 2.9, -13, 3.6),
+             ("C", -13, 2.4, -12.5, 1.4, -11.6, 1.1), ("L", -5.8, 1.3), ("Z",)]
+    lower = [("M", -5.8, 1.3), ("L", -11.2, 1.3), ("C", -9.8, 2.6, -7.8, 3, -5.8, 2.8), ("Z",)]
+    art.fill(TB_BEAK, shape(hf, upper) + shape(hf, lower))
+    art.stroke(TB_DARK, shape(hf, [("M", -5.8, 1.3), ("L", -11.2, 1.3)]), 0.5)
+    # A heavy brow over the eye gives the hawk's glare.
+    art.stroke(TB_DARK, shape(hf, [("M", -5.6, -3.3), ("C", -4, -4, -2, -3.8, -0.6, -3)]), 1.0)
+    art.stroke(MOON, shape(hf, [("M", -5.6, -3.6), ("C", -4.6, -5.6, -1.5, -6.4, 1, -5.6)]), 0.8, 0.45)
+    art.stroke(MOON, shape(hf, [("M", -6.6, -3.2), ("C", -9, -3.6, -12, -2.8, -13.4, -0.4)]), 0.5, 0.35)
+    eyes(art, "#F2C14E", [hf(-3, -1.8)], 1.8, 0.65)
     return art
 
 
@@ -1984,6 +2065,19 @@ def thunderbird(phase):
 PANTHER_FAR = "#1C1A18"
 PANTHER_DETAIL = "#2E2B27"
 PANTHER_MOON = "#9DA3A8"
+PANTHER_SHEEN = "#3B3D40"
+PANTHER_NOSE = "#2A2624"
+
+
+def capsule_top(chain, r):
+    """A highlight along the upper edge of a chain of capsules, such as a tail."""
+    pts = []
+    for i in range(min(9, len(chain) - 1)):
+        (x0, y0), (x1, y1) = chain[i], chain[i + 1]
+        n = math.hypot(x1 - x0, y1 - y0) or 1e-6
+        # The normal on the upper side of a tail running back and down.
+        pts.append((x0 + (y1 - y0) / n * r * 0.6, y0 - (x1 - x0) / n * r * 0.6))
+    return "M" + "L".join(f"{f(x)},{f(y)}" for x, y in pts)
 
 
 def black_panther(phase):
@@ -2021,7 +2115,6 @@ def black_panther(phase):
         return (p[0] + off[0], p[1] + off[1])
 
     body = Frame(place((0, rise)), 0.5 * math.sin(2 * phase))
-    head = Frame(body(-24, -4), -4 + 2 * math.sin(2 * phase - 0.4))
     art = Art()
 
     def paw(t, color):
@@ -2044,43 +2137,62 @@ def black_panther(phase):
     fore_parts(legs["ff"], PANTHER_FAR)
     hind_parts(legs["hf"], PANTHER_FAR)
 
-    # The tail hangs low from the rump, nearly to the ground, then the last part curls up.
-    tail = [body(23, -4)]
-    angle = -38.0
-    for i in range(12):
-        angle += (2.0 if i < 7 else -17) + 3 * math.sin(phase - i * 0.5)
-        tail.append(ray(tail[-1], angle, 2.7))
-    art.fill(INK, "".join(capsule(tail[i], tail[i + 1], 2.4 - i * 0.07, 2.3 - i * 0.07) for i in range(12)))
+    # The tail hangs low from the rump, nearly to the ground, then the last part curls up. It is
+    # thick and long, near two thirds the length of the body, and sways a little with the walk.
+    tail = [body(23, -5)]
+    angle = -30.0
+    for i in range(15):
+        angle += (1.2 if i < 9 else -15) + 3 * math.sin(phase - i * 0.45)
+        tail.append(ray(tail[-1], angle, 2.6))
+    art.fill(INK, "".join(capsule(tail[i], tail[i + 1], 2.7 - i * 0.06, 2.64 - i * 0.06) for i in range(15)))
 
-    # A long, level back, deep chest and a tucked-up belly.
+    # A long back: the shoulder blades ride up as each foreleg takes the weight, a dip behind them,
+    # the rump a touch higher, a deep chest and the flank tucked up in front of the haunch.
+    scap = 0.9 + 0.9 * math.cos(fore_near)
     torso = shape(body, [
-        ("M", -24, -2), ("C", -23, -9, -17, -11, -9, -10.5), ("C", 0, -10, 10, -11, 18, -9.5),
-        ("C", 24, -8, 26, -3, 24, 2), ("C", 22, 6, 17, 7, 13, 5.5), ("C", 7, 3.5, 0, 3.5, -6, 6),
-        ("C", -12, 8.5, -19, 8, -22, 5), ("C", -24, 3, -24.5, 1, -24, -2), ("Z",),
+        ("M", -22, -4), ("C", -21, -9, -18, -10.4 - scap, -14, -10.8 - scap), ("C", -10, -11.2, -6, -9.6, 0, -9.6),
+        ("C", 8, -9.6, 14, -11, 19, -10), ("C", 24, -9, 26.5, -4, 25, 1), ("C", 23.5, 5, 19, 7, 14, 5.5),
+        ("C", 8, 3.5, 1, 3.2, -5, 6), ("C", -10, 9, -17, 9.5, -21.5, 6.5), ("C", -24, 4.5, -25.5, 1, -24, -3), ("Z",),
     ])
+    # The head is carried low, at or under the line of the back, on a thick neck. It nods with the step.
+    head = Frame(body(-25, -3), -6 + 2.5 * math.sin(2 * phase - 0.4))
+    neck = poly([body(-15, -10.5 - scap * 0.6), head(1.5, -7), head(2, 2.5), body(-17, 7)])
     skull = shape(head, [
-        ("M", 5, -2), ("C", 4, -6.5, -1, -8, -5, -7.5), ("C", -8.5, -7, -10.5, -5, -11.2, -2.5),
-        ("C", -11.8, -0.5, -11, 1.8, -8.5, 2.6), ("C", -4, 4, 2, 3.5, 5, -2), ("Z",),
+        ("M", 3, -3), ("C", 2, -7.5, -2, -8.6, -6, -8.1), ("C", -8, -7.7, -9, -6.5, -9.6, -4.9),
+        ("C", -10.4, -4.3, -11.6, -3.6, -12.2, -2.3), ("L", -12.4, -0.9), ("C", -12, 0.2, -11.2, 0.6, -10.4, 0.8),
+        ("C", -10.2, 2, -9, 2.8, -7, 2.9), ("C", -4, 3.3, 0, 3, 3, 1), ("Z",),
     ])
-    ears = shape(head, [("M", -1.5, -7.2), ("C", -1.5, -10.5, 1.8, -10.5, 2.3, -6.6), ("Z",)])
-    art.fill(INK, torso + skull + ears)
+    # Short, rounded ears set well back.
+    ears = shape(head, [("M", -3.2, -7.8), ("C", -3, -11, 0.8, -11, 1.2, -7.2), ("Z",)])
+    art.fill(INK, torso + neck + skull + ears)
     fe, fw = fore_parts(legs["fn"], INK)
     hk, hh = hind_parts(legs["hn"], INK)
 
-    # Muscle along the shoulder and haunch, the mouth line and whiskers.
+    # The coat's sheen on the shoulder and haunch, where the muscle rounds out under it.
+    art.fill(PANTHER_SHEEN, shape(body, [("M", -19, -6), ("C", -14, -9.5 - scap, -10, -6, -11, 0), ("C", -12, 4, -16, 5, -18, 2), ("Z",)]), 0.14)
+    art.fill(PANTHER_SHEEN, shape(body, [("M", 12, -7.5), ("C", 19, -9, 24, -5, 22, 0), ("C", 20, 4, 15, 3, 13, -1), ("Z",)]), 0.14)
+    # Muscle lines, the cheek, mouth and the dark nose leather.
     art.stroke(PANTHER_DETAIL, "".join([
-        shape(body, [("M", -18, -4), ("C", -14, -1, -13, 3, -15, 6)]),
+        shape(body, [("M", -17, -5), ("C", -13, -2, -12.5, 2, -14.5, 5.5)]),
         shape(body, [("M", 11, -6), ("C", 17, -4, 19, 0, 16, 4)]),
-        shape(head, [("M", -10.5, 0.8), ("L", -7, 1.2)]),
+        shape(body, [("M", 1, 3.6), ("C", 5, 2.6, 9, 3, 12, 4.4)]),
+        shape(head, [("M", -9.2, -1.4), ("C", -7, -0.2, -4.5, -0.3, -3, -2)]),
+        shape(head, [("M", -10.4, 0.8), ("L", -7.8, 1.2)]),
     ]), 0.7, 0.9)
+    art.fill(PANTHER_NOSE, shape(head, [("M", -12.4, -2.1), ("L", -11.2, -2.4), ("L", -11.3, -0.9), ("L", -12.4, -0.9), ("Z",)]))
     art.stroke(PANTHER_MOON, "".join([
-        shape(body, [("M", -20, -8.5), ("C", -14, -10.5, -4, -10.2, 6, -10.6)]),
-        shape(head, [("M", -1, -7.6), ("C", -5, -7.6, -9, -6, -10.8, -3)]),
+        shape(body, [("M", -20, -8.5), ("C", -18, -10.2 - scap, -15, -10.9 - scap, -12, -10.6)]),
+        shape(body, [("M", -6, -9.7), ("C", 2, -9.8, 9, -10.2, 14, -10.6)]),
+        shape(head, [("M", -1, -8), ("C", -5, -8.5, -8.6, -7, -9.7, -5)]),
+        shape(head, [("M", -10.2, -4.2), ("C", -11.2, -3.6, -12, -2.8, -12.3, -2)]),
         side_stroke(hk, hh, 3.2, 0.1, 0.9, 1, inset=0.4),
         side_stroke(fe, fw, 2.8, 0.1, 0.9, 1, inset=0.4),
+        capsule_top(tail, 2.3),
     ]), 0.6, 0.4)
-    art.stroke("#C9C4B6", shape(head, [("M", -10, 0.4), ("L", -14, -0.6), ("M", -10, 1), ("L", -14, 1.6)]), 0.3, 0.6)
-    eyes(art, "#B8D94A", [head(-7, -3.2)], 1.8, 0.75)
+    art.stroke("#C9C4B6", shape(head, [("M", -10.6, -0.2), ("L", -15, -1.2), ("M", -10.6, 0.4), ("L", -15, 1.0), ("M", -10.4, 0.9), ("L", -14.4, 2.6)]), 0.25, 0.55)
+    # A narrow eye under a heavy brow, the green eyeshine.
+    art.stroke(PANTHER_DETAIL, shape(head, [("M", -9.4, -5.6), ("C", -8, -6.4, -6.4, -6.4, -5.2, -5.6)]), 0.6)
+    eyes(art, "#B8D94A", [head(-7.4, -4.4)], 1.4, 0.55)
     return art
 
 
@@ -3293,7 +3405,7 @@ CREATURES = {
     "bigfoot": (bigfoot, "walk", "Bigfoot mid-stride, arms swinging."),
     "prairie_giant": (prairie_giant, "walk", "The Prairie Giant: very tall and thin, long fingers at its sides."),
     "ringdocus": (ringdocus, "walk", "The Ringdocus: a lean, shaggy, wolf-like beast, high at the shoulders and sloping to the rump like a hyena."),
-    "gumberoo": (gumberoo, "walk", "The Gumberoo: a hairless, coal-black bear, shiny-hided, with ember eyes."),
+    "gumberoo": (gumberoo, "walk", "The Gumberoo: a hairless, coal-black bear, round and shiny-hided, with ember eyes and smoke rising off it."),
     "billiwhack": (billiwhack, "walk", "The Billiwhack Monster: upright goat-ape, twisted horns, grey-white hair, cloven hooves."),
     "nightcrawler": (nightcrawler, "walk", "A pair of Fresno Nightcrawlers: small, white, all legs and a head."),
     "lake_chelan": (lake_chelan, "walk", "The Lake Chelan Monster: a pale dragon on sprawling clawed legs, plated back, long tail."),
@@ -3306,8 +3418,8 @@ CREATURES = {
     "dark_watchers": (dark_watcher, "stand", "A Dark Watcher: a still figure in a wide hat and long cloak, stirred by the wind."),
     "mothman": (mothman, "fly", "Mothman with wings spread and red eyes."),
     "jersey_devil": (jersey_devil, "fly", "The Jersey Devil: leathery wings, a horse-like head and a forked tail."),
-    "thunderbird": (thunderbird, "fly", "A Thunderbird with its wings spread wide."),
-    "black_panther": (black_panther, "walk", "A black panther padding along: a long, low black cat with a heavy tail."),
+    "thunderbird": (thunderbird, "fly", "A Thunderbird with its wings spread wide, hooked beak and a pale ruff at the neck."),
+    "black_panther": (black_panther, "walk", "A black panther padding along: a long, low black cat, head carried low, with a long heavy tail."),
     "dogman": (dogman, "walk", "Dogman: a wolf's head on a man's body, walking upright with a stoop."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),

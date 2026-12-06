@@ -433,8 +433,10 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     "tahoe-tessie" -> CreatureProfile(CreatureMotion.SWIMS, 1.6f)
     // Measured from the art: the Gumberoo's box is mostly empty above its back, the Nightcrawlers
     // are a pair and only the nearer one sets the height, and the Lake Chelan dragon is long and
-    // very low.
-    "gumberoo" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 0.84, fill = 0.73f, footprint = 0.38f)
+    // very low. The Gumberoo was redrawn with a higher shoulder hump, so it fills a little more of
+    // its box (0.73 to 0.77); its paws cover the same ground in art units, so the stride shrinks by
+    // the same ratio to keep its real size (0.84 × 73 / 77 ≈ 0.80 m).
+    "gumberoo" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 0.80, fill = 0.77f, footprint = 0.38f)
     "billiwhack-monster", "lake-worth-monster" -> CreatureProfile(
         CreatureMotion.WALKS,
         2.3f,
