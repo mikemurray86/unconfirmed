@@ -1792,7 +1792,9 @@ private val MOTHMAN = Suspect(
     "Seen around Point Pleasant for thirteen months in 1966 and 1967, most often near the old TNT " +
         "plant and the Silver Bridge. Man-shaped, taller than a man, with great wings folded at its " +
         "back and no neck to speak of. Its red eyes glow in headlights. Leaves no tracks and nothing " +
-        "behind, and its cry is a high squeal, like a fan belt slipping.",
+        "behind, and its cry is a high squeal, like a fan belt slipping. The first witnesses " +
+        "described its wings as leathery, like a bat's or a great bird's; the moth's wings came " +
+        "later, with the name.",
     traits(PRINTS_NONE, CALL_SHRILL, CAM_GLOW, SKETCH_WINGED, SAMPLE_NOTHING),
 )
 

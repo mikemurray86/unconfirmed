@@ -424,8 +424,13 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     "bigfoot", "mogollon-monster" -> CreatureProfile(CreatureMotion.WALKS, 2.4f, strideMeters = 1.9, footprint = 0.2f)
     "ringdocus" -> CreatureProfile(CreatureMotion.WALKS, 1.0f, strideMeters = 0.64, fill = 0.58f, footprint = 0.4f)
     "prairie-giant" -> CreatureProfile(CreatureMotion.WALKS, 3.2f, strideMeters = 1.9, footprint = 0.12f)
-    "mothman" -> CreatureProfile(CreatureMotion.FLIES, 2.0f, pace = 0.8, footprint = 0.3f)
-    "jersey-devil" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 1.2, footprint = 0.28f)
+    // Mothman was "taller than a man", about 2 m. It has no head, so its art runs from the top of the
+    // shoulders to its hanging feet, under three quarters of the box. It mostly glides, with one beat
+    // a cycle, as witnesses said it kept up with cars without flapping.
+    "mothman" -> CreatureProfile(CreatureMotion.FLIES, 2.0f, pace = 0.8, fill = 0.74f, footprint = 0.3f)
+    // The Jersey Devil is drawn side-on, hunched, from the ear tips to the dangling hooves: about
+    // 68 of the 100 units, with the raised wing above that not counted in its height.
+    "jersey-devil" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 1.2, fill = 0.68f, footprint = 0.28f)
     "thunderbird" -> CreatureProfile(CreatureMotion.FLIES, 2.2f, pace = 0.65, footprint = 0.35f)
     "flathead-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.2f)
     "blacktail-monster" -> CreatureProfile(CreatureMotion.SWIMS, 1.2f)
