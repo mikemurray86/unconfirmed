@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -94,6 +93,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -117,9 +117,10 @@ fun CaseSelectionScreen(
     fame: FameStanding? = null,
 ) {
     // The player's press card stands where the game's name would, once there's a name to put on it.
-    val title: @Composable () -> Unit = {
+    val title: @Composable (tilt: Float) -> Unit = { tilt ->
         if (fame != null) {
-            PressCard(fame)
+            // Clear of the clip, which hangs off the badge's left edge.
+            PressCard(fame, Modifier.padding(start = 6.dp), tilt)
         } else {
             Text(
                 "Unconfirmed",
@@ -143,7 +144,7 @@ fun CaseSelectionScreen(
         Column(desk, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).padding(end = 12.dp)) {
-                    if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume) else title()
+                    if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume) else title(-1f)
                 }
                 onChangeWire?.let { InkButton("Change state", it, Modifier.padding(end = 8.dp), fill = Card) }
                 InkButton("Field journal", onOpenJournal)
@@ -157,7 +158,7 @@ fun CaseSelectionScreen(
         // height of the screen.
         Row(desk, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(Modifier.width(RAIL_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                title()
+                title(-1.5f)
                 InkButton("Field journal", onOpenJournal)
                 onChangeWire?.let { WireLink(status, it) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -171,64 +172,13 @@ fun CaseSelectionScreen(
 
     Column(desk, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { title() }
+            Box(Modifier.weight(1f)) { title(-1f) }
             InkButton("Field journal", onOpenJournal)
         }
-        onChangeWire?.let { WireLink(status, it) }
         if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume)
-        Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth())
-    }
-}
-
-/**
- * The player's press card: what the papers call them, and a pencil line towards the next level. The
- * line goes red when one more wrong name would cost them a level.
- */
-@Composable
-private fun PressCard(fame: FameStanding) {
-    PaperSheet(
-        fill = Card,
-        seed = 93,
-        tilt = -1.5f,
-        shadow = 2.dp,
-        modifier = Modifier
-            .widthIn(max = 190.dp)
-            .semantics(mergeDescendants = true) {
-                val warning = if (fame.nearDrop) ", one wrong name from a drop" else ""
-                contentDescription = "Press card: ${fame.title}$warning"
-            },
-    ) {
-        Column(
-            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                "PRESS",
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.sp,
-                letterSpacing = 1.5.sp,
-                color = RedPencil,
-            )
-            Text(
-                fame.title,
-                fontFamily = HandFont,
-                fontSize = 18.sp,
-                lineHeight = 20.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Canvas(Modifier.fillMaxWidth().height(6.dp)) {
-                val y = size.height / 2
-                val stroke = 3.dp.toPx()
-                drawLine(Ink.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
-                val reach = size.width * fame.progress
-                if (reach > 0f) {
-                    val color = if (fame.nearDrop) RedPencil else BluePencil
-                    drawLine(color, Offset(0f, y), Offset(reach, y), stroke, StrokeCap.Round)
-                }
-            }
-        }
+        // A tall, narrow desk has no height to spare for a line of its own: the way back to the map
+        // goes on the line above the papers.
+        Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth(), onChangeWire)
     }
 }
 
@@ -261,7 +211,8 @@ private val PAPER_MAX_WIDTH = 880.dp
 
 /**
  * The player's own state's pile of papers, then any neighboring states' piles below it, or in debug
- * builds every state's piles, one above the next.
+ * builds every state's piles, one above the next. With [onChangeWire], the line above the papers
+ * also says whose reports the player is following up, with the way back to the map to change it.
  */
 @Composable
 private fun Papers(
@@ -269,6 +220,7 @@ private fun Papers(
     hasPaused: Boolean,
     onChoose: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onChangeWire: (() -> Unit)? = null,
 ) {
     val editions = remember(status) { editionsOf(status) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -283,11 +235,54 @@ private fun Papers(
         }
         val paper = Modifier.width(width).height(height)
         if (editions.size == 1) {
-            PaperStack(editions.single(), status, hasPaused, onChoose, paper)
+            if (onChangeWire == null) {
+                LonePile(editions.single(), status, hasPaused, onChoose, paper)
+            } else {
+                Column(paper, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PileLabel(wireLabel(status), onChangeWire)
+                    LonePile(editions.single(), status, hasPaused, onChoose, Modifier.weight(1f).fillMaxWidth())
+                }
+            }
             return@BoxWithConstraints
         }
         val home = editions.indexOfFirst { it.state == status.state }.coerceAtLeast(0)
-        Piles(editions, home, status, hasPaused, onChoose, paper)
+        Piles(editions, home, status, hasPaused, onChoose, paper, onChangeWire)
+    }
+}
+
+/** Whose reports the player is following up today, for the line above a lone pile. */
+private fun wireLabel(status: WorldStatus.ChoosingCase): String =
+    status.wireFrom?.let { "Following up ${stateName(it)}" } ?: "Only your own paper today"
+
+/**
+ * The line above the papers: [text] about the pile on top, and with [onChangeWire], a link at its
+ * end back to the map to follow up a different state.
+ */
+@Composable
+private fun PileLabel(text: String, onChangeWire: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text,
+            fontFamily = HandFont,
+            fontSize = 15.sp,
+            color = Amber,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        onChangeWire?.let {
+            Text(
+                "change state →",
+                fontFamily = HandFont,
+                fontSize = 15.sp,
+                color = Amber,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier
+                    .semantics { contentDescription = "Change which state to follow up" }
+                    .clickable(role = Role.Button, onClick = it)
+                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+            )
+        }
     }
 }
 
@@ -308,6 +303,7 @@ private fun Piles(
     hasPaused: Boolean,
     onChoose: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onChangeWire: (() -> Unit)? = null,
 ) {
     val count = editions.size
     val last = (count - 1).toFloat()
@@ -323,6 +319,9 @@ private fun Piles(
     val base by remember { derivedStateOf { floor(position.value).toInt().coerceIn(0, count - 1) } }
     val showing by remember { derivedStateOf { position.value.roundToInt().coerceIn(0, count - 1) } }
     var from by remember { mutableIntStateOf(0) }
+    // Each state's pile keeps its place while another state's is on top.
+    val piles = remember { mutableMapOf<String?, PileState>() }
+    fun pileOf(edition: Edition) = piles.getOrPut(edition.state) { PileState() }
 
     fun turnTo(pile: Int) {
         scope.launch {
@@ -335,22 +334,18 @@ private fun Piles(
 
     val debug = status.elsewhere.isNotEmpty()
     val edition = editions[showing]
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            when {
-                debug -> "Debug: ${stateName(edition.state)} · ${showing + 1} of $count" +
-                    (if (edition.state == status.state) " · you are here" else "") +
-                    " · swipe up or down for other states"
-                edition.state == status.state -> "Your paper · swipe up for the neighbors'"
-                showing < count - 1 -> "${stateName(edition.state)}'s paper · swipe up for more"
-                else -> "${stateName(edition.state)}'s paper · swipe down to go home"
-            },
-            fontFamily = HandFont,
-            fontSize = 15.sp,
-            color = Amber,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (onChangeWire != null) 2.dp else 6.dp)) {
+        val label = when {
+            debug -> "Debug: ${stateName(edition.state)} · ${showing + 1} of $count" +
+                (if (edition.state == status.state) " · you are here" else "") +
+                " · swipe up or down for other states"
+            edition.state == status.state -> status.wireFrom?.takeIf { onChangeWire != null && count == 2 }
+                ?.let { "Your paper · swipe up for ${stateName(it)}'s" }
+                ?: "Your paper · swipe up for the neighbors'"
+            showing < count - 1 -> "${stateName(edition.state)}'s paper · swipe up for more"
+            else -> "${stateName(edition.state)}'s paper · swipe down to go home"
+        }
+        PileLabel(label, onChangeWire)
         BoxWithConstraints(
             Modifier
                 .weight(1f)
@@ -436,6 +431,7 @@ private fun Piles(
                                 status,
                                 hasPaused,
                                 onChoose,
+                                pileOf(editions[index]),
                                 Modifier.fillMaxSize(),
                                 active = index == showing,
                             )
@@ -444,6 +440,8 @@ private fun Piles(
                 }
             }
         }
+        // The arrows stay put on the desk under the piles, and turn whichever state's is on top.
+        PileControls(pileOf(edition), paperCount(edition))
     }
 }
 
@@ -480,12 +478,51 @@ private const val PILE_DEPTH = 3
 private const val LAST_PAPER_GIVE = 0.12f
 
 /**
- * A pile of papers, one per case in [edition]. The top one can be read and tapped; swiping it left
- * slides it off to show the one beneath, and swiping right brings the last one back on top.
- *
- * Where the pile is is a single number, [position], counted in papers: 1.4 means the first paper
- * is gone, and the second is 40% of the way off. Every paper's place, tilt and depth is worked out
- * from it, so dragging, flinging and the arrow buttons all move the papers the same way.
+ * Where one state's pile of papers has got to: a single number, counted in papers. 1.4 means the
+ * first paper is gone, and the second is 40% of the way off. Every paper's place, tilt and depth is
+ * worked out from it, so dragging, flinging and the arrow buttons all move the papers the same way.
+ * It's kept apart from the papers so the arrows under a pile can be drawn once, outside it.
+ */
+private class PileState {
+    val position = Animatable(0f)
+
+    /** The paper on top, of [count]. */
+    fun showing(count: Int): Int = position.value.roundToInt().coerceIn(0, count - 1)
+}
+
+/** Turns [pile], of [count] papers, to [paper]. */
+private fun CoroutineScope.turnPile(pile: PileState, paper: Int, count: Int) {
+    launch {
+        pile.position.animateTo(
+            paper.coerceIn(0, count - 1).toFloat(),
+            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        )
+    }
+}
+
+/** How many papers are in [edition]'s pile: a slow news day still has its one. */
+private fun paperCount(edition: Edition) = edition.cases.size.coerceAtLeast(1)
+
+/** One state's pile of papers with its arrows under it, for when it's the only pile on the desk. */
+@Composable
+private fun LonePile(
+    edition: Edition,
+    status: WorldStatus.ChoosingCase,
+    hasPaused: Boolean,
+    onChoose: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pile = remember(edition.state) { PileState() }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PaperStack(edition, status, hasPaused, onChoose, pile, Modifier.weight(1f).fillMaxWidth())
+        PileControls(pile, paperCount(edition))
+    }
+}
+
+/**
+ * A pile of papers, one per case in [edition], placed from [pile]. The top one can be read and
+ * tapped; swiping it left slides it off to show the one beneath, and swiping right brings the last
+ * one back on top. Only the papers: the arrows under them are [PileControls].
  */
 @Composable
 private fun PaperStack(
@@ -493,127 +530,122 @@ private fun PaperStack(
     status: WorldStatus.ChoosingCase,
     hasPaused: Boolean,
     onChoose: (String) -> Unit,
+    pile: PileState,
     modifier: Modifier = Modifier,
     /** False for a pile lying under another state's: its papers can't be tapped, and show no live ad. */
     active: Boolean = true,
 ) {
     val cases = edition.cases
-    val count = cases.size.coerceAtLeast(1)
+    val count = paperCount(edition)
     val last = (count - 1).toFloat()
-    val position = remember(edition.state) { Animatable(0f) }
+    val position = pile.position
     val scope = rememberCoroutineScope()
-    LaunchedEffect(count) { if (position.value > last) position.snapTo(last) }
+    LaunchedEffect(pile, count) { if (position.value > last) position.snapTo(last) }
 
-    val base by remember { derivedStateOf { floor(position.value).toInt().coerceIn(0, count - 1) } }
-    val showing by remember { derivedStateOf { position.value.roundToInt().coerceIn(0, count - 1) } }
+    val base by remember(pile, count) { derivedStateOf { floor(position.value).toInt().coerceIn(0, count - 1) } }
+    val showing = pile.showing(count)
     // The paper on top when the current drag began; letting go turns at most one paper from it.
     var from by remember { mutableIntStateOf(0) }
 
-    fun turnTo(paper: Int) {
-        scope.launch {
-            position.animateTo(
-                paper.coerceIn(0, count - 1).toFloat(),
-                spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-            )
-        }
-    }
+    fun turnTo(paper: Int) = scope.turnPile(pile, paper, count)
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BoxWithConstraints(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .semantics {
-                    // No count of how many papers there are, to keep what's out there a mystery.
-                    stateDescription = if (showing < count - 1) "More papers underneath" else "Last paper"
-                    customActions = buildList {
-                        if (showing < count - 1) {
-                            add(
-                                CustomAccessibilityAction("Next paper") {
-                                    turnTo(showing + 1)
-                                    true
-                                },
-                            )
-                        }
-                        if (showing > 0) {
-                            add(
-                                CustomAccessibilityAction("Previous paper") {
-                                    turnTo(showing - 1)
-                                    true
-                                },
-                            )
-                        }
-                    }
-                },
-        ) {
-            val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-            val drag = rememberDraggableState { delta ->
-                val next = position.value - delta / width
-                // Past the last paper it gives a little, with resistance, then springs back.
-                val resisted = if (next > last) last + (next - last) * 0.35f else next
-                scope.launch { position.snapTo(resisted.coerceIn(0f, last + LAST_PAPER_GIVE)) }
-            }
-            val pile = Modifier.draggable(
-                state = drag,
-                orientation = Orientation.Horizontal,
-                enabled = count > 1,
-                onDragStarted = { from = showing },
-                onDragStopped = { velocity ->
-                    val speed = velocity / width
-                    val pulled = position.value - from
-                    turnTo(
-                        when {
-                            speed < -FLING_SPEED || (speed <= 0f && pulled >= TURN_THRESHOLD) -> from + 1
-                            speed > FLING_SPEED || (speed >= 0f && pulled <= -TURN_THRESHOLD) -> from - 1
-                            else -> from
+    BoxWithConstraints(
+        modifier.semantics {
+            // No count of how many papers there are, to keep what's out there a mystery.
+            stateDescription = if (showing < count - 1) "More papers underneath" else "Last paper"
+            customActions = buildList {
+                if (showing < count - 1) {
+                    add(
+                        CustomAccessibilityAction("Next paper") {
+                            turnTo(showing + 1)
+                            true
                         },
                     )
-                },
-            )
-            Box(pile.fillMaxSize().padding(bottom = 18.dp)) {
-                // Drawn from the bottom of the pile up, so the top paper is drawn last, over the rest.
-                val lowest = (base + PILE_DEPTH).coerceAtMost(count - 1)
-                for (index in lowest downTo base) {
-                    val case = cases.getOrNull(index)
-                    key(case?.id ?: "slow-news") {
-                        val seed = case?.id?.hashCode() ?: edition.state.hashCode()
-                        // Only the top two can be seen; the rest are just edges showing under them.
-                        val printed = index <= base + 1
-                        LoosePaper(
-                            index = index,
-                            seed = seed,
-                            position = { position.value },
-                            width = width,
-                        ) {
-                            FrontPage(
-                                edition = edition,
-                                case = case,
-                                status = status,
-                                number = index + 1,
-                                hasPaused = hasPaused,
-                                printed = printed,
-                                onTop = active && index == showing,
-                                onChoose = onChoose,
-                            )
-                        }
+                }
+                if (showing > 0) {
+                    add(
+                        CustomAccessibilityAction("Previous paper") {
+                            turnTo(showing - 1)
+                            true
+                        },
+                    )
+                }
+            }
+        },
+    ) {
+        val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val drag = rememberDraggableState { delta ->
+            val next = position.value - delta / width
+            // Past the last paper it gives a little, with resistance, then springs back.
+            val resisted = if (next > last) last + (next - last) * 0.35f else next
+            scope.launch { position.snapTo(resisted.coerceIn(0f, last + LAST_PAPER_GIVE)) }
+        }
+        val papers = Modifier.draggable(
+            state = drag,
+            orientation = Orientation.Horizontal,
+            enabled = count > 1,
+            onDragStarted = { from = showing },
+            onDragStopped = { velocity ->
+                val speed = velocity / width
+                val pulled = position.value - from
+                turnTo(
+                    when {
+                        speed < -FLING_SPEED || (speed <= 0f && pulled >= TURN_THRESHOLD) -> from + 1
+                        speed > FLING_SPEED || (speed >= 0f && pulled <= -TURN_THRESHOLD) -> from - 1
+                        else -> from
+                    },
+                )
+            },
+        )
+        Box(papers.fillMaxSize().padding(bottom = 18.dp)) {
+            // Drawn from the bottom of the pile up, so the top paper is drawn last, over the rest.
+            val lowest = (base + PILE_DEPTH).coerceAtMost(count - 1)
+            for (index in lowest downTo base) {
+                val case = cases.getOrNull(index)
+                key(case?.id ?: "slow-news") {
+                    val seed = case?.id?.hashCode() ?: edition.state.hashCode()
+                    // Only the top two can be seen; the rest are just edges showing under them.
+                    val printed = index <= base + 1
+                    LoosePaper(
+                        index = index,
+                        seed = seed,
+                        position = { position.value },
+                        width = width,
+                    ) {
+                        FrontPage(
+                            edition = edition,
+                            case = case,
+                            status = status,
+                            number = index + 1,
+                            hasPaused = hasPaused,
+                            printed = printed,
+                            onTop = active && index == showing,
+                            onChoose = onChoose,
+                        )
                     }
                 }
             }
         }
-        if (count > 1) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                DeskLink("← Back", enabled = showing > 0) { turnTo(showing - 1) }
-                Text(
-                    if (showing < count - 1) "swipe for more" else "that's all for today",
-                    fontFamily = HandFont,
-                    fontSize = 15.sp,
-                    color = Paper.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-                DeskLink("Next →", enabled = showing < count - 1) { turnTo(showing + 1) }
-            }
-        }
+    }
+}
+
+/** The arrows under [pile], of [count] papers, that turn its papers. Nothing for a lone paper. */
+@Composable
+private fun PileControls(pile: PileState, count: Int, modifier: Modifier = Modifier) {
+    if (count <= 1) return
+    val scope = rememberCoroutineScope()
+    val showing = pile.showing(count)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        DeskLink("← Back", enabled = showing > 0) { scope.turnPile(pile, showing - 1, count) }
+        Text(
+            if (showing < count - 1) "swipe for more" else "that's all for today",
+            fontFamily = HandFont,
+            fontSize = 15.sp,
+            color = Paper.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        DeskLink("Next →", enabled = showing < count - 1) { scope.turnPile(pile, showing + 1, count) }
     }
 }
 
@@ -683,8 +715,10 @@ private fun FrontPage(
             val adColumn = (maxWidth - MIN_STORY_WIDTH).coerceIn(MIN_AD_COLUMN_WIDTH, AD_COLUMN_WIDTH)
             // The photo grows with the page, so a tablet's is in proportion to its paper.
             val photoHeight = (maxHeight * 0.4f).coerceIn(220.dp, 360.dp)
-            // A short page, such as a phone on its side, sets the masthead and headline smaller.
-            val compact = maxHeight < COMPACT_PAGE_HEIGHT
+            // A short page, such as a phone on its side, sets the masthead and headline smaller and
+            // leaves the report off. A portrait phone's page can be as short once the desk above it
+            // fills up, but it's tall for its width, and the report still fits under the headline.
+            val compact = maxHeight < COMPACT_PAGE_HEIGHT && maxWidth > maxHeight * 0.8f
             val story: @Composable (Modifier) -> Unit = { modifier ->
                 if (case == null) {
                     SlowNewsDay(name, hasPaused, modifier)
@@ -710,7 +744,7 @@ private fun FrontPage(
                 AdSlot(modifier, index = number - 1, live = onTop)
             }
             Column(Modifier.fillMaxSize()) {
-                Masthead(name, number, compact, mastheadCredit(status.fameLevel))
+                Masthead(name, number, compact, mastheadCredit(status.fameLevel).takeUnless { compact })
                 Spacer(Modifier.height(10.dp))
                 if (broadsheet) {
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -885,6 +919,9 @@ private val CAPTION_MAX_HEIGHT = 38.dp
 /** Room for the red-pencil note to investigate, at the foot of the report. */
 private val INVESTIGATE_HEIGHT = 30.dp
 
+/** The narrowest a news photo can be and still have its caption set under it. */
+private val MIN_CAPTIONED_PHOTO_WIDTH = 72.dp
+
 /** The gap between the photo and the report beside it. */
 private val GUTTER = 12.dp
 
@@ -905,8 +942,15 @@ private fun WrappedReport(
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         // Two fifths of the column, and short enough to leave room for its caption and the note.
-        val roomForPhoto = (maxHeight - CAPTION_MAX_HEIGHT - INVESTIGATE_HEIGHT).coerceAtLeast(0.dp)
-        val photoHeight = minOf(photoMaxHeight, roomForPhoto, maxWidth * 0.42f / 0.8f)
+        val widest = maxWidth * 0.42f / 0.8f
+        val captioned = minOf(photoMaxHeight, maxHeight - CAPTION_MAX_HEIGHT - INVESTIGATE_HEIGHT, widest)
+        // A photo too narrow to set its caption under drops the caption, and takes its room instead.
+        val hasCaption = captioned * 0.8f >= MIN_CAPTIONED_PHOTO_WIDTH
+        val photoHeight = if (hasCaption) {
+            captioned
+        } else {
+            minOf(photoMaxHeight, maxHeight - INVESTIGATE_HEIGHT, widest)
+        }.coerceAtLeast(0.dp)
         val photoWidth = photoHeight * 0.8f
         val besideWidth = (maxWidth - photoWidth - GUTTER).coerceAtLeast(0.dp)
         val density = LocalDensity.current
@@ -931,7 +975,7 @@ private fun WrappedReport(
                     ReportStyle,
                     constraints = Constraints(maxWidth = besideWidth.roundToPx()),
                 )
-                val foot = (photoHeight + 4.dp + captionHeight).toPx()
+                val foot = (photoHeight + if (hasCaption) 4.dp + captionHeight else 0.dp).toPx()
                 val last = (0 until layout.lineCount).lastOrNull { layout.getLineBottom(it) <= foot }
                 val split = last?.let { layout.getLineEnd(it) } ?: 0
                 // Whether a line of the rest fits under the photo before the note to investigate.
@@ -945,7 +989,7 @@ private fun WrappedReport(
             Row(horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
                 Column(Modifier.width(photoWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     NewsPhoto(case.scene, region, case.id.hashCode(), Modifier.size(photoWidth, photoHeight))
-                    Text(caption, style = CaptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (hasCaption) Text(caption, style = CaptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 if (split < report.length && !wrap.runsOn) {
                     // Nothing more fits under the photo, so the report ends beside it, cut off.

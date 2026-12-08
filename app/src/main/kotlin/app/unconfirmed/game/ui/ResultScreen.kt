@@ -96,7 +96,7 @@ private fun FameLine(change: FameChange, journal: List<JournalEntry>, entry: Jou
         level.number > levelFor(before).number -> "The Ledger ran your report, and your name is getting around."
         else -> "The Ledger ran your report. Word of it is spreading."
     }
-    val title = fameTitle(level.number, entry.state)
+    val title = fameTitle(level.number)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val color = if (change.wrong) RedPencil else Color.Unspecified
         Text(note, style = MaterialTheme.typography.bodyLarge, color = color)

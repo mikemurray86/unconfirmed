@@ -157,6 +157,8 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 } else {
                     null
                 },
+                debugFameLevel = if (BuildConfig.DEBUG) state.debugFameLevel to viewModel::setDebugFameLevel else null,
+                debugAllStates = if (BuildConfig.DEBUG) state.debugAllStates to viewModel::setDebugAllStates else null,
                 onBack = { showingOptions = false },
             )
             showingJournal -> JournalScreen(
@@ -303,7 +305,7 @@ private fun CasePapers(
         fame != null && fame.level > state.fameLevelSeen -> FameNotice(fame, status.state, viewModel::noticeFameLevel)
         fame != null && fame.level < state.fameLevelSeen ->
             CorrectionNotice(fame, state.closedStates, viewModel::noticeFameLevel)
-        fame != null && fame.toPick > 0 -> OpenStateMap(status.state, fame, viewModel::pickOpenedState)
+        fame != null && fame.toPick > 0 -> OpenStateMap(status.state, fame, viewModel::pickOpenedStates)
         choosing && (!status.wireChosen || changingWire) -> WireMap(
             home = status.state,
             sending = status.wireChoices,
@@ -314,6 +316,7 @@ private fun CasePapers(
                 viewModel.pickWireState(it)
             },
             onBack = if (status.wireChosen) ({ changingWire = false }) else null,
+            fame = fame,
         )
         else -> CaseSelectionScreen(
             status = status,

@@ -109,22 +109,36 @@ class FameTest {
     }
 
     @Test
-    fun levelsClimbWithFameAndKeepGoing() {
+    fun levelsClimbWithFameUpToTheTop() {
         assertEquals(0, levelFor(0).number)
         assertEquals(0, levelFor(fameLevel(1).fame - 1).number)
         assertEquals(1, levelFor(fameLevel(1).fame).number)
-        val later = (1..12).map { fameLevel(it) }
-        assertTrue(later.zipWithNext().all { (a, b) -> b.fame > a.fame && b.states > a.states })
-        assertEquals(9, levelFor(fameLevel(9).fame + 1).number)
+        val levels = (0..TOP_FAME_LEVEL).map { fameLevel(it) }
+        assertTrue(levels.zipWithNext().all { (a, b) -> b.fame > a.fame && b.states > a.states })
         assertEquals(0f, progressToNext(fameLevel(2).fame))
         assertTrue(progressToNext(fameLevel(2).fame + 10) in 0.01f..0.99f)
+        // Nothing past the top: any amount more stays there, with the line full.
+        assertEquals(TOP_FAME_LEVEL, levelFor(fameLevel(TOP_FAME_LEVEL).fame * 10).number)
+        assertEquals(TOP_FAME_LEVEL, fameLevel(TOP_FAME_LEVEL + 3).number)
+        assertEquals(1f, progressToNext(fameLevel(TOP_FAME_LEVEL).fame))
     }
 
     @Test
-    fun titlesNameTheRegion() {
-        assertEquals("Local crank", fameTitle(0, "MT"))
-        assertEquals("Known across the South", fameTitle(4, "AL"))
-        assertEquals("Known across the Northwest", fameTitle(4, "MT"))
+    fun theTopLevelOpensEveryStateWithNothingToPick() {
+        val standing = fameStanding("MT", emptyList(), listOf("WY"), fameOverride = fameMidway(TOP_FAME_LEVEL))
+        assertEquals(STATE_NEIGHBORS.keys - "MT", standing.open.toSet())
+        assertEquals("WY", standing.open.first(), "their own picks come first")
+        assertEquals(0, standing.toPick)
+        assertTrue("HI" in standing.open, "even the states with no borders")
+    }
+
+    @Test
+    fun titlesRiseFromCrankToNationalTreasure() {
+        assertEquals("Local crank", fameTitle(0))
+        assertEquals("Syndicated", fameTitle(4))
+        // Every level past the ones set out keeps the top title.
+        assertEquals("National treasure", fameTitle(6))
+        assertEquals("National treasure", fameTitle(12))
     }
 
     @Test

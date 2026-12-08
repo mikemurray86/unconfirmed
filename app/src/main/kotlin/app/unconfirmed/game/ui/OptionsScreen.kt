@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.unconfirmed.game.LocalSound
+import app.unconfirmed.shared.TOP_FAME_LEVEL
+import app.unconfirmed.shared.fameTitle
 import app.unconfirmed.shared.stateName
 
 /**
@@ -52,6 +54,10 @@ fun OptionsScreen(
     onOpenRequest: (() -> Unit)?,
     /** Debug builds only: whether the +25m button is on, and how to flip it. Null hides the switch. */
     debugWalkButton: Pair<Boolean, (Boolean) -> Unit>?,
+    /** Debug builds only: the fame level played at in place of the journal's, and how to set it. */
+    debugFameLevel: Pair<Int?, (Int?) -> Unit>? = null,
+    /** Debug builds only: whether every state's papers are printed, and how to flip it. */
+    debugAllStates: Pair<Boolean, (Boolean) -> Unit>? = null,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -104,12 +110,44 @@ fun OptionsScreen(
                 debugWalkButton?.let { (shown, setShown) ->
                     Setting("Debug: +25m button", "Counts as walking 25 m, to play sitting down.", shown, setShown)
                 }
+                debugAllStates?.let { (shown, setShown) ->
+                    Setting(
+                        "Debug: every state's papers",
+                        "Prints all the states' papers. Off shows only those a player would get.",
+                        shown,
+                        setShown,
+                    )
+                }
+                debugFameLevel?.let { (level, setLevel) -> DebugFamePicker(level, setLevel) }
 
                 onShowTips?.let { PencilLink("Show the field tips again", it) }
                 onOpenRequest?.let { PencilLink("Request a cryptid", it) }
                 PencilLink("About Unconfirmed", onOpenAbout)
             }
         }
+    }
+}
+
+/** Debug builds only: steps the fame level played at, down to the journal's own at the bottom. */
+@Composable
+private fun DebugFamePicker(level: Int?, onChange: (Int?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Debug: fame", fontFamily = HandFont, fontSize = 22.sp)
+            Text(
+                level?.let { "Level $it, ${fameTitle(it)}" } ?: "From the journal",
+                fontFamily = HandFont,
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                color = BluePencil,
+            )
+        }
+        InkButton("−", { onChange(level?.let { if (it == 0) null else it - 1 }) }, fill = Paper)
+        InkButton("+", { onChange(((level ?: -1) + 1).coerceAtMost(TOP_FAME_LEVEL)) }, fill = Paper)
     }
 }
 

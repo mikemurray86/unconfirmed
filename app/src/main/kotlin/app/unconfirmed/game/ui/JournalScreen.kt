@@ -55,6 +55,7 @@ import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.JournalRank
 import app.unconfirmed.shared.Photo
+import app.unconfirmed.shared.TOP_FAME_LEVEL
 import app.unconfirmed.shared.bestPhoto
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.casesIn
@@ -231,7 +232,10 @@ private fun JournalIndex(
 private fun Frontier(home: String, fame: FameStanding) {
     if (casesIn(home).isEmpty()) return
     val reached = fame.open
-    val spread = if (reached.isEmpty()) {
+    val top = fame.level >= TOP_FAME_LEVEL
+    val spread = if (top) {
+        "Word of my work has reached every state. Reports come in from all over the country."
+    } else if (reached.isEmpty()) {
         "Word hasn't got beyond ${stateName(home)} yet. Good photos and the right names will get me noticed."
     } else {
         // A few of the nearest by name, and the rest left to the imagination.
@@ -245,7 +249,7 @@ private fun Frontier(home: String, fame: FameStanding) {
     }
     val hint = when {
         fame.nearDrop -> " One more wrong name and some of the papers will drop me."
-        fame.progress >= 0.75f -> " A few more good photos and another paper will be calling."
+        !top && fame.progress >= 0.75f -> " A few more good photos and another paper will be calling."
         else -> ""
     }
     val note = spread + hint

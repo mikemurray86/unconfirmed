@@ -41,6 +41,7 @@ import app.unconfirmed.shared.casesIn
 import app.unconfirmed.shared.closedStates
 import app.unconfirmed.shared.dayWindow
 import app.unconfirmed.shared.editionSeed
+import app.unconfirmed.shared.fameMidway
 import app.unconfirmed.shared.fameStanding
 import app.unconfirmed.shared.feltHeatAfter
 import app.unconfirmed.shared.guessesLeft
@@ -173,6 +174,10 @@ data class GameState(
     val homeStatePicked: Boolean = false,
     /** Debug builds only: whether the investigation shows a button that counts as walking 25 m. */
     val debugWalkButton: Boolean = false,
+    /** Debug builds only: the fame level to play at in place of the journal's, or null to use the journal. */
+    val debugFameLevel: Int? = null,
+    /** Debug builds only: whether every state's papers are printed, below the ones the player gets. */
+    val debugAllStates: Boolean = true,
     /**
      * Whether the player is scouting: moving through the scene with the on-screen stick instead
      * of on foot. GPS walking doesn't count while it's on. Either way is always open to them.
@@ -274,6 +279,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             GameState(
                 safetyAccepted = prefs.getBoolean(KEY_SAFETY, false),
                 debugWalkButton = BuildConfig.DEBUG && prefs.getBoolean(KEY_DEBUG_WALK_BUTTON, false),
+                debugFameLevel = prefs.getInt(KEY_DEBUG_FAME_LEVEL, -1).takeIf { BuildConfig.DEBUG && it >= 0 },
+                debugAllStates = !BuildConfig.DEBUG || prefs.getBoolean(KEY_DEBUG_ALL_STATES, true),
                 scouting = prefs.getBoolean(KEY_SCOUTING, false),
                 knownTips = Tip.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
                 jumpScares = prefs.getBoolean(KEY_JUMP_SCARES, true),
@@ -656,7 +663,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     pick.isNullOrEmpty() -> emptyList()
                     else -> wireFrom(pick, current.journal, edition)
                 }.filter { it.answerId !in pausedCreatures }
-                val elsewhere = if (BuildConfig.DEBUG) {
+                val elsewhere = if (BuildConfig.DEBUG && current.debugAllStates) {
                     ALL_CASES.filter { it !in local && it !in wire && it.id !in paused }
                 } else {
                     emptyList()
@@ -709,7 +716,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun refreshFame(): FameStanding {
         val home = currentState
         val picked = pickedStates(home)
-        val standing = fameStanding(home, _state.value.journal, picked)
+        val override = _state.value.debugFameLevel?.takeIf { BuildConfig.DEBUG }?.let(::fameMidway)
+        val standing = fameStanding(home, _state.value.journal, picked, override)
         val seen = prefs.getInt(KEY_FAME_LEVEL_SEEN, 0)
         val closed = if (standing.level < seen) closedStates(home, picked, seen, standing.level) else emptyList()
         _state.update { it.copy(fame = standing, fameLevelSeen = seen, closedStates = closed) }
@@ -723,12 +731,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         offerCases()
     }
 
-    /** Opens [state]'s paper to the player, as one of the states their fame lets them pick. */
-    fun pickOpenedState(state: String) {
+    /**
+     * Opens the papers of [states] to the player, in the order they chose them, as the states their
+     * fame lets them pick. Each must border their home or a state already open; any that don't, or
+     * past as many as their fame allows, are left out.
+     */
+    fun pickOpenedStates(states: List<String>) {
         val home = currentState ?: return
         val fame = _state.value.fame ?: return
-        if (fame.toPick <= 0 || state !in fame.frontier) return
-        savePicked(home, withPick(pickedStates(home), fame.open, state))
+        var open = fame.open
+        var picked = pickedStates(home)
+        for (state in states.distinct().filter { it in fame.frontier }.take(fame.toPick)) {
+            picked = withPick(picked, open, state)
+            open = open + state
+        }
+        savePicked(home, picked)
         offerCases()
     }
 
@@ -917,6 +934,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveCase(walkOn(case.copy(walkedMeters = case.walkedMeters + meters), meters))
     }
 
+    /**
+     * Debug builds only: plays at fame [level] in place of what the journal earns, or from the
+     * journal again for null. A rise or fall is told as it would be in play, and opens or closes
+     * states the same way.
+     */
+    fun setDebugFameLevel(level: Int?) {
+        if (!BuildConfig.DEBUG) return
+        prefs.edit { if (level == null) remove(KEY_DEBUG_FAME_LEVEL) else putInt(KEY_DEBUG_FAME_LEVEL, level) }
+        _state.update { it.copy(debugFameLevel = level) }
+        offerCases()
+    }
+
+    /** Debug builds only: prints every state's papers, or only those the player would really get. */
+    fun setDebugAllStates(shown: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        prefs.edit { putBoolean(KEY_DEBUG_ALL_STATES, shown) }
+        _state.update { it.copy(debugAllStates = shown) }
+        offerCases()
+    }
+
     /** Debug builds only: shows or hides the button that counts as walking, and remembers the choice. */
     fun setDebugWalkButton(shown: Boolean) {
         if (!BuildConfig.DEBUG) return
@@ -1039,6 +1076,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_STATE_CELL = "state_cell"
         const val KEY_STATE_PICKED = "state_picked"
         const val KEY_DEBUG_WALK_BUTTON = "debug_walk_button"
+        const val KEY_DEBUG_FAME_LEVEL = "debug_fame_level"
+        const val KEY_DEBUG_ALL_STATES = "debug_all_states"
         const val KEY_SCOUTING = "scouting"
         const val KEY_JUMP_SCARES = "jump_scares"
         const val KEY_TRAVELER = "traveler_mode"

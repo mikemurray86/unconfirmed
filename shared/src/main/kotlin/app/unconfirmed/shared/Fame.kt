@@ -58,7 +58,13 @@ fun fameChangeFrom(journal: List<JournalEntry>, entryId: String): FameChange? {
 /** One step of fame: what the player is known as, the fame it takes, and how many states it opens. */
 data class FameLevel(val number: Int, val fame: Int, val states: Int)
 
-/** The levels as set out, from nothing. Past the last, each level takes more fame and opens more states. */
+/** The highest level, where every state's paper sends the player its reports, without picking any. */
+const val TOP_FAME_LEVEL = 6
+
+/** Every state but the player's own: the most that can ever be open. */
+private val EVERY_OTHER_STATE = STATE_NEIGHBORS.size - 1
+
+/** The levels, from nothing to the top. */
 private val LEVELS = listOf(
     FameLevel(0, 0, 0),
     FameLevel(1, 35, 2),
@@ -66,77 +72,71 @@ private val LEVELS = listOf(
     FameLevel(3, 140, 7),
     FameLevel(4, 220, 11),
     FameLevel(5, 320, 16),
+    FameLevel(TOP_FAME_LEVEL, 440, EVERY_OTHER_STATE),
 )
 
-/** Past the levels set out, the fame each further level takes, and the states it opens. */
-private const val FAME_PER_LATER_LEVEL = 120
-private const val STATES_PER_LATER_LEVEL = 6
+/** Level [number], or the top level for any past it. */
+fun fameLevel(number: Int): FameLevel = LEVELS[number.coerceIn(0, TOP_FAME_LEVEL)]
 
-/** Level [number], whether it's one set out or one past them. */
-fun fameLevel(number: Int): FameLevel {
-    if (number < LEVELS.size) return LEVELS[number.coerceAtLeast(0)]
-    val past = number - LEVELS.lastIndex
-    val last = LEVELS.last()
-    return FameLevel(number, last.fame + past * FAME_PER_LATER_LEVEL, last.states + past * STATES_PER_LATER_LEVEL)
+/** Halfway from level [number] to the next: fame that's plainly at that level, for trying it out. */
+fun fameMidway(number: Int): Int {
+    val level = fameLevel(number)
+    // The top has no next level: as far past it as the last step was long, halved.
+    if (level.number >= TOP_FAME_LEVEL) return level.fame + (level.fame - fameLevel(level.number - 1).fame) / 2
+    return level.fame + (fameLevel(level.number + 1).fame - level.fame) / 2
 }
 
 /** The level [fame] has reached. */
 fun levelFor(fame: Int): FameLevel {
     var level = 0
-    while (fameLevel(level + 1).fame <= fame) level++
+    while (level < TOP_FAME_LEVEL && fameLevel(level + 1).fame <= fame) level++
     return fameLevel(level)
 }
 
-/** How far [fame] has come from its level towards the next, from 0 to 1. */
+/** How far [fame] has come from its level towards the next, from 0 to 1. Full at the top. */
 fun progressToNext(fame: Int): Float {
     val level = levelFor(fame)
+    if (level.number >= TOP_FAME_LEVEL) return 1f
     val next = fameLevel(level.number + 1)
     return ((fame - level.fame).toFloat() / (next.fame - level.fame)).coerceIn(0f, 1f)
 }
 
-/** What the player is known as at [level], with [home]'s part of the country for the regional title. */
-fun fameTitle(level: Int, home: String?): String = when (level) {
+/** What the player is known as at [level]: who the press takes them for, from crank to celebrity. */
+fun fameTitle(level: Int): String = when (level) {
     0 -> "Local crank"
-    1 -> "Stringer"
+    1 -> "Podcaster"
     2 -> "Correspondent"
-    3 -> "Regional name"
-    4 -> "Known across ${regionOf(home).spread()}"
-    5 -> "Household name"
-    else -> "Famous coast to coast"
-}
-
-private fun Region.spread(): String = when (this) {
-    Region.NORTHWEST -> "the Northwest"
-    Region.DESERT -> "the Southwest"
-    Region.PLAINS -> "the Plains"
-    Region.MIDWEST -> "the Midwest"
-    Region.EAST -> "the East"
-    Region.SOUTH -> "the South"
-    Region.ALASKA -> "Alaska"
-    Region.HAWAII -> "the islands"
+    3 -> "Columnist"
+    4 -> "Syndicated"
+    5 -> "Evening news anchor"
+    else -> "National treasure"
 }
 
 /** How the paper credits the player under its masthead at [level], or null before it's heard of them. */
 fun mastheadCredit(level: Int): String? = when (level) {
     0 -> null
-    1 -> "With field notes from our stringer"
+    1 -> "As heard on a local cryptid podcast"
     2 -> "With field reports from our correspondent"
-    3, 4 -> "With reports from our cryptid correspondent"
-    else -> "Featuring our famous cryptid correspondent"
+    3 -> "Featuring the cryptid column"
+    4 -> "Featuring the syndicated cryptid column"
+    5 -> "As seen on the evening news"
+    else -> "Featuring a national treasure"
 }
 
 /** The caption under a reader's photo of a lead, which changes once readers send their tips to the player. */
 fun photoCaption(level: Int): String = when (level) {
     0 -> "A reader’s photo. Blurry, as always."
-    1 -> "A reader’s photo, sent in to our stringer."
+    1 -> "A reader’s photo. They sent it to a podcast first."
     2 -> "Sent in to our correspondent. Blurry, as always."
-    else -> "Readers send their photos to our correspondent first."
+    3, 4 -> "Readers send their photos to our columnist first."
+    else -> "Readers send their photos to the evening news first."
 }
 
 /**
  * The states open to [home]'s player at [level]: the first ones they [picked], in the order they
  * picked them, up to as many as the level opens. A pick only counts if it borders [home] or an
- * earlier pick that counts, so word spreads outward one border at a time.
+ * earlier pick that counts, so word spreads outward one border at a time. At the top level every
+ * state is open: their picks first, then the rest.
  */
 fun openStates(home: String?, picked: List<String>, level: Int): List<String> {
     if (home == null || home !in STATE_NEIGHBORS) return emptyList()
@@ -147,6 +147,9 @@ fun openStates(home: String?, picked: List<String>, level: Int): List<String> {
         if (state == home || state in open) continue
         val reached = (open + home).any { state in STATE_NEIGHBORS[it].orEmpty() }
         if (reached) open += state
+    }
+    if (level >= TOP_FAME_LEVEL) {
+        open += STATE_NEIGHBORS.keys.filter { it != home && it !in open }.sortedBy(::stateName)
     }
     return open
 }
@@ -178,16 +181,24 @@ data class FameStanding(
     val toPick: Int,
 )
 
-/** Where [home]'s player stands, from their [journal] and the states they've [picked]. */
-fun fameStanding(home: String?, journal: List<JournalEntry>, picked: List<String>): FameStanding {
-    val fame = fameOf(journal)
+/**
+ * Where [home]'s player stands, from their [journal] and the states they've [picked]. A [fameOverride]
+ * stands in for the fame the journal earns, for trying out the levels in debug builds.
+ */
+fun fameStanding(
+    home: String?,
+    journal: List<JournalEntry>,
+    picked: List<String>,
+    fameOverride: Int? = null,
+): FameStanding {
+    val fame = fameOverride ?: fameOf(journal)
     val level = levelFor(fame)
     val open = openStates(home, picked, level.number)
     val frontier = frontier(home, open)
     return FameStanding(
         fame = fame,
         level = level.number,
-        title = fameTitle(level.number, home),
+        title = fameTitle(level.number),
         progress = progressToNext(fame),
         nearDrop = level.number > 0 && fame - level.fame < WRONG_NAME_FAME,
         open = open,

@@ -71,6 +71,17 @@ fun StateMapScreen(
     home: String? = null,
     open: Set<String> = emptySet(),
     upcoming: Set<String> = emptySet(),
+    /** Anything to show between the note and the map, such as how far word of the player has spread. */
+    summary: (@Composable () -> Unit)? = null,
+    /** States picked so far, when the player picks several before going on. Marked like [current]. */
+    picks: Set<String> = emptySet(),
+    /**
+     * For picking several states: called with a pickable state when it's tapped, in place of
+     * selecting it alone. The way on is then left to [actions].
+     */
+    onToggle: ((String) -> Unit)? = null,
+    /** Buttons of the screen's own, after the ones for the selected state and the [choices]. */
+    actions: (@Composable () -> Unit)? = null,
 ) {
     onBack?.let { BackHandler(onBack = it) }
     var selected by rememberSaveable { mutableStateOf(current?.takeIf { it in pickable }) }
@@ -92,6 +103,7 @@ fun StateMapScreen(
             ) {
                 Text(title, fontFamily = HandFont, fontSize = 30.sp, lineHeight = 34.sp)
                 Text(note, fontFamily = HandFont, fontSize = 18.sp, lineHeight = 22.sp, color = BluePencil)
+                summary?.invoke()
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     UsMap(
                         pickable = pickable,
@@ -99,8 +111,12 @@ fun StateMapScreen(
                         home = home,
                         open = open,
                         upcoming = upcoming,
+                        picks = picks,
                         onTap = { code ->
-                            if (code in pickable) {
+                            if (code in pickable && onToggle != null) {
+                                onToggle(code)
+                                tappedOff = null
+                            } else if (code in pickable) {
                                 selected = code
                                 tappedOff = null
                             } else {
@@ -120,7 +136,7 @@ fun StateMapScreen(
                         fontSize = 20.sp,
                         color = RedPencil,
                     )
-                    selected == null -> Text(
+                    selected == null && picks.isEmpty() -> Text(
                         "Tap a state. Pinch or double-tap the map to zoom in on the small ones.",
                         fontFamily = HandFont,
                         fontSize = 20.sp,
@@ -133,6 +149,7 @@ fun StateMapScreen(
                 ) {
                     selected?.let { code -> InkButton(confirmLabel(code), { onPick(code) }) }
                     choices.forEach { choice -> InkButton(choice.label, { onPick(choice.code) }, fill = Card) }
+                    actions?.invoke()
                 }
             }
         }
@@ -150,6 +167,7 @@ private fun UsMap(
     home: String?,
     open: Set<String>,
     upcoming: Set<String>,
+    picks: Set<String> = emptySet(),
     onTap: (String) -> Unit,
 ) {
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -225,9 +243,9 @@ private fun UsMap(
             scale(size.width, pivot = Offset.Zero) {
                 paths.forEach { (code, path) ->
                     val fill = when {
-                        code == selected -> RedPencil.copy(alpha = 0.75f)
-                        code == home -> BluePencil.copy(alpha = 0.45f)
-                        code in open && code !in pickable -> BluePencil.copy(alpha = 0.2f)
+                        code == selected || code in picks -> PickedStateFill
+                        code == home -> HomeStateFill
+                        code in open && code !in pickable -> OpenStateFill
                         code in pickable -> Card
                         else -> Ink.copy(alpha = 0.12f)
                     }
@@ -242,6 +260,15 @@ private fun UsMap(
         }
     }
 }
+
+/** A state the player has picked, on the map. */
+val PickedStateFill = RedPencil.copy(alpha = 0.75f)
+
+/** The player's home state on the map. */
+val HomeStateFill = BluePencil.copy(alpha = 0.45f)
+
+/** A state already sending the player its reports, on the map. */
+val OpenStateFill = BluePencil.copy(alpha = 0.2f)
 
 /** How far a double-tap zooms in: enough to make Rhode Island and Delaware easy to hit. */
 private const val DOUBLE_TAP_ZOOM = 3f
