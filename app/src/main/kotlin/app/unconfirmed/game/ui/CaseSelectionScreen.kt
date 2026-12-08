@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -79,9 +81,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.unconfirmed.game.WorldStatus
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
+import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
 import app.unconfirmed.shared.caseById
+import app.unconfirmed.shared.mastheadCredit
+import app.unconfirmed.shared.photoCaption
 import app.unconfirmed.shared.stateName
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -98,6 +103,8 @@ import kotlinx.coroutines.launch
  *
  * Once neighboring states' papers reach the player, each is a stack of its own below the local
  * one, and scrolling up or down moves between the stacks. Debug builds print every state's papers.
+ * Once the player picks whose reports to follow up each day, [onChangeWire] takes them back to the
+ * map to pick another; it's null before then. [fame] is shown as a press card on the desk.
  */
 @Composable
 fun CaseSelectionScreen(
@@ -106,14 +113,21 @@ fun CaseSelectionScreen(
     onChoose: (String) -> Unit,
     onResume: (String) -> Unit,
     onOpenJournal: () -> Unit,
+    onChangeWire: (() -> Unit)? = null,
+    fame: FameStanding? = null,
 ) {
+    // The player's press card stands where the game's name would, once there's a name to put on it.
     val title: @Composable () -> Unit = {
-        Text(
-            "Unconfirmed",
-            fontFamily = HandFont,
-            fontSize = 22.sp,
-            color = Paper.copy(alpha = 0.7f),
-        )
+        if (fame != null) {
+            PressCard(fame)
+        } else {
+            Text(
+                "Unconfirmed",
+                fontFamily = HandFont,
+                fontSize = 22.sp,
+                color = Paper.copy(alpha = 0.7f),
+            )
+        }
     }
     val desk = Modifier
         .fillMaxSize()
@@ -131,6 +145,7 @@ fun CaseSelectionScreen(
                 Box(Modifier.weight(1f).padding(end = 12.dp)) {
                     if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume) else title()
                 }
+                onChangeWire?.let { InkButton("Change state", it, Modifier.padding(end = 8.dp), fill = Card) }
                 InkButton("Field journal", onOpenJournal)
             }
             Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth())
@@ -144,6 +159,7 @@ fun CaseSelectionScreen(
             Column(Modifier.width(RAIL_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 title()
                 InkButton("Field journal", onOpenJournal)
+                onChangeWire?.let { WireLink(status, it) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume, stacked = true)
                 }
@@ -158,9 +174,77 @@ fun CaseSelectionScreen(
             Box(Modifier.weight(1f)) { title() }
             InkButton("Field journal", onOpenJournal)
         }
+        onChangeWire?.let { WireLink(status, it) }
         if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume)
         Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth())
     }
+}
+
+/**
+ * The player's press card: what the papers call them, and a pencil line towards the next level. The
+ * line goes red when one more wrong name would cost them a level.
+ */
+@Composable
+private fun PressCard(fame: FameStanding) {
+    PaperSheet(
+        fill = Card,
+        seed = 93,
+        tilt = -1.5f,
+        shadow = 2.dp,
+        modifier = Modifier
+            .widthIn(max = 190.dp)
+            .semantics(mergeDescendants = true) {
+                val warning = if (fame.nearDrop) ", one wrong name from a drop" else ""
+                contentDescription = "Press card: ${fame.title}$warning"
+            },
+    ) {
+        Column(
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                "PRESS",
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                letterSpacing = 1.5.sp,
+                color = RedPencil,
+            )
+            Text(
+                fame.title,
+                fontFamily = HandFont,
+                fontSize = 18.sp,
+                lineHeight = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                val y = size.height / 2
+                val stroke = 3.dp.toPx()
+                drawLine(Ink.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+                val reach = size.width * fame.progress
+                if (reach > 0f) {
+                    val color = if (fame.nearDrop) RedPencil else BluePencil
+                    drawLine(color, Offset(0f, y), Offset(reach, y), stroke, StrokeCap.Round)
+                }
+            }
+        }
+    }
+}
+
+/** Whose reports the player is following up today, and the way back to the map to pick another. */
+@Composable
+private fun WireLink(status: WorldStatus.ChoosingCase, onChange: () -> Unit) {
+    Text(
+        (status.wireFrom?.let { "Following up ${stateName(it)}" } ?: "Only your own paper today") + " · change →",
+        fontFamily = HandFont,
+        fontSize = 18.sp,
+        color = Amber,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onChange)
+            .padding(vertical = 4.dp),
+    )
 }
 
 /** Below this height, in dp, a wide screen is a phone on its side and has no height to spare. */
@@ -614,6 +698,7 @@ private fun FrontPage(
                         onChoose = onChoose,
                         photoHeight = photoHeight,
                         compact = compact,
+                        caption = photoCaption(status.fameLevel),
                         modifier = modifier,
                     )
                 }
@@ -625,7 +710,7 @@ private fun FrontPage(
                 AdSlot(modifier, index = number - 1, live = onTop)
             }
             Column(Modifier.fillMaxSize()) {
-                Masthead(name, number, compact)
+                Masthead(name, number, compact, mastheadCredit(status.fameLevel))
                 Spacer(Modifier.height(10.dp))
                 if (broadsheet) {
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -649,7 +734,7 @@ private fun FrontPage(
 }
 
 @Composable
-private fun Masthead(stateName: String, number: Int, compact: Boolean = false) {
+private fun Masthead(stateName: String, number: Int, compact: Boolean = false, credit: String? = null) {
     val today = remember { SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US).format(Date()) }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -672,6 +757,19 @@ private fun Masthead(stateName: String, number: Int, compact: Boolean = false) {
             modifier = Modifier.padding(vertical = 3.dp),
         )
         ThickRule()
+        // Once the paper has heard of the player, it says so under the masthead.
+        credit?.let {
+            Text(
+                it,
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }
 
@@ -691,6 +789,8 @@ private fun LeadStory(
     photoHeight: Dp = 220.dp,
     /** True on a short page, such as a phone on its side: the headline and teaser take less room. */
     compact: Boolean = false,
+    /** The caption under the photo. */
+    caption: String = photoCaption(0),
     modifier: Modifier = Modifier,
 ) {
     // The teaser is left off when the story has too little height for it under the headline.
@@ -763,15 +863,12 @@ private fun LeadStory(
 
     Column(story, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         heads(true)
-        WrappedReport(case, region, photoHeight, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+        WrappedReport(case, region, photoHeight, caption, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
     }
 }
 
 /** How a report is set: a serif body, with room between the lines like a paper's. */
 private val ReportStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 14.sp, lineHeight = 19.sp, color = Ink)
-
-/** The caption under every news photo. */
-private const val CAPTION = "A reader’s photo. Blurry, as always."
 
 /** How the caption under a news photo is set. */
 private val CaptionStyle = TextStyle(
@@ -797,7 +894,13 @@ private val GUTTER = 12.dp
  * doesn't fit is cut off with an ellipsis, and the note to investigate always shows under it.
  */
 @Composable
-private fun WrappedReport(case: CaseDefinition, region: Region, photoMaxHeight: Dp, modifier: Modifier = Modifier) {
+private fun WrappedReport(
+    case: CaseDefinition,
+    region: Region,
+    photoMaxHeight: Dp,
+    caption: String,
+    modifier: Modifier = Modifier,
+) {
     val report = remember(case.id, region) { datelined(case, region, case.lead) }
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
@@ -807,10 +910,10 @@ private fun WrappedReport(case: CaseDefinition, region: Region, photoMaxHeight: 
         val photoWidth = photoHeight * 0.8f
         val besideWidth = (maxWidth - photoWidth - GUTTER).coerceAtLeast(0.dp)
         val density = LocalDensity.current
-        val captionHeight = remember(photoWidth, density) {
+        val captionHeight = remember(photoWidth, density, caption) {
             with(density) {
                 val layout = measurer.measure(
-                    CAPTION,
+                    caption,
                     CaptionStyle,
                     maxLines = 3,
                     constraints = Constraints(maxWidth = photoWidth.roundToPx()),
@@ -842,7 +945,7 @@ private fun WrappedReport(case: CaseDefinition, region: Region, photoMaxHeight: 
             Row(horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
                 Column(Modifier.width(photoWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     NewsPhoto(case.scene, region, case.id.hashCode(), Modifier.size(photoWidth, photoHeight))
-                    Text(CAPTION, style = CaptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(caption, style = CaptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 if (split < report.length && !wrap.runsOn) {
                     // Nothing more fits under the photo, so the report ends beside it, cut off.

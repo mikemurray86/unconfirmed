@@ -15,9 +15,11 @@ import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
+import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.LocationFix
 import app.unconfirmed.shared.Lure
+import app.unconfirmed.shared.MAX_WIRE_PAPERS
 import app.unconfirmed.shared.MovementTracker
 import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.PresenceStage
@@ -36,8 +38,10 @@ import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.caseSeed
 import app.unconfirmed.shared.casesIn
+import app.unconfirmed.shared.closedStates
 import app.unconfirmed.shared.dayWindow
 import app.unconfirmed.shared.editionSeed
+import app.unconfirmed.shared.fameStanding
 import app.unconfirmed.shared.feltHeatAfter
 import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
@@ -54,6 +58,7 @@ import app.unconfirmed.shared.regionAt
 import app.unconfirmed.shared.runToday
 import app.unconfirmed.shared.scareComes
 import app.unconfirmed.shared.searchFindsClue
+import app.unconfirmed.shared.sendingStates
 import app.unconfirmed.shared.setCam
 import app.unconfirmed.shared.sightingAppears
 import app.unconfirmed.shared.signAt
@@ -63,6 +68,8 @@ import app.unconfirmed.shared.suggestedBearings
 import app.unconfirmed.shared.tapeCatch
 import app.unconfirmed.shared.weekWindow
 import app.unconfirmed.shared.wireCases
+import app.unconfirmed.shared.wireFrom
+import app.unconfirmed.shared.withPick
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +80,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 sealed interface WorldStatus {
@@ -91,8 +100,15 @@ sealed interface WorldStatus {
      * the United States. [elsewhere] lists the other states' cases, and is only filled in debug builds.
      * [headlines] and [teasers] say which headline and teaser today's paper runs each case with, by
      * case id. [region] is the scenery where the player is, which the local cases' photos show.
-     * [wire] are stories from neighboring states' papers, which reach the player once they've met
-     * every creature in their own (see [wireCases]); each state's are printed in a paper of its own.
+     * [wire] are stories from neighboring states' papers, which reach the player once they've followed
+     * up every creature in their own (see [wireCases]); each state's are printed in a paper of its own.
+     *
+     * [fameLevel] is how famous the player is, which changes how the paper credits them.
+     *
+     * Once more states are sending than the wire can carry ([MAX_WIRE_PAPERS]), [wireChoices] lists
+     * them, nearest first, and the player picks one for the day on the map. [wireChosen] says whether
+     * they have yet, and [wireFrom] is the state they picked, or null if they're keeping to their own
+     * paper. Until then [wireChoices] is empty and the nearest states' papers come in by themselves.
      */
     data class ChoosingCase(
         val state: String?,
@@ -102,6 +118,10 @@ sealed interface WorldStatus {
         val teasers: Map<String, Int> = emptyMap(),
         val region: Region? = null,
         val wire: List<CaseDefinition> = emptyList(),
+        val wireChoices: List<String> = emptyList(),
+        val wireChosen: Boolean = false,
+        val wireFrom: String? = null,
+        val fameLevel: Int = 0,
     ) : WorldStatus {
         fun regionOf(case: CaseDefinition): Region = region?.takeIf { case in local } ?: case.region
 
@@ -167,6 +187,15 @@ data class GameState(
     val sign: Sign? = null,
     /** True while the creature lunges at the player: its one fright of the case. Never saved. */
     val scare: Boolean = false,
+    /**
+     * Where the player stands for fame, in the state they're reading the paper from (see
+     * [FameStanding]), or null until that state is known.
+     */
+    val fame: FameStanding? = null,
+    /** The fame level the player was last told about, so a rise or a fall is announced once. */
+    val fameLevelSeen: Int = 0,
+    /** The states that closed when the player last fell a level, while that's still to be told. */
+    val closedStates: List<String> = emptyList(),
     /** Whether the player is happy to be startled now and then. They can turn it off in Options. */
     val jumpScares: Boolean = true,
     /** A change in how the place feels, for the screen to say once. Never saved. See [PresenceStage]. */
@@ -248,6 +277,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 scouting = prefs.getBoolean(KEY_SCOUTING, false),
                 knownTips = Tip.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
                 jumpScares = prefs.getBoolean(KEY_JUMP_SCARES, true),
+                fameLevelSeen = prefs.getInt(KEY_FAME_LEVEL_SEEN, 0),
                 travelerMode = traveler,
                 homeState = knownState,
                 homeStatePicked = statePicked,
@@ -608,13 +638,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             outsideStates && !statePicked && current.visitingState == null -> WorldStatus.ChoosingState
             !hasKnownState -> WorldStatus.LocatingState
             else -> {
+                val fame = refreshFame()
                 // A paused case is picked up from its own card, so it isn't offered again as new, and
                 // nor is another story about the same creature.
                 val paused = current.pausedCases.map { it.caseId }.toSet()
                 val pausedCreatures = paused.mapNotNull { caseById(it)?.answerId }.toSet()
-                val edition = editionSeed(dayWindow(System.currentTimeMillis()), prefs.getInt(KEY_SLOT, 0))
+                val day = dayWindow(System.currentTimeMillis())
+                val edition = editionSeed(day, prefs.getInt(KEY_SLOT, 0))
                 val local = runToday(casesIn(currentState), edition).filter { it.answerId !in pausedCreatures }
-                val wire = wireCases(currentState, current.journal, edition).filter { it.answerId !in pausedCreatures }
+                // Past what the wire can carry, the player picks one state's paper for the day. A pick
+                // of a state with nothing left to send is asked again.
+                val sending = sendingStates(currentState, fame.open, current.journal)
+                val choosing = sending.size > MAX_WIRE_PAPERS
+                val pick = if (choosing) wirePickFor(day)?.takeIf { it.isEmpty() || it in sending } else null
+                val wire = when {
+                    !choosing -> wireCases(currentState, fame.open, current.journal, edition)
+                    pick.isNullOrEmpty() -> emptyList()
+                    else -> wireFrom(pick, current.journal, edition)
+                }.filter { it.answerId !in pausedCreatures }
                 val elsewhere = if (BuildConfig.DEBUG) {
                     ALL_CASES.filter { it !in local && it !in wire && it.id !in paused }
                 } else {
@@ -623,10 +664,79 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val printed = local + wire + elsewhere
                 val headlines = printed.associate { it.id to pickHeadline(it, edition) }
                 val teasers = printed.associate { it.id to pickTeaser(it, edition) }
-                WorldStatus.ChoosingCase(currentState, local, elsewhere, headlines, teasers, currentRegion(), wire)
+                WorldStatus.ChoosingCase(
+                    currentState,
+                    local,
+                    elsewhere,
+                    headlines,
+                    teasers,
+                    currentRegion(),
+                    wire,
+                    wireChoices = if (choosing) sending else emptyList(),
+                    wireChosen = pick != null,
+                    wireFrom = pick?.ifEmpty { null },
+                    fameLevel = fame.level,
+                )
             }
         }
         if (status != current.status) _state.update { it.copy(status = status) }
+    }
+
+    /** The state picked to hear from on [day], "" for the player's own paper only, or null if none yet. */
+    private fun wirePickFor(day: Long): String? = prefs.getString(KEY_WIRE_PICK, null)
+        ?.split(':', limit = 2)
+        ?.takeIf { it.size == 2 && it[0] == day.toString() }
+        ?.get(1)
+
+    /** The states the player has picked to open from [home], in the order they picked them. */
+    private fun pickedStates(home: String?): List<String> {
+        if (home == null) return emptyList()
+        val saved = prefs.getString(KEY_OPENED_STATES, null) ?: return emptyList()
+        return runCatching { json.decodeFromString(OPENED_SERIALIZER, saved)[home].orEmpty() }.getOrDefault(emptyList())
+    }
+
+    private fun savePicked(home: String, picked: List<String>) {
+        val saved = prefs.getString(KEY_OPENED_STATES, null)
+            ?.let { runCatching { json.decodeFromString(OPENED_SERIALIZER, it) }.getOrNull() }
+            .orEmpty()
+        prefs.edit { putString(KEY_OPENED_STATES, json.encodeToString(OPENED_SERIALIZER, saved + (home to picked))) }
+    }
+
+    /**
+     * Works out where the player stands for fame in the state they're reading the paper from, and
+     * which states closed if they've fallen a level since they were last told.
+     */
+    private fun refreshFame(): FameStanding {
+        val home = currentState
+        val picked = pickedStates(home)
+        val standing = fameStanding(home, _state.value.journal, picked)
+        val seen = prefs.getInt(KEY_FAME_LEVEL_SEEN, 0)
+        val closed = if (standing.level < seen) closedStates(home, picked, seen, standing.level) else emptyList()
+        _state.update { it.copy(fame = standing, fameLevelSeen = seen, closedStates = closed) }
+        return standing
+    }
+
+    /** The player has read that their fame rose or fell. Each change is only told once. */
+    fun noticeFameLevel() {
+        val level = _state.value.fame?.level ?: return
+        prefs.edit { putInt(KEY_FAME_LEVEL_SEEN, level) }
+        offerCases()
+    }
+
+    /** Opens [state]'s paper to the player, as one of the states their fame lets them pick. */
+    fun pickOpenedState(state: String) {
+        val home = currentState ?: return
+        val fame = _state.value.fame ?: return
+        if (fame.toPick <= 0 || state !in fame.frontier) return
+        savePicked(home, withPick(pickedStates(home), fame.open, state))
+        offerCases()
+    }
+
+    /** Hears from [state]'s paper for the rest of the day, or only the player's own for null. */
+    fun pickWireState(state: String?) {
+        val day = dayWindow(System.currentTimeMillis())
+        prefs.edit { putString(KEY_WIRE_PICK, "$day:${state.orEmpty()}") }
+        offerCases()
     }
 
     /** Opens [caseId] where the player is standing. Its trail comes from the cell and the week. */
@@ -768,6 +878,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val journal = _state.value.journal + entry
         prefs.edit { putString(KEY_JOURNAL, json.encodeToString(ListSerializer(JournalEntry.serializer()), journal)) }
         _state.update { it.copy(journal = journal) }
+        refreshFame()
     }
 
     fun takeAnotherCase() {
@@ -932,6 +1043,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_JUMP_SCARES = "jump_scares"
         const val KEY_TRAVELER = "traveler_mode"
         const val KEY_VISITING = "visiting_state"
+        const val KEY_FAME_LEVEL_SEEN = "fame_level_seen"
+        const val KEY_OPENED_STATES = "opened_states"
+        private val OPENED_SERIALIZER = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
+        const val KEY_WIRE_PICK = "wire_pick"
         const val DEBUG_WALK_METERS = 25.0
     }
 }

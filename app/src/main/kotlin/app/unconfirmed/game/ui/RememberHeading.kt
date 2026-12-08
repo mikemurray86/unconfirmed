@@ -97,6 +97,19 @@ fun rememberHeading(fallbackDegrees: Double?): Double? {
 }
 
 /**
+ * Whether this device can tell which way it's facing. Older and cheaper tablets, like early Fire
+ * tablets, have only an accelerometer and no rotation sensor.
+ */
+@Composable
+fun rememberHasRotationSensor(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null
+    }
+}
+
+/**
  * Which way the top of the screen points, in the phone's own axes, as how much of its right edge
  * and how much of its top edge, for the display's [rotation].
  */

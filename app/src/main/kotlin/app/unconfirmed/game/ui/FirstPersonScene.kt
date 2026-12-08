@@ -1,15 +1,11 @@
 package app.unconfirmed.game.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -50,6 +46,7 @@ import app.unconfirmed.shared.landmarkGap
 import app.unconfirmed.shared.windingTrail
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sign
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -160,7 +157,7 @@ fun FirstPersonScene(
     region: Region,
     sky: SkyState,
     headingDegrees: Double?,
-    walkedMeters: Double,
+    walkedMeters: () -> Double,
     trail: SceneTrail?,
     modifier: Modifier = Modifier,
     creature: SceneCreature? = null,
@@ -190,16 +187,14 @@ fun FirstPersonScene(
     val animate = ticking?.animated == true
     // Read only while drawing, so the clock redraws the scene without recomposing it.
     val seconds = { STILL_SECONDS + (frozenAt ?: ticking?.seconds ?: 0f) }
-    // GPS reports walking in jumps of ten metres or more, so each jump is played back at walking
-    // pace. That keeps the scene moving steadily while the player walks, instead of lurching.
-    var lastWalked by remember { mutableDoubleStateOf(walkedMeters) }
-    val stepMillis = ((walkedMeters - lastWalked) / WALKING_PACE * 1000).toInt().coerceIn(1_500, 9_000)
-    SideEffect { lastWalked = walkedMeters }
-    val stride by animateFloatAsState(
-        walkedMeters.toFloat(),
-        if (steadyStride) snap() else tween(durationMillis = stepMillis, easing = LinearEasing),
-        label = "stride",
-    )
+    // How far the scene has walked, moved on by the clock and read only there and while drawing, so
+    // walking redraws the scene with the clock rather than recomposing it every frame. GPS reports
+    // walking in jumps of ten metres or more, so each jump is played back at walking pace. That
+    // keeps the scene moving steadily while the player walks, instead of lurching.
+    val currentWalked by rememberUpdatedState(walkedMeters)
+    val currentSteady by rememberUpdatedState(steadyStride)
+    val glide = remember { StrideGlide(walkedMeters().toFloat()) }
+    var stride by remember { mutableFloatStateOf(glide.shown) }
     val layout = remember(scene, region) { layoutFor(scene, region) }
     val palette = paletteFor(sky, region)
     val heading = headingDegrees ?: 0.0
@@ -226,7 +221,6 @@ fun FirstPersonScene(
     // when they've followed it to its end, wandered well away from it, or the hint changes.
     var prints by remember(layout) { mutableStateOf<List<TrailPrint>>(emptyList()) }
     val currentTrail by rememberUpdatedState(shownTrail)
-    val currentStride by rememberUpdatedState(stride)
     val currentHeading by rememberUpdatedState(heading)
     val currentTurn by rememberUpdatedState(turn)
     val currentShore by rememberUpdatedState(shore)
@@ -234,9 +228,11 @@ fun FirstPersonScene(
     var placed by remember(layout, landmarks?.seed) { mutableStateOf<PlacedLandmark?>(null) }
     val currentLandmarks by rememberUpdatedState(landmarks)
     if (ticking != null) {
-        val walk = remember(layout) { WalkProgress(currentStride) }
+        val walk = remember(layout) { WalkProgress(Snapshot.withoutReadObservation { stride }) }
         // Moved on with each tick of the clock, in the same frame the scene is drawn.
-        OnSceneTick(ticking) {
+        OnSceneTick(ticking) { tickSeconds ->
+            stride = glide.step(currentWalked().toFloat(), tickSeconds, currentSteady)
+            val currentStride = stride
             currentLandmarks?.let { marks ->
                 val facing = currentHeading - currentTurn
                 if (walk.nextLandmarkAt.isNaN()) walk.nextLandmarkAt = currentStride + firstLandmarkGap(marks)
@@ -292,7 +288,8 @@ fun FirstPersonScene(
     }
 
     Canvas(modifier.semantics { contentDescription = sceneDescription(scene, region) }) {
-        val view = View(this, heading, if (animate) sin(stride * 1.1f) * 4.dp.toPx() else 0f)
+        val shownStride = if (ticking == null) currentWalked().toFloat() else stride
+        val view = View(this, heading, if (animate) sin(shownStride * 1.1f) * 4.dp.toPx() else 0f)
         val waterline = water?.let {
             val near = shore - walker.y
             Waterline(turn, near, it.width?.let { width -> near + width })
@@ -309,6 +306,34 @@ fun FirstPersonScene(
         shownTrail?.let { drawTrail(view, layout.world, walker, turn, waterline, prints, it, palette, seconds) }
         drawWorld(view, layout, walker, waterline, palette, seconds, creature, placed, landmarks?.hit)
         hit?.bounds = creature?.let { creatureBounds(view, it) }
+    }
+}
+
+/**
+ * Plays each jump in the distance walked back at walking pace, a tick at a time: a jump takes as
+ * long as walking it would, but no less than 1.5 seconds and no more than 9.
+ */
+private class StrideGlide(shown: Float) {
+    var shown = shown
+        private set
+    private var target = shown
+    private var speed = 0f
+
+    /** Moves on [seconds] towards [walked], or straight to it when it already moves [steady]ily. */
+    fun step(walked: Float, seconds: Float, steady: Boolean): Float {
+        if (steady) {
+            shown = walked
+            target = walked
+            return shown
+        }
+        if (walked != target) {
+            val glideSeconds = (abs(walked - target) / WALKING_PACE.toFloat()).coerceIn(1.5f, 9f)
+            target = walked
+            speed = abs(target - shown) / glideSeconds
+        }
+        val gap = target - shown
+        shown = if (abs(gap) <= speed * seconds) target else shown + sign(gap) * speed * seconds
+        return shown
     }
 }
 

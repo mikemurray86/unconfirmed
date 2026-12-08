@@ -399,7 +399,8 @@ fun InvestigationScreen(
                 region = case.region ?: definition.region,
                 sky = sky,
                 headingDegrees = heading,
-                walkedMeters = (if (scouting) scoutedMeters else case.walkedMeters) - backedUp,
+                // Read only by the scene's clock, so scouting doesn't recompose the screen every tick.
+                walkedMeters = { (if (scouting) scoutedMeters else case.walkedMeters) - backedUp },
                 trail = hint?.let {
                     SceneTrail(
                         bearing = it,

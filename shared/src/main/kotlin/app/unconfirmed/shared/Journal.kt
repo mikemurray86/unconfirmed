@@ -107,19 +107,20 @@ data class CreaturePage(
 
 /**
  * One page per creature that the player has met or could meet: every case answer in [state] and
- * the neighboring states its reports reach (see [reachedStates]), plus anything already in the
+ * the [open] states whose reports reach the player (see [openStates]), plus anything already in the
  * journal from elsewhere. Pages with entries come first, newest
  * report first within each page.
  */
 fun journalPages(
     entries: List<JournalEntry>,
     state: String?,
+    open: List<String> = emptyList(),
     cases: List<CaseDefinition> = ALL_CASES,
 ): List<CreaturePage> {
     val byCreature = entries.groupBy { it.creatureId }
     val met = metCreatures(entries)
-    // Neighboring states the player has opened up by filling in their own come after it.
-    val reached = listOfNotNull(state) + reachedStates(state, met)
+    // The states the player's fame has opened up come after their own.
+    val reached = listOfNotNull(state) + open
     val available = reached.flatMap { here -> cases.filter { it.state == here } }.map { it.answer to it.state }
     val elsewhere = cases.filter { it.answer.id in met && it.state != state }.map { it.answer to it.state }
     return (available + elsewhere)

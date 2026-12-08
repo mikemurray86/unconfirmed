@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -52,7 +53,9 @@ data class MapChoice(val label: String, val code: String?)
  *
  * Only [pickable] states can be chosen; the rest are drawn faintly and say why when tapped, with
  * [notPickableNote]. [current] is shown already chosen. [choices] are offered as buttons beside the
- * map, for answers that aren't a state.
+ * map, for answers that aren't a state. [home], if given, is shaded in blue pencil so the player can
+ * find their way around from it, and [open] states more lightly. [upcoming] states are outlined in
+ * dots: places the player could reach before long.
  */
 @Composable
 fun StateMapScreen(
@@ -65,6 +68,9 @@ fun StateMapScreen(
     choices: List<MapChoice>,
     onPick: (String?) -> Unit,
     onBack: (() -> Unit)?,
+    home: String? = null,
+    open: Set<String> = emptySet(),
+    upcoming: Set<String> = emptySet(),
 ) {
     onBack?.let { BackHandler(onBack = it) }
     var selected by rememberSaveable { mutableStateOf(current?.takeIf { it in pickable }) }
@@ -90,6 +96,9 @@ fun StateMapScreen(
                     UsMap(
                         pickable = pickable,
                         selected = selected,
+                        home = home,
+                        open = open,
+                        upcoming = upcoming,
                         onTap = { code ->
                             if (code in pickable) {
                                 selected = code
@@ -130,9 +139,19 @@ fun StateMapScreen(
     }
 }
 
-/** The map itself: states in ink on paper, the picked one in red pencil. */
+/**
+ * The map itself: states in ink on paper, the picked one in red pencil, [home] in blue and [open]
+ * states in a lighter blue. [upcoming] states are outlined in dots.
+ */
 @Composable
-private fun UsMap(pickable: Set<String>, selected: String?, onTap: (String) -> Unit) {
+private fun UsMap(
+    pickable: Set<String>,
+    selected: String?,
+    home: String?,
+    open: Set<String>,
+    upcoming: Set<String>,
+    onTap: (String) -> Unit,
+) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     // Built once, a unit wide, and scaled to the box when drawn.
@@ -201,15 +220,23 @@ private fun UsMap(pickable: Set<String>, selected: String?, onTap: (String) -> U
                 },
         ) {
             val outline = 1.dp.toPx() / zoom / size.width
+            val dot = 3.dp.toPx() / zoom / size.width
+            val dotted = Stroke(outline * 1.6f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dot, dot)))
             scale(size.width, pivot = Offset.Zero) {
                 paths.forEach { (code, path) ->
                     val fill = when {
                         code == selected -> RedPencil.copy(alpha = 0.75f)
+                        code == home -> BluePencil.copy(alpha = 0.45f)
+                        code in open && code !in pickable -> BluePencil.copy(alpha = 0.2f)
                         code in pickable -> Card
                         else -> Ink.copy(alpha = 0.12f)
                     }
                     drawPath(path, fill)
                     drawPath(path, Ink.copy(alpha = if (code in pickable) 0.8f else 0.35f), style = Stroke(outline))
+                }
+                // Drawn over the rest, so a neighbor's solid border doesn't cover the dots.
+                paths.filter { (code, _) -> code in upcoming && code !in pickable }.forEach { (_, path) ->
+                    drawPath(path, BluePencil, style = dotted)
                 }
             }
         }

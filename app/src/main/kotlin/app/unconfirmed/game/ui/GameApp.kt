@@ -162,6 +162,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
             showingJournal -> JournalScreen(
                 entries = state.journal,
                 areaState = state.areaState,
+                fame = state.fame,
                 onOpenOptions = { showingOptions = true },
                 onBack = { showingJournal = false },
             )
@@ -191,7 +192,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                     onBack = null,
                     onDeduce = viewModel::nameCreature,
                 )
-                CasePhase.DONE -> ResultScreen(case, definition, viewModel::takeAnotherCase, openJournal)
+                CasePhase.DONE -> ResultScreen(case, definition, state.journal, viewModel::takeAnotherCase, openJournal)
             }
             else -> WorldStatusScreen(
                 state = state,
@@ -278,12 +279,50 @@ private fun WorldStatusScreen(
             onBack = null,
         )
         WorldStatus.Ready -> LoadingScreen("Opening the case file...")
-        is WorldStatus.ChoosingCase -> CaseSelectionScreen(
+        is WorldStatus.ChoosingCase -> CasePapers(state, status, viewModel, onOpenJournal)
+    }
+}
+
+/**
+ * The papers to pick a case from. A rise or fall in fame is told first, the once; then, if the
+ * player's fame lets them open more states, they pick those on the map. Once more states are
+ * sending than the wire can carry, they pick whose reports to follow up for the day, and can come
+ * back to that map from the papers to change their mind.
+ */
+@Composable
+private fun CasePapers(
+    state: GameState,
+    status: WorldStatus.ChoosingCase,
+    viewModel: GameViewModel,
+    onOpenJournal: () -> Unit,
+) {
+    var changingWire by rememberSaveable { mutableStateOf(false) }
+    val fame = state.fame
+    val choosing = status.wireChoices.isNotEmpty()
+    when {
+        fame != null && fame.level > state.fameLevelSeen -> FameNotice(fame, status.state, viewModel::noticeFameLevel)
+        fame != null && fame.level < state.fameLevelSeen ->
+            CorrectionNotice(fame, state.closedStates, viewModel::noticeFameLevel)
+        fame != null && fame.toPick > 0 -> OpenStateMap(status.state, fame, viewModel::pickOpenedState)
+        choosing && (!status.wireChosen || changingWire) -> WireMap(
+            home = status.state,
+            sending = status.wireChoices,
+            current = status.wireFrom,
+            upcoming = fame?.frontier.orEmpty(),
+            onPick = {
+                changingWire = false
+                viewModel.pickWireState(it)
+            },
+            onBack = if (status.wireChosen) ({ changingWire = false }) else null,
+        )
+        else -> CaseSelectionScreen(
             status = status,
             paused = state.pausedCases,
             onChoose = viewModel::chooseCase,
             onResume = viewModel::resumeCase,
             onOpenJournal = onOpenJournal,
+            onChangeWire = if (choosing) ({ changingWire = true }) else null,
+            fame = fame,
         )
     }
 }
@@ -435,6 +474,8 @@ fun MessageScreen(
     secondary: Pair<String, () -> Unit>? = null,
     /** Anything else the screen offers, below its buttons. */
     extra: (@Composable () -> Unit)? = null,
+    /** Anything to show under the body, above the buttons. */
+    detail: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -453,6 +494,10 @@ fun MessageScreen(
         )
         Spacer(Modifier.height(16.dp))
         Text(body, style = MaterialTheme.typography.bodyLarge)
+        detail?.let {
+            Spacer(Modifier.height(20.dp))
+            it()
+        }
         action?.let { (label, onClick) ->
             Spacer(Modifier.height(28.dp))
             Button(onClick = onClick) { Text(label) }

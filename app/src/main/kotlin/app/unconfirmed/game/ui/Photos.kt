@@ -82,7 +82,7 @@ fun PhotoImage(photo: Photo, creatureId: String, scene: Scene, region: Region, m
                 region = region,
                 sky = sky,
                 headingDegrees = photo.headingDegrees,
-                walkedMeters = 0.0,
+                walkedMeters = { 0.0 },
                 trail = null,
                 modifier = Modifier.fillMaxSize(),
                 creature = sceneCreature(

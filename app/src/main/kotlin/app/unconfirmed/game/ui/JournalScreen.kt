@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import app.unconfirmed.shared.ClueType
 import app.unconfirmed.shared.CreaturePage
 import app.unconfirmed.shared.Evidence
+import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.JournalRank
 import app.unconfirmed.shared.Photo
@@ -58,8 +59,6 @@ import app.unconfirmed.shared.bestPhoto
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.casesIn
 import app.unconfirmed.shared.journalPages
-import app.unconfirmed.shared.metCreatures
-import app.unconfirmed.shared.reachedStates
 import app.unconfirmed.shared.regionOf
 import app.unconfirmed.shared.stateName
 import java.text.DateFormat
@@ -74,15 +73,21 @@ private val MARGIN = 40.dp
  * behind it.
  */
 @Composable
-fun JournalScreen(entries: List<JournalEntry>, areaState: String?, onOpenOptions: () -> Unit, onBack: () -> Unit) {
+fun JournalScreen(
+    entries: List<JournalEntry>,
+    areaState: String?,
+    fame: FameStanding?,
+    onOpenOptions: () -> Unit,
+    onBack: () -> Unit,
+) {
     var openCreatureId by rememberSaveable { mutableStateOf<String?>(null) }
-    val pages = journalPages(entries, areaState)
+    val pages = journalPages(entries, areaState, fame?.open.orEmpty())
     val open = pages.firstOrNull { it.creatureId == openCreatureId }
 
     BackHandler { if (open != null) openCreatureId = null else onBack() }
 
     if (sideBySide()) {
-        OpenJournal(pages, entries, areaState, open, onBack, onOpenOptions) { openCreatureId = it }
+        OpenJournal(pages, entries, areaState, fame, open, onBack, onOpenOptions) { openCreatureId = it }
         return
     }
 
@@ -98,7 +103,7 @@ fun JournalScreen(entries: List<JournalEntry>, areaState: String?, onOpenOptions
     ) {
         if (open == null) {
             JournalTopBar(onBack, onOpenOptions)
-            JournalIndex(pages, entries, areaState) { openCreatureId = it }
+            JournalIndex(pages, entries, areaState, fame) { openCreatureId = it }
         } else {
             InkButton("← Back to the journal", { openCreatureId = null }, fill = Paper)
             CreatureDetail(open)
@@ -115,6 +120,7 @@ private fun OpenJournal(
     pages: List<CreaturePage>,
     entries: List<JournalEntry>,
     areaState: String?,
+    fame: FameStanding?,
     open: CreaturePage?,
     onBack: () -> Unit,
     onOpenOptions: () -> Unit,
@@ -136,7 +142,7 @@ private fun OpenJournal(
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             ) {
-                JournalIndex(pages, entries, areaState, selected = open?.creatureId, onOpen = onOpen)
+                JournalIndex(pages, entries, areaState, fame, selected = open?.creatureId, onOpen = onOpen)
             }
             // A fresh scroll for each creature, so turning to one starts at the top of its page.
             key(open?.creatureId) {
@@ -192,12 +198,14 @@ private fun JournalIndex(
     pages: List<CreaturePage>,
     entries: List<JournalEntry>,
     areaState: String?,
+    fame: FameStanding?,
     /** The creature open on the facing page, when the journal lies open on a wide screen. */
     selected: String? = null,
     onOpen: (String) -> Unit,
 ) {
     NotebookPage(seed = 21) {
         Text("Field Journal", fontFamily = HandFont, fontSize = 36.sp, lineHeight = 40.sp)
+        fame?.let { Text("The papers call me: ${it.title}", fontFamily = HandFont, fontSize = 20.sp, color = Ink) }
         // No tallies here: what's left to find is for the player to wonder about.
         Text(
             if (entries.isEmpty()) {
@@ -209,24 +217,22 @@ private fun JournalIndex(
             fontSize = 18.sp,
             color = BluePencil,
         )
-        areaState?.let { Frontier(it, entries) }
+        if (areaState != null && fame != null) Frontier(areaState, fame)
         Spacer(Modifier.height(4.dp))
         pages.forEach { page -> CreatureRow(page, page.creatureId == selected, onOpen) }
     }
 }
 
 /**
- * A note on how far word of the player's work has spread: a nudge that their own state still has
- * more to find before the neighboring states' reports start coming in, without saying how much,
- * or which states' reports are reaching them now.
+ * A note on how far word of the player's work has spread: which states' reports are reaching them,
+ * and a hint at how close they are to the next or to losing one, without numbers.
  */
 @Composable
-private fun Frontier(home: String, entries: List<JournalEntry>) {
-    val met = metCreatures(entries)
+private fun Frontier(home: String, fame: FameStanding) {
     if (casesIn(home).isEmpty()) return
-    val reached = reachedStates(home, met)
-    val note = if (reached.isEmpty()) {
-        "There's more out there in ${stateName(home)}. Find it all and its neighbors will start sending their reports."
+    val reached = fame.open
+    val spread = if (reached.isEmpty()) {
+        "Word hasn't got beyond ${stateName(home)} yet. Good photos and the right names will get me noticed."
     } else {
         // A few of the nearest by name, and the rest left to the imagination.
         val names = reached.take(3).map(::stateName)
@@ -237,6 +243,12 @@ private fun Frontier(home: String, entries: List<JournalEntry>) {
         }
         "Word has spread beyond ${stateName(home)}. Reports are coming in from $list."
     }
+    val hint = when {
+        fame.nearDrop -> " One more wrong name and some of the papers will drop me."
+        fame.progress >= 0.75f -> " A few more good photos and another paper will be calling."
+        else -> ""
+    }
+    val note = spread + hint
     Text(note, fontFamily = HandFont, fontSize = 17.sp, lineHeight = 22.sp, color = RedPencil)
 }
 

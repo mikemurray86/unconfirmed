@@ -14,8 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-/** How often the scene moves on: about 30 times a second, which is plenty for wind and weather. */
-private const val TICK_MILLIS = 33L
+/**
+ * The least time between the scene's ticks: about 30 a second, which is plenty for wind and weather.
+ * A little under a 30th of a second, so on a 60 Hz screen it's every other frame, evenly.
+ */
+private const val TICK_NANOS = 30_000_000L
 
 /** With animations turned off, how often the walk is still checked, though nothing sways. */
 private const val STILL_TICK_MILLIS = 250L
@@ -23,7 +26,7 @@ private const val STILL_TICK_MILLIS = 250L
 /**
  * One clock for the scene and everything drawn over it. Each tick moves [seconds] on and runs
  * the [onTick] work in the same frame, so the layers all redraw together, about 30 times a
- * second, rather than each on its own beat. Between ticks nothing is woken at all.
+ * second, rather than each on its own beat. Between ticks nothing is redrawn.
  */
 class SceneClock internal constructor(val animated: Boolean) {
     /** Seconds since the scene started, or 0 throughout with animations off. Read it while drawing. */
@@ -66,11 +69,16 @@ fun rememberSceneClock(): SceneClock {
         while (isActive) {
             if (clock.animated) {
                 // The work is done inside the frame, so whatever it changes is drawn in that frame.
+                // It waits frame by frame rather than sleeping, since a sleep of a 30th of a second
+                // wakes just after a frame and misses it, so ticks came 20 to 30 times a second,
+                // unevenly, and the scene judders. Frames with no tick change nothing, so nothing
+                // is redrawn for them.
                 withFrameNanos { now ->
-                    clock.tick((now - start) / 1e9f, ((now - last) / 1e9f).coerceAtMost(0.1f))
-                    last = now
+                    if (now - last >= TICK_NANOS) {
+                        clock.tick((now - start) / 1e9f, ((now - last) / 1e9f).coerceAtMost(0.1f))
+                        last = now
+                    }
                 }
-                delay(TICK_MILLIS)
             } else {
                 delay(STILL_TICK_MILLIS)
                 clock.tick(0f, STILL_TICK_MILLIS / 1000f)

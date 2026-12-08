@@ -39,72 +39,98 @@ class NeighborsTest {
     }
 
     @Test
-    fun nothingComesInUntilTheHomeStateIsFilledIn() {
-        assertTrue(reachedStates("MT", emptySet()).isEmpty())
-        val almost = metEverythingIn("MT").drop(1)
-        assertTrue(reachedStates("MT", metCreatures(almost)).isEmpty())
-        assertTrue(wireCases("MT", almost, edition = 1L).isEmpty())
+    fun bordersCountOutwardFromHome() {
+        val borders = bordersFrom("MT")
+        assertEquals(0, borders["MT"])
+        STATE_NEIGHBORS.getValue("MT").forEach { assertEquals(1, borders[it]) }
+        assertEquals(2, borders["CO"])
+        assertTrue(bordersFrom(null).isEmpty())
     }
 
     @Test
-    fun fillingInTheHomeStateOpensItsNeighbors() {
-        val met = metCreatures(metEverythingIn("MT"))
-        assertTrue(stateComplete("MT", met))
-        assertEquals(STATE_NEIGHBORS.getValue("MT").toSet(), reachedStates("MT", met).toSet())
+    fun nothingComesOverTheWireWithNoStatesOpen() {
+        assertTrue(wireCases("MT", emptyList(), metEverythingIn("MT"), edition = 1L).isEmpty())
+        assertTrue(sendingStates("MT", emptyList(), metEverythingIn("MT")).isEmpty())
     }
 
     @Test
-    fun fillingInANeighborOpensTheStatesPastIt() {
-        val met = metCreatures(metEverythingIn("MT", "ID"))
-        val reached = reachedStates("MT", met)
-        assertTrue("WA" in reached && "OR" in reached, "Idaho's neighbors come in")
-        assertFalse("MT" in reached, "home isn't its own neighbor")
-        val reachedByIdaho = STATE_NEIGHBORS.getValue("ID") - STATE_NEIGHBORS.getValue("MT").toSet() - "MT"
-        assertTrue(
-            reached.indexOf("ID") < reached.indexOf(reachedByIdaho.first()),
-            "nearer states come first",
-        )
-        reached.forEach { state ->
-            val via = STATE_NEIGHBORS.getValue(state).filter { it == "MT" || (it in reached && stateComplete(it, met)) }
-            assertTrue(via.isNotEmpty(), "$state is only reached through home or a finished state")
-        }
+    fun aWireStoryCountsForThePaperThatRanIt() {
+        // Wyoming's stories taken while standing in Montana are filed as Montana, but count for Wyoming.
+        val fromHome = metEverythingIn("WY").map { it.copy(state = "MT") }
+        val journal = metEverythingIn("MT") + fromHome
+        assertFalse("WY" in sendingStates("MT", listOf("WY", "ID"), journal), "nothing left to send")
+        assertTrue("ID" in sendingStates("MT", listOf("WY", "ID"), journal))
     }
 
     @Test
-    fun theWireRunsOnlyCreaturesNotYetMetFromReachedStates() {
+    fun theWireRunsEveryCreatureNotYetFollowedUpInEachOpenState() {
         val journal = metEverythingIn("MT")
-        val met = metCreatures(journal)
-        val reached = reachedStates("MT", met).toSet()
-        val wire = wireCases("MT", journal, edition = 7L)
-        assertTrue(wire.isNotEmpty())
-        assertTrue(wire.map { it.state }.distinct().size <= MAX_WIRE_PAPERS)
+        val open = listOf("ID", "WY", "ND")
+        val wire = wireCases("MT", open, journal, edition = 7L)
         val states = wire.map { it.state }
         val runs = states.filterIndexed { i, state -> i == 0 || states[i - 1] != state }
         assertEquals(states.distinct(), runs, "each state's stories run together")
-        assertTrue(wire.all { it.state in reached })
-        assertTrue(wire.none { it.answerId in met })
-        assertEquals(wire.size, wire.map { it.answerId }.distinct().size, "one story per creature")
+        assertEquals(open.toSet(), states.toSet(), "every open state sends its paper")
+        wire.groupBy { it.state }.forEach { (state, stories) ->
+            val creatures = casesIn(state).map { it.answerId }.toSet()
+            assertEquals(creatures, stories.map { it.answerId }.toSet(), "$state runs all of its creatures")
+            assertEquals(stories.size, stories.map { it.answerId }.distinct().size, "one story per creature in $state")
+        }
+        assertTrue(
+            wire.any { it.answerId in metCreatures(journal) },
+            "creatures met at home still run as a neighbor's own story",
+        )
+    }
+
+    @Test
+    fun theWireLeavesOutWhatsBeenFollowedUpInThatState() {
+        val wyoming = casesIn("WY").distinctBy { it.answerId }
+        val journal = metEverythingIn("MT") + metEverythingIn("WY").filter { it.creatureId == wyoming.first().answerId }
+        val sent = wireCases("MT", listOf("WY"), journal, edition = 7L).map { it.answerId }.toSet()
+        assertEquals(wyoming.drop(1).map { it.answerId }.toSet(), sent)
+    }
+
+    @Test
+    fun sendingStatesComeNearestFirst() {
+        val open = listOf("CO", "WY", "UT", "ID")
+        assertEquals(listOf("ID", "WY", "CO", "UT"), sendingStates("MT", open, emptyList()))
+    }
+
+    @Test
+    fun theWireRunsAtMostFourPapers() {
+        val open = listOf("ID", "WY", "ND", "SD", "CO", "NE")
+        val sent = wireCases("MT", open, emptyList(), edition = 7L).map { it.state }.distinct()
+        assertEquals(MAX_WIRE_PAPERS, sent.size)
+        assertEquals(setOf("ID", "WY", "ND", "SD"), sent.toSet(), "the nearest come first")
+    }
+
+    @Test
+    fun aPickedStateSendsItsWholePaper() {
+        val journal = metEverythingIn("MT", "WY")
+        val paper = wireFrom("CO", journal, edition = 4L)
+        assertEquals(casesIn("CO").map { it.answerId }.toSet(), paper.map { it.answerId }.toSet())
+        assertTrue(paper.all { it.state == "CO" })
+        assertTrue(wireFrom("WY", journal, edition = 4L).isEmpty(), "nothing left to follow up in Wyoming")
     }
 
     @Test
     fun theWireChangesFromDayToDay() {
         val journal = metEverythingIn("MT")
-        val runs = (0L until 20L).map { wireCases("MT", journal, it).map { it.id }.toSet() }.toSet()
+        val open = STATE_NEIGHBORS.getValue("MT")
+        val runs = (0L until 20L).map { wireCases("MT", open, journal, it).map { it.id }.toSet() }.toSet()
         assertTrue(runs.size > 1, "different editions run different stories")
-        assertEquals(wireCases("MT", journal, 3L), wireCases("MT", journal, 3L), "the same edition is steady")
+        val again = wireCases("MT", open, journal, 3L)
+        assertEquals(again, wireCases("MT", open, journal, 3L), "the same edition is steady")
     }
 
     @Test
-    fun islandsReachTheMainland() {
-        assertEquals(listOf("CA"), reachedStates("HI", metCreatures(metEverythingIn("HI"))))
-        assertEquals(listOf("WA"), reachedStates("AK", metCreatures(metEverythingIn("AK"))))
-    }
-
-    @Test
-    fun theJournalListsTheReachedStatesCreaturesAsRumors() {
+    fun theJournalListsTheOpenStatesCreaturesAsRumors() {
         val journal = metEverythingIn("MT")
-        val pages = journalPages(journal, "MT")
-        val wire = wireCases("MT", journal, edition = 1L)
+        val met = metCreatures(journal)
+        val open = listOf("ID", "WY")
+        val pages = journalPages(journal, "MT", open)
+        val wire = wireCases("MT", open, journal, edition = 1L).filter { it.answerId !in met }
+        assertTrue(wire.isNotEmpty())
         assertTrue(wire.all { case -> pages.any { it.creatureId == case.answerId && it.best == null } })
     }
 }

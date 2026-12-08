@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +26,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -46,7 +47,6 @@ import app.unconfirmed.shared.CreatureSpot
 import app.unconfirmed.shared.EncounterPath
 import app.unconfirmed.shared.EncounterSetup
 import app.unconfirmed.shared.GeoPoint
-import app.unconfirmed.shared.ON_SCREEN_WANDER_DEGREES
 import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
@@ -78,14 +78,20 @@ fun EncounterScreen(
 ) {
     val setup = remember(guessedRight, cluesFound) { EncounterSetup.forSighting(guessedRight, cluesFound) }
     var started by remember { mutableStateOf(false) }
+    val canTurn = rememberHasRotationSensor()
 
     if (!started) {
         val shots = if (setup.shots == 1) "one shot" else "${setup.shots} shots"
+        val follow = if (canTurn) {
+            "Hold your phone up and turn to follow it."
+        } else {
+            "Drag across the screen to look around and follow it."
+        }
         MessageScreen(
             title = "It's close",
             // Says nothing of whether the player's guesses were right: they're never told.
-            body = "You saw it, and it hasn't gone far. You have $shots. Hold your phone up and turn " +
-                "to follow it. Wait until it's clear and in the middle of the frame.",
+            body = "You saw it, and it hasn't gone far. You have $shots. $follow " +
+                "Wait until it's clear and in the middle of the frame.",
             action = "Raise the camera" to { started = true },
         )
         return
@@ -123,24 +129,24 @@ private fun EncounterScene(
     }
 
     val sky = rememberSky(point)
-    val heading = rememberHeading(fallbackDegrees = null)
-    // With a compass, the creature roams all around and the player turns to follow it. Without
-    // one, the view stays put and the creature keeps to what's on screen.
-    val tracking = heading != null
-    val wander = if (tracking) TRACKING_WANDER_DEGREES else ON_SCREEN_WANDER_DEGREES
-    val currentWander by rememberUpdatedState(wander)
+    // Without a rotation sensor (older tablets have none), or before it has given a reading, the
+    // player drags across the scene to turn instead.
+    var draggedHeading by remember { mutableDoubleStateOf(0.0) }
+    val sensed = rememberHeading(fallbackDegrees = null)
+    // Either way the player can turn, so the creature roams all around for them to follow.
+    val wander = TRACKING_WANDER_DEGREES
 
     // How many strides or wingbeats it has made, for its animation. A walker's steps follow the
     // ground it covers, so its feet don't skate. Wings beat at their own steady pace.
     var gait by remember { mutableDoubleStateOf(0.0) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
-        var last = profile.spot(setup, 0.0, currentWander)
+        var last = profile.spot(setup, 0.0, wander)
         while (isActive && !finished) {
             val now = (withFrameNanos { it } - start) / 1_000_000_000.0
             val dt = now - seconds
             seconds = now
-            val spot = profile.spot(setup, now, currentWander)
+            val spot = profile.spot(setup, now, wander)
             gait += when (profile.motion) {
                 CreatureMotion.WALKS -> {
                     val across = Math.toRadians(spot.offsetDegrees - last.offsetDegrees) * spot.distanceMeters
@@ -163,10 +169,10 @@ private fun EncounterScene(
     val spot = profile.spot(setup, seconds, wander)
     // Its path is turned so it starts straight ahead of wherever the player was first facing.
     var startBearing by remember { mutableStateOf<Double?>(null) }
-    if (startBearing == null && (heading != null || seconds > 0.5)) {
-        startBearing = (heading ?: 0.0) - profile.spot(setup, 0.0, wander).offsetDegrees
+    val aim = sensed ?: draggedHeading
+    if (startBearing == null && (sensed != null || seconds > 0.5)) {
+        startBearing = aim - profile.spot(setup, 0.0, wander).offsetDegrees
     }
-    val aim = heading ?: 0.0
     val creatureBearing = (startBearing ?: aim) + spot.offsetDegrees
     // Any lake or river lies out across the middle of the creature's roam.
     val waterBearing = startBearing ?: aim
@@ -178,13 +184,25 @@ private fun EncounterScene(
 
     // The scene and the weather over it move on one clock, so they redraw together.
     val clock = rememberSceneClock()
-    Box(Modifier.fillMaxSize().onSizeChanged { frame = with(density) { it.toSize().toDpSize() } }) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { frame = with(density) { it.toSize().toDpSize() } }
+            .pointerInput(Unit) {
+                // Like grabbing the scene and pulling it: drag right and the view turns left.
+                detectHorizontalDragGestures { change, dx ->
+                    change.consume()
+                    val pxPerDegree = scenePxPerDegree(size.width.toFloat(), size.height.toFloat())
+                    draggedHeading = (draggedHeading - dx / pxPerDegree + 360.0) % 360.0
+                }
+            },
+    ) {
         FirstPersonScene(
             scene = scene,
             region = region,
             sky = sky,
             headingDegrees = aim,
-            walkedMeters = 0.0,
+            walkedMeters = { 0.0 },
             trail = null,
             modifier = Modifier.fillMaxSize(),
             creature = sceneCreature(
@@ -438,10 +456,10 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     "tahoe-tessie" -> CreatureProfile(CreatureMotion.SWIMS, 1.6f)
     // Measured from the art: the Gumberoo's box is mostly empty above its back, the Nightcrawlers
     // are a pair and only the nearer one sets the height, and the Lake Chelan dragon is long and
-    // very low. The Gumberoo was redrawn with a higher shoulder hump, so it fills a little more of
-    // its box (0.73 to 0.77); its paws cover the same ground in art units, so the stride shrinks by
-    // the same ratio to keep its real size (0.84 × 73 / 77 ≈ 0.80 m).
-    "gumberoo" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 0.80, fill = 0.77f, footprint = 0.38f)
+    // very low. The Gumberoo fills 0.77 of its box, so one art unit is 1.7 / 77 m; its paws are
+    // planted with foot_cycle (stride 22, duty 0.62), so the ground covers 22 / 0.62 ≈ 35.5 units a
+    // cycle, about 0.78 m.
+    "gumberoo" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 0.78, fill = 0.77f, footprint = 0.38f)
     "billiwhack-monster", "lake-worth-monster" -> CreatureProfile(
         CreatureMotion.WALKS,
         2.3f,
@@ -456,11 +474,14 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.56f,
         footprint = 0.25f,
     )
+    // The Lake Chelan dragon was redrawn low and long: 28 art units tall (head raised) and 96 long,
+    // nose to tail tip. Kept at about the length it had before (~3.9 m), one unit is 1.15 / 28 ≈
+    // 0.041 m. Its feet cover stride / duty = 14 / 0.68 ≈ 20.6 units a cycle, so ≈ 0.85 m.
     "lake-chelan-monster" -> CreatureProfile(
         CreatureMotion.WALKS,
-        1.8f,
-        strideMeters = 1.13,
-        fill = 0.39f,
+        1.15f,
+        strideMeters = 0.85,
+        fill = 0.28f,
         footprint = 0.4f,
     )
     "batsquatch" -> CreatureProfile(CreatureMotion.FLIES, 2.7f, pace = 0.7, footprint = 0.3f)
