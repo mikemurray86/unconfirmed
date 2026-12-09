@@ -5,10 +5,8 @@ What's new for players in each release, newest first. `just release-notes` print
 ## 0.4.2
 
 - More cryptids to track down.
-- Clues don't always narrow it down to one creature any more. Sometimes you'll have to make your best call after the photo.
-- Each state's paper runs five stories a day, fresh each morning. Solve one and another takes its place.
-- Some creatures answer more than one kind of bait.
-- Walking and scouting now step and sway with each footfall instead of gliding.
+- Witnesses meet you in the field and hand over their sketches in person.
+- Walking and scouting step and sway instead of gliding.
 - Local wildlife wanders by while you search.
 - Optional false reports: sometimes it was just a bear.
 
