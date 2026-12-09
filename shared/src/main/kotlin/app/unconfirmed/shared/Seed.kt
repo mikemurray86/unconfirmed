@@ -25,10 +25,10 @@ private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 fun dayWindow(epochMillis: Long): Long = Math.floorDiv(epochMillis, MILLIS_PER_DAY)
 
 /** Seeds the front page's headlines: a new edition every day, and again after each case taken. */
-fun editionSeed(day: Long, slot: Int): Long {
-    val daySeed = SeededRandom(0x6E657773L xor day).nextLong()
-    return SeededRandom(daySeed xor slot.toLong()).nextLong()
-}
+fun editionSeed(day: Long, slot: Int): Long = SeededRandom(paperSeed(day) xor slot.toLong()).nextLong()
+
+/** Seeds which stories the papers run on [day]: see [runToday]. The same all day, whatever the player does. */
+fun paperSeed(day: Long): Long = SeededRandom(0x6E657773L xor day).nextLong()
 
 fun weekWindow(epochMillis: Long): Long = Math.floorDiv(epochMillis, MILLIS_PER_WEEK)
 

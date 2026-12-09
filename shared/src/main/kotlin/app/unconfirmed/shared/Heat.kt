@@ -44,8 +44,8 @@ fun guessesLeft(case: ActiveCase): Int = (case.cluesFound - case.guesses.size).c
 fun heatOf(case: ActiveCase, definition: CaseDefinition): Double {
     val right = case.guesses.count { it == definition.answerId }
     val wrong = case.guesses.size - right
-    val lure = CREATURE_LURES[definition.answerId]
-    val rightLures = case.luresUsed.count { it == lure }
+    val lures = CREATURE_LURES[definition.answerId].orEmpty()
+    val rightLures = case.luresUsed.count { it in lures }
     val wrongLures = case.luresUsed.size - rightLures
     val heat = case.cluesFound * HEAT_PER_CLUE +
         right * HEAT_PER_RIGHT_GUESS -

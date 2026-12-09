@@ -89,30 +89,50 @@ fun bordersFrom(home: String?): Map<String, Int> {
 }
 
 /**
+ * The stories [state]'s paper can run: its own cases, and its false reports too when the player
+ * has [falseReports] on (see [falseReportsIn]).
+ */
+fun paperCases(state: String?, falseReports: Boolean): List<CaseDefinition> =
+    casesIn(state) + if (falseReports) falseReportsIn(state) else emptyList()
+
+/**
  * The [open] states (see [openStates]) that still have stories to send [home]'s player: creatures
  * they haven't followed up there yet. Nearest first, then by name.
  */
-fun sendingStates(home: String?, open: List<String>, journal: List<JournalEntry>): List<String> {
+fun sendingStates(
+    home: String?,
+    open: List<String>,
+    journal: List<JournalEntry>,
+    falseReports: Boolean = false,
+): List<String> {
     val logged = loggedByState(journal)
     val distance = bordersFrom(home)
     return open
-        .filter { unsent(it, logged).isNotEmpty() }
+        .filter { unsent(it, logged, falseReports).isNotEmpty() }
         .sortedWith(compareBy({ distance[it] ?: Int.MAX_VALUE }, { stateName(it) }))
 }
 
 /** [state]'s own paper for [edition], as it comes over the wire: what's left to follow up there. */
-fun wireFrom(state: String, journal: List<JournalEntry>, edition: Long): List<CaseDefinition> =
-    paperFrom(state, loggedByState(journal), edition)
+fun wireFrom(
+    state: String,
+    journal: List<JournalEntry>,
+    edition: Long,
+    falseReports: Boolean = false,
+): List<CaseDefinition> = paperFrom(state, loggedByState(journal), edition, falseReports)
 
-private fun unsent(state: String, logged: Map<String, Set<String>>): List<CaseDefinition> {
+private fun unsent(state: String, logged: Map<String, Set<String>>, falseReports: Boolean): List<CaseDefinition> {
     val here = logged[state].orEmpty()
-    return casesIn(state).filter { it.answerId !in here }
+    return paperCases(state, falseReports).filter { it.answerId !in here }
 }
 
-private fun paperFrom(state: String, logged: Map<String, Set<String>>, edition: Long): List<CaseDefinition> {
-    val here = logged[state].orEmpty()
-    return runToday(casesIn(state), edition xor state.hashCode().toLong()).filter { it.answerId !in here }
-}
+/** [state]'s paper, less what's been followed up there, with the next in the draw filling in. */
+private fun paperFrom(
+    state: String,
+    logged: Map<String, Set<String>>,
+    edition: Long,
+    falseReports: Boolean,
+): List<CaseDefinition> =
+    runToday(paperCases(state, falseReports), edition xor state.hashCode().toLong(), skip = logged[state].orEmpty())
 
 /**
  * The stories from the [open] states' papers that reach [home]'s player: cases about creatures
@@ -120,7 +140,8 @@ private fun paperFrom(state: String, logged: Map<String, Set<String>>, edition: 
  * states first. A creature met elsewhere still runs in a state's paper, as that state's own story.
  * Each state's stories are its own paper's run for [edition] (see [runToday]), and among states the
  * same distance away, which come first changes with each [edition], so coming back another day
- * turns up different ones. At most [limit] states' papers are run.
+ * turns up different ones. At most [limit] states' papers are run. With [falseReports] on, each
+ * paper can carry its state's false reports, as the player's own does.
  */
 fun wireCases(
     home: String?,
@@ -128,6 +149,7 @@ fun wireCases(
     journal: List<JournalEntry>,
     edition: Long,
     limit: Int = MAX_WIRE_PAPERS,
+    falseReports: Boolean = false,
 ): List<CaseDefinition> {
     val logged = loggedByState(journal)
     val distance = bordersFrom(home)
@@ -135,7 +157,7 @@ fun wireCases(
     return open
         .map { state -> Triple(state, distance[state] ?: Int.MAX_VALUE, random.nextLong()) }
         .sortedWith(compareBy({ it.second }, { it.third }))
-        .map { (state, _, _) -> paperFrom(state, logged, edition) }
+        .map { (state, _, _) -> paperFrom(state, logged, edition, falseReports) }
         .filter { it.isNotEmpty() }
         .take(limit)
         .flatten()

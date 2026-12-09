@@ -50,6 +50,8 @@ fun OptionsScreen(
     onShowTips: (() -> Unit)?,
     jumpScares: Boolean,
     onJumpScares: (Boolean) -> Unit,
+    falseReports: Boolean,
+    onFalseReports: (Boolean) -> Unit,
     /** Null when there's no contact to send requests to. */
     onOpenRequest: (() -> Unit)?,
     /** Debug builds only: whether the +25m button is on, and how to flip it. Null hides the switch. */
@@ -105,6 +107,15 @@ fun OptionsScreen(
                         "not be startled while you walk.",
                     jumpScares,
                     onJumpScares,
+                )
+
+                Setting(
+                    "False reports",
+                    "Some stories in the papers, yours and the wire's, turn out to be an ordinary animal: " +
+                        "a bear, a coyote, a crane. The field guide lists them too, and naming the wrong one " +
+                        "costs you, either way.",
+                    falseReports,
+                    onFalseReports,
                 )
 
                 debugWalkButton?.let { (shown, setShown) ->

@@ -35,7 +35,7 @@ jobs:
       # The runner already has the Android SDK. AGP downloads any platform or build tools it lacks.
       # GAME_CONTACT is left unset, as the checks don't need it.
       - name: Lint, test and build
-        run: ./gradlew ktlintCheck :app:lintDebug :shared:test :app:assembleDebug
+        run: ./gradlew ktlintCheck :app:lintDebug :shared:test :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload reports
         if: failure()

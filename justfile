@@ -83,7 +83,7 @@ keystore:
 
 # Run the unit tests
 test:
-    ./gradlew :shared:test
+    ./gradlew :shared:test :app:testDebugUnitTest
 
 # Run ktlint and Android Lint
 lint:
@@ -118,6 +118,11 @@ cryptids:
 # Open a web page of one creature's animation, from its rig in tools/cryptid_frames.py, for example: just preview bigfoot. Leave out the name to list them
 preview name="":
     @python3 tools/creature_page.py {{name}} {{ if name == "" { "" } else { "--open" } }}
+
+# Open a web page of every cryptid in the game: its art, where it's reported, its cases and the bait that draws it in or puts it off
+cryptid-catalog:
+    ./gradlew :shared:test --tests '*CatalogExportTest*' --rerun -q
+    @python3 tools/cryptid_catalog.py --open
 
 # Uninstall the game and install the signed release build, for when a debug build is in the way. Wipes its saved data
 reinstall-release:

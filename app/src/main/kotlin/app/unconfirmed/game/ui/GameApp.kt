@@ -150,6 +150,8 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 onShowTips = if (state.knownTips.isNotEmpty()) viewModel::resetTips else null,
                 jumpScares = state.jumpScares,
                 onJumpScares = viewModel::setJumpScares,
+                falseReports = state.falseReports,
+                onFalseReports = viewModel::setFalseReports,
                 // Requests go to the game's contact, so there's nowhere to send one without it.
                 onOpenRequest = if (BuildConfig.GAME_CONTACT.isNotBlank()) ({ showingRequest = true }) else null,
                 debugWalkButton = if (BuildConfig.DEBUG) {

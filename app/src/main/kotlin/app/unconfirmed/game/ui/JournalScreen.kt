@@ -59,6 +59,7 @@ import app.unconfirmed.shared.TOP_FAME_LEVEL
 import app.unconfirmed.shared.bestPhoto
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.casesIn
+import app.unconfirmed.shared.isFalseReport
 import app.unconfirmed.shared.journalPages
 import app.unconfirmed.shared.regionOf
 import app.unconfirmed.shared.stateName
@@ -269,7 +270,7 @@ private fun CreatureRow(page: CreaturePage, selected: Boolean, onOpen: (String) 
                     drawLine(BluePencil, Offset(x, 4.dp.toPx()), Offset(x, size.height - 4.dp.toPx()), 3.dp.toPx())
                 }
             }
-            .semantics { contentDescription = "${page.name}, ${(page.best ?: JournalRank.RUMORED).label}" }
+            .semantics { contentDescription = "${page.name}, ${pageStamp(page)}" }
             .clickable(role = Role.Button) { onOpen(page.creatureId) }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -294,7 +295,7 @@ private fun CreatureRow(page: CreaturePage, selected: Boolean, onOpen: (String) 
                 fontSize = 15.sp,
                 color = Ink.copy(alpha = 0.6f),
             )
-            RankStamp(page.best, Modifier.padding(top = 4.dp), angle = tiltFor(page.name, 7f))
+            PageStamp(page, Modifier.padding(top = 4.dp), angle = tiltFor(page.name, 7f))
         }
     }
 }
@@ -316,8 +317,8 @@ private fun CreatureDetail(page: CreaturePage) {
                 modifier = Modifier.align(Alignment.Center),
                 onOpen = { viewingBest = true },
             )
-            RankStamp(
-                page.best,
+            PageStamp(
+                page,
                 Modifier.align(Alignment.BottomEnd).offset(y = 6.dp),
                 angle = -12f,
                 size = 16,
@@ -375,7 +376,11 @@ private fun ReportSlip(entry: JournalEntry) {
                 Text("FIELD REPORT", fontFamily = FieldFont, fontSize = 11.sp, letterSpacing = 2.sp, color = RedPencil)
                 Row(verticalAlignment = Alignment.Top) {
                     Text(entry.caseTitle, fontFamily = FieldFont, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                    RankStamp(entry.rank, angle = 6f)
+                    if (entry.correct && caseById(entry.caseId)?.isFalseReport == true) {
+                        RubberStamp(DEBUNKED, RedPencil, angle = 6f)
+                    } else {
+                        RankStamp(entry.rank, angle = 6f)
+                    }
                 }
                 Text(
                     "$date · ${stateName(entry.state)}",
@@ -625,6 +630,22 @@ private fun NightPhoto(modifier: Modifier = Modifier) {
         )
         drawRect(Color(0xFF151C17), topLeft = Offset(0f, size.height * 0.8f))
         drawRect(Ink, style = Stroke(1.dp.toPx()))
+    }
+}
+
+/** What a creature's page is stamped: its best rank, or Debunked for an ordinary animal seen through. */
+private fun pageStamp(page: CreaturePage): String =
+    if (page.debunked) DEBUNKED else (page.best ?: JournalRank.RUMORED).label
+
+private const val DEBUNKED = "Debunked"
+
+/** A page's stamp: see [pageStamp]. */
+@Composable
+private fun PageStamp(page: CreaturePage, modifier: Modifier = Modifier, angle: Float = -6f, size: Int = 12) {
+    if (page.debunked) {
+        RubberStamp(DEBUNKED, RedPencil, modifier, angle, size)
+    } else {
+        RankStamp(page.best, modifier, angle, size)
     }
 }
 

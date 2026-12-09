@@ -19,7 +19,6 @@ package app.unconfirmed.shared
  *   - Trail cam: upright (Menehune), low (cat, caiman, serpent), a shadow (kraken)
  *   - Witness sketch: man-shaped, a cat, a lizard, tentacles, humps: one each
  *   - Sample: nothing (Menehune), hair (cat), a scale (caiman), slime (kraken, serpent)
- * In both, any two differ on at least three types, so any three clues settle a case.
  */
 
 private val ALASKA_THUNDERBIRD = Suspect(
@@ -804,6 +803,125 @@ private val TRAIL_STEPS = CaseDefinition(
         "single night.",
 )
 
+private val THE_CHANNEL_CROSSING = CaseDefinition(
+    id = "the-channel-crossing",
+    state = "HI",
+    scene = Scene.LAKE_SHORE,
+    place = "The Kaiwi Channel",
+    headlines = listOf(
+        "Fishing Boat Crew Reports Serpent in the Channel",
+        "Humps Off the Bow, Head Held High",
+        "\"Longer Than the Boat, and It Wasn't a Whale\"",
+        "The Old Sea Serpent Story Comes Back",
+        "Charter Captain Won't Cross at Dusk",
+    ),
+    teasers = listOf(
+        "A charter boat crossing the channel at dusk says something kept pace off the bow.",
+        "A long dark back in humps, they say, and a head held up out of the swell.",
+        "The captain has seen whales all his life. He says this was no whale.",
+        "Ships reported sea serpents east of the islands all through the 1800s.",
+        "It went down with one great splash, and left a slick on the water behind it.",
+    ),
+    lead = "A charter fishing boat crossing the Kaiwi Channel at dusk says a long dark shape surfaced off the bow " +
+        "and kept pace with them: a row of humps rolling through the swell, longer than the boat, and a head held " +
+        "up out of the water, watching. When the captain turned toward it, it went down with one great splash.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The beach at the harbor mouth where the crew says it came in close, and the sand smoothed by " +
+                "the tide. Not a mark on it.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The deckhand's phone video: the engine, the wind, shouting, then one enormous splash and the " +
+                "hiss of spray coming down. No cry, no blow.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The boat's stern camera caught a long dark shape riding low along the surface, barely clear " +
+                "of the swell, from one edge of the frame to the other.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The captain's drawing: a raised head on a long neck, and behind it a row of humps, four or " +
+                "five, getting smaller toward the tail.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Scraped from the hull where it came alongside: a thick, clear slime that won't wash off with " +
+                "a hose.",
+        ),
+    ),
+    suspects = HAWAII_SUSPECTS,
+    answerId = PACIFIC_SEA_SERPENT.id,
+    solvedNote = "Humps, a raised head, a splash and slime on the hull. Sailors have been reporting it since 1855.",
+)
+
+private val CANOE_PRACTICE = CaseDefinition(
+    id = "canoe-practice",
+    state = "HI",
+    scene = Scene.LAKE_SHORE,
+    place = "Kailua Bay",
+    headlines = listOf(
+        "Canoe Crew Paddles Back In a Hurry",
+        "Something Surfaced Beside the Outrigger",
+        "\"It Went On and On, Hump After Hump\"",
+        "Dawn Practice Ends With a Sighting",
+        "Paddlers Swear It Wasn't a Turtle",
+    ),
+    teasers = listOf(
+        "An outrigger crew at dawn practice says something surfaced right beside the canoe.",
+        "Hump after hump, the steersman says, going on longer than the canoe.",
+        "It raised its head, looked at them, and went under with a splash that nearly swamped them.",
+        "The paddles came back in coated in slime.",
+        "They've paddled this bay for twenty years. None of them will say it was a turtle.",
+    ),
+    lead = "An outrigger canoe crew out for dawn practice in Kailua Bay says something surfaced right beside the " +
+        "canoe: a long, dark back in humps, one after another, stretching past the canoe's length, and a head " +
+        "that rose up on a long neck to look at them. Then it went under with a splash that nearly swamped them.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The whole beach walked at low tide. Crabs, gulls and the crew's own feet, and nothing that " +
+                "ever came out of the water.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A paddler's waterproof camera: the stroke calls, the hull slapping, and one huge splash right " +
+                "alongside. Nothing that called out.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the canoe club's boathouse caught a long dark line low on the water, out past " +
+                "the reef, moving against the current.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The steersman's drawing: a long neck held up out of the water, and behind it a line of dark " +
+                "humps like a string of overturned canoes.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The blades of the paddles on that side came in coated in a thick, clear slime that smelled of " +
+                "the deep.",
+        ),
+    ),
+    suspects = HAWAII_SUSPECTS,
+    answerId = PACIFIC_SEA_SERPENT.id,
+    solvedNote = "No tracks, a splash, humps and slime on the paddles. The Pacific sea serpent still swims " +
+        "the islands.",
+)
+
 internal val ALASKA_HAWAII_CASES = listOf(
     SIZE_OF_AN_OTTER,
     SILVER_UNDER_THE_FLOATS,
@@ -817,4 +935,6 @@ internal val ALASKA_HAWAII_CASES = listOf(
     TARO_PATCH,
     NIGHT_DIVE,
     TRAIL_STEPS,
+    THE_CHANNEL_CROSSING,
+    CANOE_PRACTICE,
 )

@@ -29,8 +29,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
+import app.unconfirmed.shared.fieldGuideFor
 import app.unconfirmed.shared.foundClues
 import app.unconfirmed.shared.guessesLeft
+import app.unconfirmed.shared.suspectOn
 
 /** What the field guide is open for: a guess while searching, or naming what was photographed. */
 enum class DeductionMode { GUESS, NAME }
@@ -54,7 +56,8 @@ fun DeductionScreen(
     val guessing = mode == DeductionMode.GUESS
     val left = guessesLeft(case)
 
-    val chosen = definition.suspects.firstOrNull { it.id == selected }
+    val guide = fieldGuideFor(definition, case.falseReports)
+    val chosen = guide.firstOrNull { it.id == selected }
     val bestPhoto = case.photos.maxByOrNull { it.score }.takeIf { !guessing }
 
     val intro: @Composable ColumnScope.() -> Unit = {
@@ -84,7 +87,7 @@ fun DeductionScreen(
             )
         }
         if (guessing && case.guesses.isNotEmpty()) {
-            val names = case.guesses.mapNotNull { id -> definition.suspects.firstOrNull { it.id == id }?.name }
+            val names = case.guesses.mapNotNull { id -> suspectOn(definition, id)?.name }
             Text(
                 "Your guesses so far: ${names.joinToString(", ")}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -105,8 +108,15 @@ fun DeductionScreen(
     }
     val fieldGuide: @Composable () -> Unit = {
         Text("Field guide", style = MaterialTheme.typography.titleMedium)
-        Text("Tap the creature you think it was.", style = MaterialTheme.typography.bodyMedium)
-        definition.suspects.forEach { suspect ->
+        Text(
+            if (case.falseReports) {
+                "Tap the creature you think it was. It might be no cryptid at all."
+            } else {
+                "Tap the creature you think it was."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        guide.forEach { suspect ->
             val isSelected = selected == suspect.id
             OutlinedCard(
                 onClick = { selected = suspect.id },

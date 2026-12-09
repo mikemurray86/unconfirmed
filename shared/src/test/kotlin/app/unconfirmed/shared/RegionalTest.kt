@@ -57,7 +57,6 @@ class RegionalTest {
         assertEquals(listOf("critter-story-aa", "critter-story-bb"), cases.map { it.id })
         assertTrue(cases.all { it.story == "critter-story" && it.answer.id == "critter" })
         assertEquals(guides["BB"], cases.last().suspects)
-        assertTrue(cases.all { it.settledBy(ClueType.entries.take(3)) })
     }
 
     @Test

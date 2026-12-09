@@ -26,6 +26,7 @@ import app.unconfirmed.shared.journalRank
 import app.unconfirmed.shared.levelFor
 import app.unconfirmed.shared.progressToNext
 import app.unconfirmed.shared.stateName
+import app.unconfirmed.shared.suspectOn
 
 @Composable
 fun ResultScreen(
@@ -39,7 +40,9 @@ fun ResultScreen(
     val correct = case.deductionId == answer.id
     val score = case.photoScore ?: 0
     val rank = journalRank(correct, score)
-    val named = definition.suspects.firstOrNull { it.id == case.deductionId }?.name ?: "nothing"
+    val named = suspectOn(definition, case.deductionId)?.name ?: "nothing"
+    // A false report named right is debunked: there's no creature to rank.
+    val stamp = if (answer.ordinary && correct) "Debunked" else rank.label
 
     val minutes = case.startedAtMillis?.let { start ->
         case.finishedAtMillis?.let { end -> ((end - start) / 60_000).coerceAtLeast(1) }
@@ -51,14 +54,18 @@ fun ResultScreen(
     val change = entry?.let { fameChangeFrom(journal, it.id) }
 
     MessageScreen(
-        title = "Journal: ${answer.name} — ${rank.label}",
+        title = "Journal: ${answer.name} — $stamp",
         body = buildString {
             append(
-                if (correct) {
-                    "You named it correctly. ${definition.solvedNote}"
-                } else {
-                    "You named it $named, and that's not what the evidence showed. It was the " +
-                        "${answer.name}. ${definition.solvedNote}"
+                when {
+                    correct && answer.ordinary -> "No cryptid this time, and you saw that. ${definition.solvedNote}"
+                    correct -> "You named it correctly. ${definition.solvedNote}"
+                    answer.ordinary ->
+                        "You named it $named, but this one was no cryptid. What people saw: " +
+                            "${answer.name.lowercase()}. ${definition.solvedNote}"
+                    else ->
+                        "You named it $named, and that's not what the evidence showed. It was the " +
+                            "${answer.name}. ${definition.solvedNote}"
                 },
             )
             append("\n\nBest photo: $score of 100.\n")

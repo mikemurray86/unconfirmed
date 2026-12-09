@@ -76,10 +76,10 @@ private const val HORIZON = 0.5f
 private const val STILL_SECONDS = 11.7f
 
 /** A steady walk, in metres per second. */
-private const val WALKING_PACE = 1.4
+internal const val WALKING_PACE = 1.4
 
 /** The player's eye height in metres, which sets how far below the horizon the ground lies. */
-private const val EYE_HEIGHT = 1.6f
+const val EYE_HEIGHT = 1.6f
 
 /**
  * Where on a scene of [width] by [height] pixels a spot on the ground [distance] metres away at
@@ -147,8 +147,8 @@ private const val NEAR_PARALLAX = 1f
  * The first-person view while investigating: a cartoon panorama of the kind of place the case is
  * set in, which pans as the player turns. [headingDegrees] is the way they're facing, or null if
  * the phone can't tell, and [trail] is the creature's trail on the ground, leading roughly where
- * the next clue's tracks seem to go. It's only a suggestion: walking any way finds the clue. [walkedMeters] makes the view bob along
- * while the player walks. With [frozenAt], the scene holds still at that many seconds in, as a
+ * the next clue's tracks seem to go. It's only a suggestion: walking any way finds the clue. [walkedMeters] carries the player
+ * across the ground, and moves [headBob] on in step with it. With [frozenAt], the scene holds still at that many seconds in, as a
  * photo of it does.
  */
 @Composable
@@ -178,6 +178,14 @@ fun FirstPersonScene(
      * together. Without one, the scene keeps its own. Unused when [frozenAt] is given.
      */
     clock: SceneClock? = null,
+    /** Moved on as the player walks, for [headBob] on the scene and what's drawn over it. */
+    headBob: HeadBob? = null,
+    /**
+     * An ordinary animal going by in the background, if one is. It's drawn like the creature, at its
+     * own size and among the trees, but never shown through them and never tapped. One that walks
+     * keeps to the land and one that swims to the water: see [placedFor].
+     */
+    wildlife: SceneCreature? = null,
 ) {
     val ticking = when {
         frozenAt != null -> null
@@ -233,6 +241,7 @@ fun FirstPersonScene(
         OnSceneTick(ticking) { tickSeconds ->
             stride = glide.step(currentWalked().toFloat(), tickSeconds, currentSteady)
             val currentStride = stride
+            headBob?.step(currentStride, tickSeconds, animate)
             currentLandmarks?.let { marks ->
                 val facing = currentHeading - currentTurn
                 if (walk.nextLandmarkAt.isNaN()) walk.nextLandmarkAt = currentStride + firstLandmarkGap(marks)
@@ -288,8 +297,7 @@ fun FirstPersonScene(
     }
 
     Canvas(modifier.semantics { contentDescription = sceneDescription(scene, region) }) {
-        val shownStride = if (ticking == null) currentWalked().toFloat() else stride
-        val view = View(this, heading, if (animate) sin(shownStride * 1.1f) * 4.dp.toPx() else 0f)
+        val view = View(this, heading, creature?.eyeHeight ?: EYE_HEIGHT)
         val waterline = water?.let {
             val near = shore - walker.y
             Waterline(turn, near, it.width?.let { width -> near + width })
@@ -304,7 +312,8 @@ fun FirstPersonScene(
             drawMist(view, layer, palette)
         }
         shownTrail?.let { drawTrail(view, layout.world, walker, turn, waterline, prints, it, palette, seconds) }
-        drawWorld(view, layout, walker, waterline, palette, seconds, creature, placed, landmarks?.hit)
+        val animal = wildlife?.let { placedFor(it, waterline) }
+        drawWorld(view, layout, walker, waterline, palette, seconds, creature, placed, landmarks?.hit, animal)
         hit?.bounds = creature?.let { creatureBounds(view, it) }
     }
 }
@@ -415,6 +424,11 @@ class SceneCreature(
     val footprint: Float = 0.4f,
     /** A soft light round it, from 0 to 1, so a creature showing itself during the search catches the eye. */
     val glow: Float = 0f,
+    /**
+     * How high the player's eyes are while it's in view, in metres. Lower than [EYE_HEIGHT] when
+     * they've crouched to get a look at something small, so the ground near them comes up into view.
+     */
+    val eyeHeight: Float = EYE_HEIGHT,
 )
 
 /**
@@ -952,12 +966,12 @@ private fun baseLayout(scene: Scene): Layout {
 
 // ---- Projection -------------------------------------------------------------------------------
 
-/** Where things land on screen for the current heading, with the head-bob of walking applied. */
-private class View(scope: DrawScope, val heading: Double, val bob: Float) {
+/** Where things land on screen for the current heading. */
+private class View(scope: DrawScope, val heading: Double, val eye: Float) {
     val width = scope.size.width
     val height = scope.size.height
     val center = width / 2
-    val horizon = height * HORIZON + bob
+    val horizon = height * HORIZON
     val pxPerDegree = scenePxPerDegree(width, height)
 
     /** How many degrees of the panorama are on screen, edge to edge. */
@@ -1267,7 +1281,7 @@ private fun DrawScope.drawWater(view: View, w: Waterline, moonBearing: Double, p
         if (distance == null) return view.horizon
         val bearing = view.heading + (x - view.center) / view.pxPerDegree
         val slant = cos(Math.toRadians(bearing - w.bearing)).toFloat().coerceAtLeast(0f)
-        return view.horizon + view.focal * EYE_HEIGHT * slant / distance
+        return view.horizon + view.focal * view.eye * slant / distance
     }
     val near = (0..columns).map { i -> Offset(i * step, edge(i * step, w.near)) }
     val far = (0..columns).map { i -> Offset(i * step, edge(i * step, w.far)) }
@@ -1472,7 +1486,7 @@ private fun look(
     val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
     if (abs(turnDegrees(view.heading, bearing)) > 89.0) return null
     val x = view.x(bearing, NEAR_PARALLAX)
-    return Triple(x, view.horizon + view.focal * EYE_HEIGHT / r, view.focal * height / r)
+    return Triple(x, view.horizon + view.focal * view.eye / r, view.focal * height / r)
 }
 
 /**
@@ -1489,6 +1503,7 @@ private fun DrawScope.drawWorld(
     creature: SceneCreature?,
     landmark: PlacedLandmark? = null,
     landmarkHit: LandmarkHit? = null,
+    wildlife: SceneCreature? = null,
 ) {
     val world = layout.world
     val half = world.size / 2
@@ -1505,7 +1520,7 @@ private fun DrawScope.drawWorld(
         val x = view.x(bearing, NEAR_PARALLAX)
         val s = view.focal * thing.height / r
         if (!view.visible(x, s * landmarkReach(thing.kind))) return
-        val base = view.horizon + view.focal * EYE_HEIGHT / r
+        val base = view.horizon + view.focal * view.eye / r
         seen += Seen(thing, x, base, s, r, bearing, waterline?.wet(dy) == true)
     }
     for (thing in world.things) consider(thing)
@@ -1517,25 +1532,30 @@ private fun DrawScope.drawWorld(
     // Mist banks and the creature are slotted in among the things on the ground by distance, so
     // whatever stands in front of the creature hides it, and mist further off lies behind it.
     var mist = 0
-    var pending = creature
+    // The creature and any animal going by, furthest first.
+    val pending = ArrayDeque(listOfNotNull(creature, wildlife).sortedByDescending { it.distance })
     fun drawEverythingBeyond(r: Float) {
         while (true) {
             val nextMist = MIST_DISTANCES.getOrNull(mist)?.takeIf { it > r }
-            val nextCreature = pending?.distance?.takeIf { it > r }
+            val nextCreature = pending.firstOrNull()?.distance?.takeIf { it > r }
             when {
                 nextMist != null && (nextCreature == null || nextMist >= nextCreature) -> {
                     drawMistAt(
                         view,
-                        view.horizon + view.focal * EYE_HEIGHT / nextMist,
+                        view.horizon + view.focal * view.eye / nextMist,
                         exp(-nextMist / world.fog),
                         palette,
                     )
                     mist++
                 }
-                pending != null && nextCreature != null -> {
-                    drawCreature(view, pending!!, palette, layout.moonBearing, world.fog, t)
-                    pending = null
-                }
+                nextCreature != null -> drawCreature(
+                    view,
+                    pending.removeFirst(),
+                    palette,
+                    layout.moonBearing,
+                    world.fog,
+                    t,
+                )
                 else -> return
             }
         }
@@ -1607,7 +1627,7 @@ private fun DrawScope.drawCreature(
     if (vis <= 0.01f) return
     val d = c.distance
     val x = view.x(c.bearing, NEAR_PARALLAX)
-    val ground = view.horizon + view.focal * EYE_HEIGHT / d
+    val ground = view.horizon + view.focal * view.eye / d
     val height = view.focal * c.heightMeters / d
     val side = height / c.fill
     if (!view.visible(x, side * 0.4f)) {
@@ -1719,6 +1739,46 @@ private fun DrawScope.drawCreature(
     }
 }
 
+/**
+ * Where an animal going by can really be, given the water: one that walks is brought in to the
+ * near shore, and one that swims is sent out past it (and kept short of a river's far bank).
+ * Null when it can't be anywhere that way, like a swimmer with no water, or the shore is too close.
+ */
+private fun placedFor(c: SceneCreature, waterline: Waterline?): SceneCreature? {
+    val swims = c.motion == CreatureMotion.SWIMS
+    if (waterline == null) return c.takeUnless { swims }
+    val toward = cos(Math.toRadians(c.bearing - waterline.bearing)).toFloat()
+    if (waterline.wet(c.distance * toward) == swims) return c
+    // Facing away from the water, there's no water that way for a swimmer.
+    if (toward < 0.2f) return null
+    val distance = if (swims) {
+        val out = (waterline.near + 3f) / toward
+        waterline.far?.let { minOf(out, (it - 1.5f) / toward) } ?: out
+    } else {
+        (waterline.near - 2f) / toward
+    }
+    if (distance < MIN_WILDLIFE_METERS ||
+        (swims && waterline.far != null && distance * toward <= waterline.near)
+    ) {
+        return null
+    }
+    return SceneCreature(
+        frames = c.frames,
+        motion = c.motion,
+        heightMeters = c.heightMeters,
+        bearing = c.bearing,
+        distance = distance,
+        visibility = c.visibility,
+        movingRight = c.movingRight,
+        stride = c.stride,
+        fill = c.fill,
+        footprint = c.footprint,
+    )
+}
+
+/** An animal going by is never nearer than this, so it doesn't brush past the player. */
+private const val MIN_WILDLIFE_METERS = 6f
+
 /** The box the creature fills on screen, as [drawCreature] places it, or null when it's off screen. */
 private fun creatureBounds(view: View, c: SceneCreature): Rect? {
     if (c.visibility <= 0.01f) return null
@@ -1726,7 +1786,7 @@ private fun creatureBounds(view: View, c: SceneCreature): Rect? {
     val height = view.focal * c.heightMeters / c.distance
     val side = height / c.fill
     if (!view.visible(x, side * 0.4f)) return null
-    val ground = view.horizon + view.focal * EYE_HEIGHT / c.distance
+    val ground = view.horizon + view.focal * view.eye / c.distance
     val lift = if (c.motion == CreatureMotion.FLIES) view.focal * 1.6f / c.distance else 0f
     val feet = ground - lift
     return Rect(x - side * 0.4f, feet - height, x + side * 0.4f, feet)
@@ -2633,10 +2693,10 @@ private fun DrawScope.drawTrail(
     }.sortedByDescending { it.second }
     for ((p, r, toward) in seen) {
         val x = view.x(toward, NEAR_PARALLAX)
-        val y = view.horizon + view.focal * EYE_HEIGHT / r
+        val y = view.horizon + view.focal * view.eye / r
         val across = view.focal / r * (PRINT_SCALE_NEAR + (PRINT_SCALE_FAR - PRINT_SCALE_NEAR) * r / TRAIL_SIGHT_METERS)
         // Lying flat, a print is squashed the further off it is, but never to nothing.
-        val along = across * (EYE_HEIGHT / r).coerceIn(0.28f, 1f)
+        val along = across * (view.eye / r).coerceIn(0.28f, 1f)
         // Far prints fade into the dusk, and the very nearest as they pass underfoot.
         val distance =
             ((TRAIL_SIGHT_METERS - r) / 8f).coerceIn(0f, 1f) * ((r - NEAR_CLIP * 0.6f) / 0.8f).coerceIn(0f, 1f)

@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 
 class BaitTest {
     private val definition = ALL_CASES.first()
-    private val rightLure = CREATURE_LURES.getValue(definition.answerId)
-    private val wrongLure = Lure.entries.first { it != rightLure }
+    private val rightLure = CREATURE_LURES.getValue(definition.answerId).first()
+    private val wrongLure = Lure.entries.first { it !in CREATURE_LURES.getValue(definition.answerId) }
 
     private fun case(lures: List<Lure> = emptyList()) = ActiveCase(
         caseId = definition.id,
@@ -23,13 +23,13 @@ class BaitTest {
 
     @Test
     fun everyCreatureThatCanBeTheAnswerHasALure() {
-        val missing = ALL_CASES.map { it.answerId }.toSet() - CREATURE_LURES.keys
+        val missing = (ALL_CASES + FALSE_REPORT_CASES).map { it.answerId }.toSet() - CREATURE_LURES.keys
         assertTrue(missing.isEmpty(), "no lure for $missing")
     }
 
     @Test
     fun theLureTableOnlyNamesRealCreatures() {
-        val unknown = CREATURE_LURES.keys - ALL_CASES.map { it.answerId }.toSet()
+        val unknown = CREATURE_LURES.keys - (ALL_CASES + FALSE_REPORT_CASES).map { it.answerId }.toSet()
         assertTrue(unknown.isEmpty(), "unknown creatures $unknown")
     }
 
@@ -40,6 +40,27 @@ class BaitTest {
         val base = heatOf(case(), definition)
         assertEquals(base + HEAT_PER_RIGHT_LURE, heatOf(case(lures = listOf(rightLure)), definition))
         assertEquals(base - HEAT_PER_WRONG_LURE, heatOf(case(lures = listOf(wrongLure)), definition))
+    }
+
+    @Test
+    fun everyLureACreatureAnswersWarmsItsCase() {
+        val kraken = ALL_CASES.first { it.answerId == "kraken" }
+        val lures = CREATURE_LURES.getValue("kraken")
+        assertEquals(setOf(Lure.FISH, Lure.LANTERN), lures)
+        val cold = case().copy(caseId = kraken.id, state = kraken.state)
+        for (lure in lures) {
+            assertEquals(
+                heatOf(cold, kraken) + HEAT_PER_RIGHT_LURE,
+                heatOf(cold.copy(luresUsed = listOf(lure)), kraken),
+            )
+        }
+    }
+
+    @Test
+    fun noCreatureAnswersEveryLure() {
+        for ((id, lures) in CREATURE_LURES) {
+            assertTrue(lures.isNotEmpty() && lures.size < Lure.entries.size, "$id answers ${lures.size} lures")
+        }
     }
 
     @Test

@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Bait the player finds lying on the ground while they search, and can set out to draw the
- * creature in. The right lure for the creature warms the case and the wrong one cools it, by half
+ * creature in. A lure that suits the creature warms the case and one that doesn't cools it, by half
  * what a guess would: see [heatOf]. Like a guess, it never says which it was.
  */
 @Serializable
@@ -48,22 +48,46 @@ const val MEAN_BAIT_METERS = 220.0
 const val BAIT_LEFT_BEHIND_METERS = 40.0
 
 /**
- * Which lure draws each creature in, by its id. Big upright walkers and knockers answer a stick,
- * hunters come to meat, anything in the water to fish, night fliers to a light, and the odd ones
- * out to a whistle.
+ * Second lures, each from the creature's own lore. Kept few, so a lure that works still says
+ * something about what the creature is.
  */
-val CREATURE_LURES: Map<String, Lure> = buildMap {
-    listOf(
+private val SECOND_LURES: List<Pair<String, Lure>> = listOf(
+    // Squid rise to lights at night, which is how they're fished for.
+    "kraken" to Lure.LANTERN,
+    // Seen as a lamp moving where no miner is.
+    "tommyknocker" to Lure.LANTERN,
+    // Left offerings of fish, and said to have built the fishponds.
+    "menehune" to Lure.FISH,
+    // Blamed for the livestock killed across the Pine Barrens in 1909.
+    "jersey-devil" to Lure.RAW_MEAT,
+    // Said to drag deer under.
+    "ogua" to Lure.RAW_MEAT,
+    // State crews kept a baited trap out for it for months, as for any crocodilian.
+    "caiman" to Lure.RAW_MEAT,
+)
+
+/**
+ * Which lures draw each creature in, by its id. Big upright walkers and knockers answer a stick,
+ * hunters come to meat, anything in the water to fish, night fliers to a light, and the odd ones
+ * out to a whistle. A creature whose lore gives it a second weakness answers that too: see
+ * [SECOND_LURES].
+ */
+val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> {
+    fun add(lure: Lure, vararg ids: String) = ids.forEach { getOrPut(it) { mutableSetOf() }.add(lure) }
+    add(
+        Lure.KNOCKING_STICK,
         "bigfoot",
         "mogollon-monster",
         "prairie-giant",
         "tommyknocker",
+        "sheepsquatch",
         "menehune",
         "goatman",
         "lake-worth-monster",
         "billiwhack-monster",
-    ).forEach { put(it, Lure.KNOCKING_STICK) }
-    listOf(
+    )
+    add(
+        Lure.RAW_MEAT,
         "chupacabra",
         "dogman",
         "black-panther",
@@ -72,15 +96,37 @@ val CREATURE_LURES: Map<String, Lure> = buildMap {
         "gumberoo",
         "hoop-snake",
         "thunderbird",
-    ).forEach { put(it, Lure.RAW_MEAT) }
-    listOf(
+        "snallygaster",
+        "dwayyo",
+        // The ordinary animals behind false reports: bears and coyotes come to food left out.
+        "black-bear",
+        "mangy-coyote",
+    )
+    add(
+        Lure.FISH,
         "bear-lake-monster", "blacktail-monster", "cadborosaurus", "champ", "flathead-lake-monster",
-        "iliamna-lake-monster", "kraken", "sea-serpent", "smetty", "south-bay-bessie", "tahoe-tessie",
-        "lake-chelan-monster", "caiman", "wimpus",
-    ).forEach { put(it, Lure.FISH) }
-    listOf("batsquatch", "jersey-devil", "mothman", "winged-monster", "fresno-nightcrawler")
-        .forEach { put(it, Lure.LANTERN) }
-    listOf("jackalope", "dark-watchers", "red-ghost", "hidebehind").forEach { put(it, Lure.WHISTLE) }
+        "iliamna-lake-monster", "kraken", "sea-serpent", "pacific-sea-serpent", "smetty", "south-bay-bessie",
+        "tahoe-tessie", "lake-chelan-monster", "caiman", "wimpus", "ogua", "lizard-man", "loveland-frog",
+        "river-otters",
+    )
+    add(
+        Lure.LANTERN,
+        "batsquatch",
+        "jersey-devil",
+        "mothman",
+        "winged-monster",
+        "fresno-nightcrawler",
+        "flatwoods-monster",
+        "hopkinsville-goblin",
+    )
+    add(
+        Lure.WHISTLE,
+        "jackalope", "dark-watchers", "red-ghost", "hidebehind", "grafton-monster", "snarly-yow", "squonk",
+        "barking-spider",
+        // Cranes answer a call, and come to look at whoever made it.
+        "sandhill-crane",
+    )
+    SECOND_LURES.forEach { (id, lure) -> add(lure, id) }
 }
 
 /** Whether covering [movedMeters] more turns up bait. [roll] is a random number from 0 to 1. */

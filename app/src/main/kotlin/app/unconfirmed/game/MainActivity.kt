@@ -39,6 +39,7 @@ import app.unconfirmed.game.ui.UnconfirmedTheme
 import app.unconfirmed.game.ui.desk
 import app.unconfirmed.shared.ALL_CASES
 import app.unconfirmed.shared.CLUES_PER_CASE
+import app.unconfirmed.shared.FALSE_REPORT_CASES
 import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
@@ -173,7 +174,7 @@ private fun DebugEncounter(id: String) {
 /** Every clue picture there is, each type with each trait the cases use, for checking the art. */
 @Composable
 private fun DebugClueGallery() {
-    val variants = ALL_CASES
+    val variants = (ALL_CASES + FALSE_REPORT_CASES)
         .flatMap { case -> case.suspects.flatMap { suspect -> suspect.traits.entries.map { it.key to it.value } } }
         .distinct()
         .sortedWith(compareBy({ it.first.ordinal }, { it.second }))

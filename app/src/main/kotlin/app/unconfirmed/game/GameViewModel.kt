@@ -15,6 +15,7 @@ import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
+import app.unconfirmed.shared.FALSE_REPORT_CASES
 import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.LocationFix
@@ -46,9 +47,12 @@ import app.unconfirmed.shared.fameStanding
 import app.unconfirmed.shared.feltHeatAfter
 import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
+import app.unconfirmed.shared.isFalseReport
 import app.unconfirmed.shared.journalEntryFor
 import app.unconfirmed.shared.lureAt
 import app.unconfirmed.shared.newPresenceStage
+import app.unconfirmed.shared.paperCases
+import app.unconfirmed.shared.paperSeed
 import app.unconfirmed.shared.pickClueTypes
 import app.unconfirmed.shared.pickHeadline
 import app.unconfirmed.shared.pickTeaser
@@ -64,6 +68,7 @@ import app.unconfirmed.shared.setCam
 import app.unconfirmed.shared.sightingAppears
 import app.unconfirmed.shared.signAt
 import app.unconfirmed.shared.signTurnsUp
+import app.unconfirmed.shared.solvedOn
 import app.unconfirmed.shared.stateName
 import app.unconfirmed.shared.suggestedBearings
 import app.unconfirmed.shared.tapeCatch
@@ -203,6 +208,11 @@ data class GameState(
     val closedStates: List<String> = emptyList(),
     /** Whether the player is happy to be startled now and then. They can turn it off in Options. */
     val jumpScares: Boolean = true,
+    /**
+     * Whether the paper runs false reports, where what people saw was an ordinary animal, and the
+     * field guide lists those animals. Off unless the player turns it on in Options.
+     */
+    val falseReports: Boolean = false,
     /** A change in how the place feels, for the screen to say once. Never saved. See [PresenceStage]. */
     val presenceNotice: PresenceStage? = null,
     /** The picture the trail cam has sent, waiting for the player to look. Never saved. */
@@ -284,6 +294,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 scouting = prefs.getBoolean(KEY_SCOUTING, false),
                 knownTips = Tip.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
                 jumpScares = prefs.getBoolean(KEY_JUMP_SCARES, true),
+                falseReports = prefs.getBoolean(KEY_FALSE_REPORTS, false),
                 fameLevelSeen = prefs.getInt(KEY_FAME_LEVEL_SEEN, 0),
                 travelerMode = traveler,
                 homeState = knownState,
@@ -557,6 +568,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(jumpScares = on, scare = it.scare && on) }
     }
 
+    /**
+     * Turns false reports on or off, and remembers it. The paper changes straight away. A case
+     * already under way keeps the field guide it started with.
+     */
+    fun setFalseReports(on: Boolean) {
+        prefs.edit { putBoolean(KEY_FALSE_REPORTS, on) }
+        _state.update { it.copy(falseReports = on) }
+        offerCases()
+    }
+
     /** Debug builds only: the creature lunges now, whatever the odds. */
     fun debugScare() {
         if (!BuildConfig.DEBUG) return
@@ -652,19 +673,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val pausedCreatures = paused.mapNotNull { caseById(it)?.answerId }.toSet()
                 val day = dayWindow(System.currentTimeMillis())
                 val edition = editionSeed(day, prefs.getInt(KEY_SLOT, 0))
-                val local = runToday(casesIn(currentState), edition).filter { it.answerId !in pausedCreatures }
+                // The day's paper holds steady. A creature followed up from it today, or set aside,
+                // gives its place to the next in the day's draw.
+                val papers = paperSeed(day)
+                // With false reports on, every paper can carry them: the player's own and the wire's.
+                val local = runToday(
+                    paperCases(currentState, current.falseReports),
+                    papers xor currentState.hashCode().toLong(),
+                    skip = pausedCreatures + solvedOn(current.journal, currentState, day),
+                )
                 // Past what the wire can carry, the player picks one state's paper for the day. A pick
                 // of a state with nothing left to send is asked again.
-                val sending = sendingStates(currentState, fame.open, current.journal)
+                val sending = sendingStates(currentState, fame.open, current.journal, current.falseReports)
                 val choosing = sending.size > MAX_WIRE_PAPERS
                 val pick = if (choosing) wirePickFor(day)?.takeIf { it.isEmpty() || it in sending } else null
                 val wire = when {
-                    !choosing -> wireCases(currentState, fame.open, current.journal, edition)
+                    !choosing -> wireCases(
+                        currentState,
+                        fame.open,
+                        current.journal,
+                        papers,
+                        falseReports = current.falseReports,
+                    )
                     pick.isNullOrEmpty() -> emptyList()
-                    else -> wireFrom(pick, current.journal, edition)
+                    else -> wireFrom(pick, current.journal, papers, current.falseReports)
                 }.filter { it.answerId !in pausedCreatures }
                 val elsewhere = if (BuildConfig.DEBUG && current.debugAllStates) {
-                    ALL_CASES.filter { it !in local && it !in wire && it.id !in paused }
+                    (ALL_CASES + if (current.falseReports) FALSE_REPORT_CASES else emptyList())
+                        .filter { it !in local && it !in wire && it.id !in paused }
                 } else {
                     emptyList()
                 }
@@ -777,6 +813,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 bearings = suggestedBearings(seed, CLUES_PER_CASE),
                 clueTypes = pickClueTypes(definition, seed),
                 headline = headline,
+                falseReports = current.falseReports || definition.isFalseReport,
             ),
         )
         _state.update { it.copy(status = WorldStatus.Ready) }
@@ -1080,6 +1117,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_DEBUG_ALL_STATES = "debug_all_states"
         const val KEY_SCOUTING = "scouting"
         const val KEY_JUMP_SCARES = "jump_scares"
+        const val KEY_FALSE_REPORTS = "false_reports"
         const val KEY_TRAVELER = "traveler_mode"
         const val KEY_VISITING = "visiting_state"
         const val KEY_FAME_LEVEL_SEEN = "fame_level_seen"

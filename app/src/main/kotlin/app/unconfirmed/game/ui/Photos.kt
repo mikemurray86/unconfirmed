@@ -92,6 +92,7 @@ fun PhotoImage(photo: Photo, creatureId: String, scene: Scene, region: Region, m
                     visibility = photo.visibility,
                     movingRight = photo.movingRight,
                     stride = photo.stride,
+                    crouched = true,
                 ),
                 frozenAt = photo.sceneSeconds.toFloat(),
                 // Older photos didn't keep it, but the creature was near the middle of its roam.

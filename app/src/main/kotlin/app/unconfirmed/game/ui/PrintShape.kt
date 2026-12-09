@@ -16,6 +16,8 @@ private const val SHALLOW = "shallow"
 private const val CLAWED = "clawed"
 private const val HOOVES = "hooves"
 private const val PADDED = "padded"
+private const val CANINE = "canine"
+private const val BIRD = "bird"
 
 /**
  * One print, drawn in metres on the ground with the toes pointing up the screen (away from the
@@ -113,6 +115,46 @@ private fun makeShape(trait: String?): PrintShape = when (trait) {
             },
         ),
         depth = 0.85f,
+    )
+    // A dog's print, narrower than a cat's: an oval of four toes round a small triangular pad, the
+    // two middle toes well forward, each with the dot of a claw ahead of it.
+    CANINE -> PrintShape(
+        listOf(
+            Path().apply {
+                moveTo(0f, 0.008f)
+                quadraticTo(0.026f, 0.008f, 0.024f, 0.03f)
+                quadraticTo(0f, 0.042f, -0.024f, 0.03f)
+                quadraticTo(-0.026f, 0.008f, 0f, 0.008f)
+                close()
+            },
+            Path().apply {
+                for ((x, y) in listOf(-0.026f to -0.008f, -0.01f to -0.03f, 0.01f to -0.03f, 0.026f to -0.008f)) {
+                    addOval(Rect(x - 0.008f, y - 0.011f, x + 0.008f, y + 0.011f))
+                    addOval(Rect(Offset(x * 1.15f, y - 0.019f), 0.0035f))
+                }
+            },
+        ),
+        depth = 0.75f,
+    )
+    // A big bird's: three long, thin toes splayed forward from a narrow heel, and a stub behind.
+    BIRD -> PrintShape(
+        listOf(
+            Path().apply {
+                for (a in listOf(-32f, 0f, 32f)) {
+                    val rad = a * PI.toFloat() / 180f
+                    val dir = Offset(sin(rad), -cos(rad))
+                    val side = Offset(dir.y, -dir.x) * 0.006f
+                    val tip = dir * 0.1f
+                    moveTo(side.x, side.y)
+                    lineTo(tip.x + side.x * 0.4f, tip.y + side.y * 0.4f)
+                    lineTo(tip.x - side.x * 0.4f, tip.y - side.y * 0.4f)
+                    lineTo(-side.x, -side.y)
+                    close()
+                }
+                addOval(Rect(-0.008f, -0.008f, 0.008f, 0.03f))
+            },
+        ),
+        depth = 0.6f,
     )
     // No prints of its own: a scuff where something brushed the ground, and a few kicked-up bits.
     else -> PrintShape(

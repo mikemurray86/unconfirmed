@@ -63,7 +63,7 @@ class NeighborsTest {
     }
 
     @Test
-    fun theWireRunsEveryCreatureNotYetFollowedUpInEachOpenState() {
+    fun theWireRunsEachOpenStatesPaper() {
         val journal = metEverythingIn("MT")
         val open = listOf("ID", "WY", "ND")
         val wire = wireCases("MT", open, journal, edition = 7L)
@@ -73,7 +73,8 @@ class NeighborsTest {
         assertEquals(open.toSet(), states.toSet(), "every open state sends its paper")
         wire.groupBy { it.state }.forEach { (state, stories) ->
             val creatures = casesIn(state).map { it.answerId }.toSet()
-            assertEquals(creatures, stories.map { it.answerId }.toSet(), "$state runs all of its creatures")
+            assertEquals(minOf(PAPER_STORIES, creatures.size), stories.size, "$state runs a full paper")
+            assertTrue(stories.all { it.answerId in creatures }, "$state runs its own creatures")
             assertEquals(stories.size, stories.map { it.answerId }.distinct().size, "one story per creature in $state")
         }
         assertTrue(
@@ -108,7 +109,7 @@ class NeighborsTest {
     fun aPickedStateSendsItsWholePaper() {
         val journal = metEverythingIn("MT", "WY")
         val paper = wireFrom("CO", journal, edition = 4L)
-        assertEquals(casesIn("CO").map { it.answerId }.toSet(), paper.map { it.answerId }.toSet())
+        assertEquals(runToday(casesIn("CO"), 4L xor "CO".hashCode().toLong()), paper)
         assertTrue(paper.all { it.state == "CO" })
         assertTrue(wireFrom("WY", journal, edition = 4L).isEmpty(), "nothing left to follow up in Wyoming")
     }

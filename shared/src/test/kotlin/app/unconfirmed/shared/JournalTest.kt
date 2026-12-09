@@ -76,20 +76,20 @@ class JournalTest {
             entry(KNOCKS_IN_THE_TIMBER, "bigfoot", 90, "c"),
         )
         val pages = journalPages(entries, "MT")
-        assertEquals(7, pages.size, "every Montana creature has a page")
+        assertEquals(8, pages.size, "every Montana creature has a page")
         assertEquals("Bigfoot", pages[0].name)
         assertEquals(JournalRank.CONFIRMED, pages[0].best)
         val lake = pages.first { it.name == "Flathead Lake Monster" }
         assertEquals(JournalRank.DOCUMENTED, lake.best)
         assertEquals(2, lake.entries.size)
-        assertTrue(pages.takeLast(4).all { it.best == null }, "rumored creatures come last")
+        assertTrue(pages.takeLast(5).all { it.best == null }, "rumored creatures come last")
     }
 
     @Test
     fun creaturesMetElsewhereKeepTheirPage() {
         val devil = journalEntryFor(finished(DUSK_CROSSING, "jersey-devil", 60), DUSK_CROSSING, "d")!!
         val pages = journalPages(listOf(devil), "MT")
-        assertEquals(8, pages.size)
+        assertEquals(9, pages.size)
         assertEquals("NJ", pages.first { it.name == "Jersey Devil" }.state)
         assertEquals(1, journalPages(listOf(devil), null).size)
     }

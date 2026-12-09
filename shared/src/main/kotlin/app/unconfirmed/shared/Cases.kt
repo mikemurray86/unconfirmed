@@ -64,7 +64,7 @@ private val MOGOLLON_MONSTER = RegionalCreature(
 )
 
 /** The Southwest's, then those that range more widely, from RegionalCases.kt. */
-private val REGIONAL_CREATURES: List<RegionalCreature> =
+internal val REGIONAL_CREATURES: List<RegionalCreature> =
     listOf(CHUPACABRA, WINGED_MONSTER, MOGOLLON_MONSTER) + WIDE_CREATURES
 
 /*
@@ -80,11 +80,9 @@ private val REGIONAL_CREATURES: List<RegionalCreature> =
  *     with the head low (Ringdocus, Thunderbird), man-shaped (Bigfoot, Prairie Giant)
  *   - Sample: hair (Ringdocus, Bigfoot), slime (lake monster), a feather (Thunderbird), nothing
  *     (Prairie Giant, Blacktail)
- * Any two entries differ on at least three types, so whichever three clues a playthrough draws
- * settle the case. Two clues often leave a pair of suspects, and the rarer traits (the lake
- * monster's sketch and slime, the Blacktail's smudge, the Thunderbird's feather) settle it alone.
- * The Jackalope joins from RegionalCases.kt (shallow, a voice, low, horned, hair), and it too
- * differs from each of the six on at least three types.
+ * Two clues often leave a pair of suspects, and the rarer traits (the lake monster's sketch and
+ * slime, the Blacktail's smudge, the Thunderbird's feather) settle it alone. The Jackalope joins
+ * from RegionalCases.kt (shallow, a voice, low, horned, hair).
  */
 private val FLATHEAD_MONSTER = Suspect(
     "flathead-lake-monster",
@@ -503,7 +501,6 @@ val SHADOW_OVER_THE_RIDGE = CaseDefinition(
  *   - Trail cam: upright (Jersey Devil, Bigfoot), low (panther, sea serpent), a shadow (Hidebehind)
  *   - Witness sketch: winged, man-shaped, a cat, a smudge, humps: one each
  *   - Sample: hair (Jersey Devil, Bigfoot, panther), nothing (Hidebehind), slime (sea serpent)
- * Any two differ on at least three types, so any three clues settle a case.
  */
 private val JERSEY_DEVIL = Suspect(
     "jersey-devil",
@@ -582,7 +579,6 @@ val DUSK_CROSSING = CaseDefinition(
  *   - Trail cam: upright (Bigfoot), a shadow overhead (Batsquatch), low (Caddy, Chelan, Gumberoo)
  *   - Witness sketch: man-shaped, winged, humps, a lizard, hunched: one each
  *   - Sample: hair (Bigfoot, Batsquatch), slime (Caddy), a scale (Chelan), nothing (Gumberoo)
- * Any two differ on at least three types, so any three clues settle a case.
  */
 private val WASHINGTON_BIGFOOT = Suspect(
     "bigfoot",
@@ -936,7 +932,6 @@ val BULLETS_BOUNCED_OFF = CaseDefinition(
  *   - Witness sketch: man-shaped (Bigfoot, Dark Watchers), a smudge (Tessie), all legs
  *     (Nightcrawler), horned (Billiwhack)
  *   - Sample: hair (Bigfoot, Billiwhack), nothing (the rest)
- * Any two differ on at least three types, so any three clues settle a case.
  */
 private val CALIFORNIA_BIGFOOT = Suspect(
     "bigfoot",
@@ -1284,9 +1279,8 @@ val SCREAMING_IN_THE_CANYON = CaseDefinition(
  *   - Trail cam: low (Jackalope, Smetty), upright (Bigfoot), a shadow (Wimpus)
  *   - Witness sketch: horned (Jackalope, Wimpus), humps (Smetty), man-shaped (Bigfoot)
  *   - Sample: hair (Jackalope, Bigfoot), nothing (Smetty), slime (Wimpus)
- * Any two differ on at least three types, so any three clues settle a case. The closest pairs are
- * the Jackalope and Bigfoot (both leave hair) and the Jackalope and Wimpus (both horned), and each
- * still differs on four.
+ * The closest pairs are the Jackalope and Bigfoot (both leave hair) and the Jackalope and Wimpus
+ * (both horned), and each still differs on four.
  */
 private val JACKALOPE = Suspect(
     "jackalope",
@@ -1783,8 +1777,8 @@ val SOMETHING_RODE_THE_CAMEL = CaseDefinition(
  *   - Trail cam: a glow (Mothman, Flatwoods), upright (Grafton, Sheepsquatch), low (Ogua)
  *   - Witness sketch: winged, man-shaped, a smudge, horned, a lizard: one each
  *   - Sample: nothing (Mothman, Grafton), slime (Flatwoods), hair (Sheepsquatch), a scale (Ogua)
- * Any two differ on at least three types, so any three clues settle a case. The Grafton Monster
- * shares two traits with Mothman, so two clues can leave both standing.
+ * The Grafton Monster shares two traits with Mothman, so two clues can leave both standing. All five
+ * have cases of their own.
  */
 private val MOTHMAN = Suspect(
     "mothman",
@@ -1837,6 +1831,98 @@ private val OGUA = Suspect(
 
 private val WEST_VIRGINIA_SUSPECTS =
     fieldGuide("WV", listOf(MOTHMAN, FLATWOODS_MONSTER, GRAFTON_MONSTER, SHEEPSQUATCH, OGUA), REGIONAL_CREATURES)
+
+/*
+ * Maryland: the Snallygaster, the Dwayyo and the Snarly Yow, with Bigfoot, the Goatman, the black
+ * panther and the hoop snake from the regional lists. The Dwayyo is Frederick County's own Dogman.
+ *   - Snallygaster: clawed, a shriek, a shadow overhead, winged, a scale
+ *   - Dwayyo: clawed, a howl, eyeshine, a dog-headed man, hair
+ *   - Snarly Yow: no tracks at all, a howl, a shadow, hunched, nothing left behind
+ */
+private val SNALLYGASTER = Suspect(
+    "snallygaster",
+    "Snallygaster",
+    "Frederick County's flying terror, in the papers in 1909 and again in 1932. Huge wings, a long " +
+        "pointed bill, claws like steel hooks and a single eye in the middle of its forehead. It " +
+        "swoops down on livestock and screams like a locomotive whistle. Leaves clawed tracks where " +
+        "it lands, and scales. Farmers once painted seven-pointed stars on their barns to keep it off.",
+    traits(PRINTS_CLAWED, CALL_SHRILL, CAM_SHADOW, SKETCH_WINGED, SAMPLE_SCALE),
+)
+
+private val DWAYYO = Suspect(
+    "dwayyo",
+    "Dwayyo",
+    "The wolf-like thing of the woods around Gambrill State Park and the Catoctins, in the papers " +
+        "since a man said he fought one off in his backyard in 1965. It walks upright like a man, " +
+        "with a wolf's head and long dark hair, and goes down on all fours to run. Clawed tracks, a " +
+        "long howl at night, and eyes that shine back at a light.",
+    traits(PRINTS_CLAWED, CALL_HOWL, CAM_GLOW, SKETCH_DOG, SAMPLE_HAIR),
+)
+
+private val SNARLY_YOW = Suspect(
+    "snarly-yow",
+    "Snarly Yow",
+    "The phantom black dog of South Mountain, told of since the 1800s along the old National Pike. " +
+        "Bigger than any breed, with a red, snarling mouth, and some say a chain hanging from its " +
+        "neck. It stands in the road and won't move, and bullets go straight through it. It leaves " +
+        "no tracks and nothing behind, only a howl down the mountain.",
+    traits(PRINTS_NONE, CALL_HOWL, CAM_SHADOW, SKETCH_HUNCHED, SAMPLE_NOTHING),
+)
+
+private val MARYLAND_SUSPECTS =
+    fieldGuide("MD", listOf(SNALLYGASTER, DWAYYO, SNARLY_YOW), REGIONAL_CREATURES)
+
+/* South Carolina: the Lizard Man, with the Chupacabra, Bigfoot, the black panther and the hoop snake. */
+private val LIZARD_MAN = Suspect(
+    "lizard-man",
+    "Lizard Man of Scape Ore Swamp",
+    "Seen by a young man changing a tire on the road by Scape Ore Swamp, near Bishopville, in 1988, " +
+        "and by others that summer. About seven feet tall and upright, covered in rough green " +
+        "scales, with red eyes, three long clawed fingers on each hand and three toes on each foot. " +
+        "It left fourteen-inch three-toed tracks, scratches down the side of his car, and no sound.",
+    traits(PRINTS_CLAWED, CALL_NONE, CAM_UPRIGHT, SKETCH_LIZARD, SAMPLE_SCALE),
+)
+
+private val SOUTH_CAROLINA_SUSPECTS = fieldGuide("SC", listOf(LIZARD_MAN), REGIONAL_CREATURES)
+
+/* Pennsylvania: the Squonk, with Bigfoot, the Thunderbird, South Bay Bessie, the black panther and the Hidebehind. */
+private val SQUONK = Suspect(
+    "squonk",
+    "Squonk",
+    "A small, shy beast of Pennsylvania's hemlock forests, written up by Cox in 1910. Its skin is " +
+        "much too big for it and covered in warts and moles, and it's so ashamed of its looks that " +
+        "it weeps all the time. Hunters follow its trail of tears on cold, moonlit nights. Cornered, " +
+        "it dissolves into a puddle of tears, so nothing of it has ever been kept.",
+    traits(PRINTS_SHALLOW, CALL_WEEP, CAM_LOW, SKETCH_HUNCHED, SAMPLE_NOTHING),
+)
+
+private val PENNSYLVANIA_SUSPECTS = fieldGuide("PA", listOf(SQUONK), REGIONAL_CREATURES)
+
+/* Ohio: the Loveland Frog, with Bigfoot, the Thunderbird, South Bay Bessie, Dogman, the black panther and the hoop snake. */
+private val LOVELAND_FROG = Suspect(
+    "loveland-frog",
+    "Loveland Frog",
+    "Seen by the Little Miami River at Loveland in 1955, and twice by police on Riverside Drive in " +
+        "1972. Three or four feet tall and standing upright, with a wide, flat frog's head, leathery " +
+        "skin and webbed feet. It went over the guardrail and into the river. Faint webbed tracks, " +
+        "a splash, and a slick of slime on the bank.",
+    traits(PRINTS_SHALLOW, CALL_SPLASH, CAM_UPRIGHT, SKETCH_FROG, SAMPLE_SLIME),
+)
+
+private val OHIO_SUSPECTS = fieldGuide("OH", listOf(LOVELAND_FROG), REGIONAL_CREATURES)
+
+/* Kentucky: the Hopkinsville Goblins, with Bigfoot, the Goatman, the black panther, the hoop snake and the Hidebehind. */
+private val HOPKINSVILLE_GOBLIN = Suspect(
+    "hopkinsville-goblin",
+    "Hopkinsville Goblins",
+    "Little silver figures that came up to a farmhouse near Kelly, outside Hopkinsville, all through " +
+        "the night of August 21, 1955. About three feet tall, with big round heads, huge pointed " +
+        "ears, glowing yellow eyes and long arms ending in claws. They seemed to float more than " +
+        "walk, left barely a mark, never made a sound, and left nothing behind.",
+    traits(PRINTS_SHALLOW, CALL_NONE, CAM_GLOW, SKETCH_MAN, SAMPLE_NOTHING),
+)
+
+private val KENTUCKY_SUSPECTS = fieldGuide("KY", listOf(HOPKINSVILLE_GOBLIN), REGIONAL_CREATURES)
 
 val ON_THE_BRIDGE = CaseDefinition(
     id = "on-the-bridge",
@@ -1909,6 +1995,11 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "TX" to TEXAS_SUSPECTS,
         "AZ" to ARIZONA_SUSPECTS,
         "WV" to WEST_VIRGINIA_SUSPECTS,
+        "MD" to MARYLAND_SUSPECTS,
+        "SC" to SOUTH_CAROLINA_SUSPECTS,
+        "PA" to PENNSYLVANIA_SUSPECTS,
+        "OH" to OHIO_SUSPECTS,
+        "KY" to KENTUCKY_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
         "HI" to HAWAII_SUSPECTS,
@@ -3652,9 +3743,1282 @@ private val THE_IGLOOS = CaseDefinition(
     solvedNote = "No tracks, a squeal and red eyes in the dark. The Mothman hasn't left Point Pleasant.",
 )
 
+private val DRAGGED_INTO_THE_POTOMAC = CaseDefinition(
+    id = "dragged-into-the-potomac",
+    state = "WV",
+    scene = Scene.LAKE_SHORE,
+    place = "The Potomac",
+    headlines = listOf(
+        "Something Took the Deer Into the River",
+        "Bow Hunter Loses His Buck to the Potomac",
+        "\"It Had a Shell Like an Overturned Boat\"",
+        "Drag Marks Lead Down the Riverbank",
+        "What's Living Under the South Branch?",
+    ),
+    teasers = listOf(
+        "A hunter tracked his deer to the water's edge, and watched something pull it under.",
+        "The trail through the mud was as wide as a pickup, and it ended at the river.",
+        "Old-timers along the Potomac have a name for it. They don't say it loudly.",
+        "A long tail, a ridged back and, the hunter swears, more than one head.",
+        "Whatever it was went back into the river without a sound, except the splash.",
+    ),
+    lead = "A bow hunter tracked a wounded buck down to the Potomac at dusk last night, and says something " +
+        "came up out of the shallows, low and broad, with a shell like an overturned boat. It took the deer " +
+        "by the neck and dragged it into the river. He's been fishing that bank for thirty years.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Down the mudbank, a wide trough where something heavy was dragged, and either side of it, " +
+                "broad prints with long claw marks gouged deep at the front.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A recorder left running on the bank overnight. Frogs, the river, and once, close in, a heavy " +
+                "splash like a log rolling in. Nothing that called.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera strapped to a sycamore at the waterline caught something long and low hauled out on " +
+                "the mud, barely higher than the grass, its back a dark hump.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The hunter's drawing: four short, splayed legs, a long tail longer than the body, and a head " +
+                "on a long neck held low to the ground.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on a root where it hauled out: a hard, ridged plate as wide as a hand, like a scale off " +
+                "something very old.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = OGUA.id,
+    solvedNote = "Clawed tracks, a splash and a scale the size of a hand. The Ogua still hunts the Potomac.",
+)
+
+private val THE_TROTLINE = CaseDefinition(
+    id = "the-trotline",
+    state = "WV",
+    scene = Scene.LAKE_SHORE,
+    place = "The South Branch",
+    headlines = listOf(
+        "Catfish Trotline Pulled Clean Off the Bank",
+        "Fisherman Watches His Stakes Go Under",
+        "Something Big Is Raiding the Lines",
+        "\"It Hauled Out Right Where I'd Been Sitting\"",
+        "The Snapper Nobody Wants to Catch",
+    ),
+    teasers = listOf(
+        "A catfisherman came back at dawn to find his whole trotline gone, stakes and all.",
+        "The mud where he'd been sitting was churned up by something wide and heavy.",
+        "He's heard the stories about the river. He'd always laughed at them.",
+        "His grandfather called it the Ogua, and said to stay out of the water after dark.",
+        "Whatever took the line left the fish on it alone. It wanted the bait.",
+    ),
+    lead = "A catfisherman ran a trotline across a deep bend of the South Branch of the Potomac last night " +
+        "and came back at first light to find it gone, stakes and all, torn out of the bank. The mud where " +
+        "he'd sat was flattened in a swath as wide as a door, leading straight down into the river.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Wide, splayed prints either side of the flattened mud, each toe ending in a long claw that " +
+                "dug in as it dragged itself up the bank.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "His phone, left recording in the truck with the window down. Crickets, the river, then one " +
+                "great slap of water and a long wash of ripples. No cry, no grunt.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A deer camera on the bank caught a broad, low shape on the mud at three in the morning, " +
+                "lying flat and barely clearing the reeds.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A neighbor who saw it from the bridge drew something long and low, legs bent out to the " +
+                "sides, with a heavy tail and a head on a long neck.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Wedged in the bent stake: a thick, ridged plate, dark green and as tough as horn, like " +
+                "something off a very old turtle.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = OGUA.id,
+    solvedNote = "Claws in the mud, one great splash and a plate of shell. The Ogua came for the bait.",
+)
+
+private val LIGHT_ON_THE_HILLTOP = CaseDefinition(
+    id = "light-on-the-hilltop",
+    state = "WV",
+    scene = Scene.PASTURE,
+    place = "Braxton County",
+    headlines = listOf(
+        "Light Comes Down on the Hilltop Farm",
+        "Boys Chase a Fallen Star Up the Hill",
+        "\"Its Face Was Lit From the Inside\"",
+        "Hilltop Visitors Come Down Sick",
+        "Something Under the Hood Was Ten Feet Tall",
+    ),
+    teasers = listOf(
+        "A group of boys saw a light come down on the hill and went up to find it.",
+        "At the top was something taller than a barn door, with a glowing face.",
+        "It didn't walk toward them. It slid.",
+        "Two of the boys were sick all night, and the grass smelled of hot metal.",
+        "Braxton County has seen this before, back in 1952.",
+    ),
+    lead = "A group of boys playing outside at dusk saw a light streak down and land on the hill behind the " +
+        "farm. They ran up with a flashlight, and at the top, by the fence, something ten feet tall stood " +
+        "under a tall, pointed hood, its face glowing, and slid toward them across the grass.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Two long, shallow skids across the wet grass, as if something heavy had glided over it " +
+                "rather than walked. No footprints anywhere.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The video one of the boys took: their shouting, the wind, a dog barking far off. Nothing " +
+                "on the hilltop made a sound.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A game camera on the fence line caught a tall, pale glow where the light came down, too " +
+                "bright to make out any shape inside it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The oldest boy's drawing: man-shaped and very tall, under a hood that rises to a point " +
+                "like the ace of spades, with a round, glowing face.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Swabs from the grass by the fence: a greasy, oily film that won't wipe off, and smells " +
+                "faintly of hot metal.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = FLATWOODS_MONSTER.id,
+    solvedNote = "A light from the sky, a hooded giant and oil on the grass. The Flatwoods Monster came back.",
+)
+
+private val THE_HAY_FIELD = CaseDefinition(
+    id = "the-hay-field",
+    state = "WV",
+    scene = Scene.PASTURE,
+    headlines = listOf(
+        "Farmer Finds His Hay Field Scorched in Stripes",
+        "Cows Won't Go Near the Top Pasture",
+        "Something Glowing Stood by the Round Bales",
+        "\"It Had a Hood Like a Church Steeple\"",
+        "Night Light Leaves an Oily Mess",
+    ),
+    teasers = listOf(
+        "A farmer checking his cows at night saw something glowing out among the bales.",
+        "In the morning the grass was flattened in two long stripes, and slick with oil.",
+        "The herd has stood bunched at the far gate ever since.",
+        "He says it was taller than his tractor, and it never made a sound.",
+        "His wife saw a light come down over the ridge an hour before.",
+    ),
+    lead = "A farmer out checking his herd after dark saw something standing among the round bales in his top " +
+        "pasture: taller than his tractor, under a pointed hood, with a face that glowed. He shone his light " +
+        "on it, and it drifted away from him over the grass, then the glow went out.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Two shallow, flattened stripes through the cut hay, side by side, running from the bales " +
+                "toward the ridge. No hoof, no foot, no claw.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A baby monitor left on in the barn picked up the cows shifting and lowing, and the farmer " +
+                "calling out. From whatever stood in the field, nothing.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the feed bunk caught a tall greenish glow between the bales, washing out " +
+                "everything around it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The farmer's drawing: a man-shaped figure far taller than a man, its head under a tall, " +
+                "pointed hood, and a round face shining out of it.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The stripes in the hay are slick with a dark, oily residue that beads on the stalks and " +
+                "makes the eyes water.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = FLATWOODS_MONSTER.id,
+    solvedNote = "Shallow skids, a glow and an oily residue. The Flatwoods Monster never did leave the hills.",
+)
+
+private val RIVER_ROAD = CaseDefinition(
+    id = "river-road",
+    state = "WV",
+    scene = Scene.RIVER_TOWN,
+    place = "River Road",
+    headlines = listOf(
+        "Something White Stands on River Road",
+        "Driver Brakes for a Figure With No Head",
+        "\"It Was Just Standing There, Watching\"",
+        "Grafton's Roadside Visitor Is Back",
+        "Late Shift Won't Drive the River Road",
+    ),
+    teasers = listOf(
+        "A driver coming home late says something tall and white was standing at the roadside.",
+        "It was seven feet tall at least, and smooth, and it had no head.",
+        "She stopped the car. It didn't move. Then it wasn't there.",
+        "The Sentinel ran this story in 1964. Nobody has explained it since.",
+        "Not a sound, not a track, and not a single thing left behind.",
+    ),
+    lead = "A nurse driving home along River Road after a late shift says her headlights picked out something " +
+        "standing on the shoulder: seven feet tall, smooth and pale as a seal, and with no head at all. She " +
+        "stopped the car twenty yards off. It stood there, then it was simply gone.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The gravel on the shoulder where it stood, raked smooth by the road crew last week, and " +
+                "not a mark in it.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Her dashcam's audio: the engine idling, the river, her own breathing. Not a sound from " +
+                "the roadside.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the boat ramp gate caught a tall, pale, upright figure at the edge of the road, " +
+                "standing perfectly still.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing is hardly a drawing: a tall, pale shape with sloping shoulders and nothing on " +
+                "top. She says she couldn't make out anything more.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The shoulder and the guardrail swabbed and searched. No hair, no blood, nothing that came " +
+                "from an animal at all.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = GRAFTON_MONSTER.id,
+    solvedNote = "No head, no sound and no trace. The Grafton Monster still keeps to River Road.",
+)
+
+private val THE_FLOODWALL = CaseDefinition(
+    id = "the-floodwall",
+    state = "WV",
+    scene = Scene.RIVER_TOWN,
+    place = "The floodwall",
+    headlines = listOf(
+        "Pale Figure on the Floodwall",
+        "Joggers Report Headless Shape by the River",
+        "\"I Thought It Was a Sheet on a Post\"",
+        "Something Watches the Tracks at Night",
+        "No One Can Find What Stood on the Wall",
+    ),
+    teasers = listOf(
+        "Two joggers on the river path saw something tall and white standing on the floodwall.",
+        "From a distance they thought it was a sheet hung on a post. Then it turned.",
+        "It had shoulders, they say. It didn't have a head.",
+        "The police walked the whole wall with flashlights and found nothing.",
+        "Grafton has a story like this one. Its people don't tell it to outsiders.",
+    ),
+    lead = "Two joggers on the river path at dusk saw something standing on top of the floodwall by the old " +
+        "rail yard: tall, smooth and white, with shoulders but no head. They took it for a sheet on a post " +
+        "until it turned toward them. By the time they reached the steps, it was gone.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The top of the wall is coated in grime and pigeon mess, and where it stood there isn't " +
+                "a single print.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A busker's recorder down by the steps: guitar, traffic, a train horn far off. Nothing " +
+                "from the wall.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The rail yard's security camera caught it: a tall, pale figure standing upright on the " +
+                "wall, as still as a post.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The joggers' drawing is a pale blur, wide at the shoulders and with nothing above them. " +
+                "Neither of them could say what its face was like, because it didn't have one.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The wall and the steps swabbed. Rust, moss and grime, and nothing from any animal at all.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = GRAFTON_MONSTER.id,
+    solvedNote = "Upright, headless and silent, and gone without a trace. That's the Grafton Monster.",
+)
+
+private val UP_THE_HOLLOW = CaseDefinition(
+    id = "up-the-hollow",
+    state = "WV",
+    scene = Scene.TIMBER,
+    place = "Boone County",
+    headlines = listOf(
+        "Something Woolly Up the Hollow",
+        "Hunter Meets a Beast With a Ram's Horns",
+        "\"It Stood Up Like a Man and Screamed\"",
+        "Scream in the Hollow Clears the Deer Stands",
+        "Dirty White Wool on the Fence Wire",
+    ),
+    teasers = listOf(
+        "A hunter in his stand watched something big and white come up the creek bed.",
+        "It was the size of a bear, covered in wool, with horns curled like a ram's.",
+        "It stood up on its hind legs to look at him. Then it screamed.",
+        "The fence by the creek is hung with tufts of dirty white wool.",
+        "Folks up the hollows have talked about this one since the nineties.",
+    ),
+    lead = "A deer hunter in his stand at first light watched something come up the creek bed below him: as " +
+        "big as a bear, covered in dirty white wool, with horns that curled like a ram's. It rose up on its " +
+        "hind legs to look straight at him, screamed, and dropped back to all fours and ran.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the creek mud, heavy prints with long claws at the tips, too big for any dog and set " +
+                "too far apart for a bear.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "His phone was recording when it screamed: a high, ragged shriek that rises and breaks, " +
+                "and echoes up the hollow.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera over a salt lick caught something big and pale standing up on two legs, taller " +
+                "than the hunter's stand ladder.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The hunter's drawing: a bulky, shaggy thing standing upright, with two thick horns curling " +
+                "back and round from the top of its head.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Tufts caught on the barbed wire: coarse, dirty white wool, matted and smelling of sulfur.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = SHEEPSQUATCH.id,
+    solvedNote = "Claws, a scream, horns and wool on the wire. The Sheepsquatch is still up the hollows.",
+)
+
+private val THE_STRIP_MINE = CaseDefinition(
+    id = "the-strip-mine",
+    state = "WV",
+    scene = Scene.TIMBER,
+    headlines = listOf(
+        "Night Watchman Spooked at the Old Strip Mine",
+        "Something Horned Crossed the Haul Road",
+        "\"Bigger Than a Bear, and White\"",
+        "Screams on the Mountain Keep the Crew Away",
+        "The Watchman Quit. He Won't Say Why.",
+    ),
+    teasers = listOf(
+        "The night watchman at an old strip mine says something walked out of the trees onto the haul road.",
+        "It was white and shaggy, and it had horns.",
+        "It stood up when his headlights hit it, and it was taller than his truck.",
+        "The screaming went on half the night, up and down the ridge.",
+        "He handed in his keys the next morning.",
+    ),
+    lead = "The night watchman at an old strip mine says something walked out of the trees onto the haul road " +
+        "around midnight: shaggy and white, with curled horns, on all fours. When his headlights hit it, it " +
+        "stood up on its hind legs, taller than his truck. It screamed at him, then went back into the woods.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the dust of the haul road, big four-toed prints with deep claw marks, front and back, " +
+                "heading into the trees.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The watchman's radio was keyed when it screamed: a piercing, wavering shriek that sets " +
+                "the dispatcher's dog barking.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The gate camera caught something big and shaggy standing upright in the headlights, the " +
+                "light catching its pale fur.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: a huge woolly body, a long face, and a pair of ram's horns curling down past " +
+                "its ears.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on the gate chain: a hank of thick, greasy white wool, far coarser than any sheep's.",
+        ),
+    ),
+    suspects = WEST_VIRGINIA_SUSPECTS,
+    answerId = SHEEPSQUATCH.id,
+    solvedNote = "Claws, horns, a scream and wool on the chain. The Sheepsquatch has come down off the ridge.",
+)
+
 private val REGIONAL_STORIES: List<RegionalStory> =
     listOf(BLED_DRY, WINGS_OVER_THE_WASH, UP_ON_THE_RIM, THE_RABBIT_HUTCHES, THE_TOWER_CLIMBER, ELK_CAMP) +
-        WIDE_STORIES + MORE_WIDE_STORIES
+        WIDE_STORIES + MORE_WIDE_STORIES + BARKING_SPIDER_STORIES
+
+private val HOOKED_FROM_ABOVE = CaseDefinition(
+    id = "hooked-from-above",
+    state = "MD",
+    scene = Scene.PASTURE,
+    place = "A dairy farm in the Middletown Valley",
+    headlines = listOf(
+        "Hooked From Above",
+        "Calf Found With Gashes Down Its Back",
+        "\"It Screamed Like a Train Whistle\"",
+        "Something Came Down on the Middletown Herd",
+        "Farmer Paints a Star on the Barn",
+    ),
+    teasers = listOf(
+        "A Middletown Valley dairy farmer found a calf in the far pasture with long gashes down its back.",
+        "Whatever did it came from above. There was no trail in, and no trail out.",
+        "His neighbor heard a scream in the night like a locomotive whistle, with no train for miles.",
+        "The farmer's grandfather had a word for it. The farmer won't say it out loud.",
+        "He's painted a seven-pointed star on the barn door, the way the old farms did.",
+    ),
+    lead = "A dairy farmer in the Middletown Valley found one of his calves in the far pasture at dawn, alive " +
+        "but with three long gashes down its back, like hooks dragged through the hide. The herd had " +
+        "bunched in the corner of the field. A neighbor heard a scream in the night like a train whistle.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Two deep, hooked claw marks gouged into the mud where something landed by the calf, and a " +
+                "long drag mark behind them. No trail leads in or out.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The neighbor's phone caught the end of it: a shriek, rising and cutting off, like a " +
+                "locomotive's whistle. There's no railroad in the valley.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the feed bunk caught a huge shadow sweeping across the ground. Whatever " +
+                "threw it was above the frame.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The farmer's son saw it lift off the field: great wings, a long pointed bill, and claws " +
+                "hanging down like steel hooks. He drew one eye, in the middle of its forehead.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the calf's hide: a hard, dark scale the size of a thumbnail.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = SNALLYGASTER.id,
+    solvedNote = "A single eye, a pointed bill and hooks for claws. The Snallygaster is back over Frederick County.",
+)
+
+private val THE_LOOKOUT_ON_THE_RIDGE = CaseDefinition(
+    id = "the-lookout-on-the-ridge",
+    state = "MD",
+    scene = Scene.RIDGE,
+    place = "An overlook on Catoctin Mountain",
+    headlines = listOf(
+        "Hikers Ducked as It Passed",
+        "Huge Wings Over Catoctin Mountain",
+        "\"It Had One Eye, I Swear It\"",
+        "Something Is Nesting on the Ridge",
+        "Not a Vulture, Say Shaken Hikers",
+    ),
+    teasers = listOf(
+        "Three hikers on a Catoctin overlook threw themselves flat as something huge swept over the rocks.",
+        "They say it was bigger than any vulture, and it screamed as it went.",
+        "On the rocks where it landed, there were claw marks in the lichen.",
+        "One of them got a look at its face, and she keeps saying it only had one eye.",
+        "The park says it's looking into it. The papers of 1909 said much the same.",
+    ),
+    lead = "Three hikers eating lunch on an overlook on Catoctin Mountain threw themselves flat when something " +
+        "huge swept low over the rocks, screaming. It landed further along the ridge, folded its wings " +
+        "and was gone over the edge before anyone could stand up.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Where it landed, in the dirt between the rocks: big, hooked claw marks and the drag of " +
+                "something heavy behind them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A video one of them was taking of the view: the wind, then a piercing shriek that " +
+                "makes all three of them yell.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The same video, tipped toward the sky: a vast shadow sliding over the rocks and the " +
+                "hikers, and no clear look at what made it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The one who saw its face drew it: wide wings, a long bill like a heron's, hooked claws, " +
+                "and a single eye in the middle of its forehead.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Wedged in a crack in the rock where it landed: a dark, hard scale, curved like a fingernail.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = SNALLYGASTER.id,
+    solvedNote = "Wings, a bill and one eye: the Snallygaster still keeps to the ridges above the valley.",
+)
+
+private val THE_BACKYARD_AT_GAMBRILL = CaseDefinition(
+    id = "the-backyard-at-gambrill",
+    state = "MD",
+    scene = Scene.TIMBER,
+    place = "A cabin by Gambrill State Park",
+    headlines = listOf(
+        "Something Stood Up at the Tree Line",
+        "Cabin Owner Chased Indoors by Upright Beast",
+        "\"It Got Up on Its Hind Legs\"",
+        "Howling Again Near Gambrill",
+        "Old Frederick Story Comes Back",
+    ),
+    teasers = listOf(
+        "A man taking out his trash at a cabin near Gambrill State Park saw something at the tree line.",
+        "He took it for a big dog until it stood up on its hind legs.",
+        "It was taller than he is, he says, with a wolf's head and long dark hair.",
+        "It howled once, and went back into the woods on all fours.",
+        "The old-timers in Frederick have a name for it. They've had one since the sixties.",
+    ),
+    lead = "A man taking his trash out at a cabin on the edge of Gambrill State Park saw a dark shape at the " +
+        "tree line, its eyes shining in his porch light. He took it for a big dog until it rose up on " +
+        "its hind legs, taller than him, and looked at him. Then it howled and went back into the woods.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground by the trash cans: long prints with claws at the toes, too big for any " +
+                "dog, some of them with the heel down like a man's.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "His doorbell camera's microphone caught it: one long howl, rising and falling away into " +
+                "the trees.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "His doorbell camera, at the tree line: two eyes shining back at the porch light, much " +
+                "higher off the ground than a dog's.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: a man's body, stooped, under a wolf's head with tall pointed ears.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on the fence wire where it went over: a tuft of long, coarse, dark hair.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = DWAYYO.id,
+    solvedNote = "Upright, wolf-headed and howling. The Dwayyo is still in the woods around Gambrill.",
+)
+
+private val THE_HORSE_BARN = CaseDefinition(
+    id = "the-horse-barn",
+    state = "MD",
+    scene = Scene.PASTURE,
+    place = "A horse farm on the edge of the Frederick Watershed",
+    headlines = listOf(
+        "Horses Kicked Their Stalls Apart",
+        "Barn Manager: \"It Walked Like a Man\"",
+        "Something Circled the Paddock All Night",
+        "Eyes in the Watershed Woods",
+        "Stable Owners Keep the Lights On",
+    ),
+    teasers = listOf(
+        "The horses at a farm on the edge of the Frederick Watershed kicked their stalls to pieces one night.",
+        "The barn manager went out with a flashlight and saw eyes at the paddock fence, high up.",
+        "Whatever it was walked off upright, then dropped down and ran.",
+        "It howled from the woods for an hour after.",
+        "The stable's owners now leave every light on all night.",
+    ),
+    lead = "The horses at a farm on the edge of the Frederick Watershed went wild one night, kicking their " +
+        "stalls apart. The barn manager went out with a flashlight and caught two shining eyes at the " +
+        "paddock fence, as high as her own. The shape walked off upright, then dropped to all fours.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Along the paddock fence: big clawed prints, some in pairs like a man walking, some in " +
+                "fours where it ran.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The barn's baby monitor: horses screaming and kicking, and then, from further off, a long, " +
+                "falling howl.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the paddock gate: nothing but two eyes, shining green, at a height no " +
+                "dog's eyes would be.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The barn manager's drawing: an upright figure with a dog's long muzzle and pointed ears.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on the paddock's top rail: long, coarse dark hairs, not from any of the horses.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = DWAYYO.id,
+    solvedNote = "Upright one moment and on all fours the next. Frederick County's Dwayyo came to the barn.",
+)
+
+private val THE_OLD_NATIONAL_PIKE = CaseDefinition(
+    id = "the-old-national-pike",
+    state = "MD",
+    scene = Scene.RIDGE,
+    place = "The old National Pike over South Mountain",
+    headlines = listOf(
+        "Black Dog Blocks Mountain Road",
+        "\"I Drove Right Through It\"",
+        "Driver Shaken on Old National Pike",
+        "Something in the Road at Turner's Gap",
+        "No Dog, No Dent, No Answers",
+    ),
+    teasers = listOf(
+        "A driver coming over South Mountain at night stopped for a black dog standing in the road.",
+        "It was bigger than any dog he'd seen, and its mouth was red and snarling.",
+        "It wouldn't move. He leaned on the horn. In the end he drove at it, and through it.",
+        "There's no dent in his bumper, and no dog in the ditch.",
+        "People on the mountain have told stories like this for a hundred and fifty years.",
+    ),
+    lead = "A driver coming over South Mountain on the old National Pike late at night braked hard for a black " +
+        "dog standing in the road. It was the size of a calf, its mouth open and snarling. It wouldn't " +
+        "move for his horn, and when he finally crept forward, his headlights went straight through it.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The shoulder of the road is soft dirt, and where it stood and where it went there's not " +
+                "a single print.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "His dash camera's sound: the engine, the horn, and then a long howl that seems to come " +
+                "from all down the mountain at once.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "His dash camera: a huge black shadow across the road in the headlights, with nothing " +
+                "solid to throw it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: a great black dog, head hung low and lips drawn back, with something like " +
+                "a chain hanging from its neck.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The road and the bumper swabbed. Road grime, bugs and nothing else at all.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = SNARLY_YOW.id,
+    solvedNote = "No tracks, no trace, and a howl down the mountain. The Snarly Yow still keeps the old pike.",
+)
+
+private val THE_TRAIL_AT_FOXS_GAP = CaseDefinition(
+    id = "the-trail-at-foxs-gap",
+    state = "MD",
+    scene = Scene.TIMBER,
+    place = "The Appalachian Trail at Fox's Gap",
+    headlines = listOf(
+        "Thru-Hikers Followed by Black Dog",
+        "\"It Was Never Any Closer, or Any Further\"",
+        "Big Dog Trails Hikers Through the Gap",
+        "Shelter Visitors Hear Howling",
+        "The Dog That Wasn't There",
+    ),
+    teasers = listOf(
+        "Two thru-hikers at Fox's Gap say a huge black dog followed them down the trail at dusk.",
+        "It stayed the same distance behind them for a mile, never closer and never further.",
+        "When they turned their headlamps on it, the light seemed to go right through.",
+        "At the shelter that night, everyone heard it howling.",
+        "The trail log has entries like theirs going back years.",
+    ),
+    lead = "Two thru-hikers coming down the Appalachian Trail through Fox's Gap at dusk noticed a huge black " +
+        "dog on the trail behind them. For a mile it kept the same distance, head low, never closer and " +
+        "never further. When they shone their headlamps at it, they could see the trees through it.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The trail behind them is muddy all the way, and the only prints in it are their own.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A voice memo from the shelter: hikers talking low, then a long, deep howl from up the " +
+                "mountain, and silence.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A trail-counter camera at the gap: a huge dark shadow falling across the path after " +
+                "the hikers pass, with nothing there to throw it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Their drawing: a great black dog with its head hung low, the hackles up along its back.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The trail and the brush along it searched. Not a hair, not a drop: nothing.",
+        ),
+    ),
+    suspects = MARYLAND_SUSPECTS,
+    answerId = SNARLY_YOW.id,
+    solvedNote = "Seen through, heard howling, and gone without a trace. That's South Mountain's Snarly Yow.",
+)
+
+private val THE_FLAT_TIRE = CaseDefinition(
+    id = "the-flat-tire",
+    state = "SC",
+    scene = Scene.PINE_BARRENS,
+    place = "The road by Scape Ore Swamp",
+    headlines = listOf(
+        "Claw Marks Down the Driver's Door",
+        "Night-Shift Worker Flees Swamp Road",
+        "\"It Had Three Fingers\"",
+        "Scape Ore Swamp's Old Visitor Returns",
+        "Deputies Cast Huge Three-Toed Tracks",
+    ),
+    teasers = listOf(
+        "A night-shift worker changing a flat tire by Scape Ore Swamp says something ran at her out of the trees.",
+        "It was taller than a man, green and scaly, and it ran upright.",
+        "She got in the car with the jack still under it and drove.",
+        "Her driver's door has three long scratches down it.",
+        "Bishopville has been here before. It was 1988 last time.",
+    ),
+    lead = "A woman driving home from the night shift had a flat on the road by Scape Ore Swamp. She was " +
+        "tightening the last nut when something came out of the trees at a run: upright, seven feet " +
+        "tall, green and scaled, with red eyes. She made it into the car. Something raked the door.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the sand at the road's edge: huge three-toed prints, fourteen inches long, with a claw " +
+                "mark at the end of every toe.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Her phone was recording a voice message when it came. You can hear her scream and the " +
+                "door slam, and nothing at all from whatever it was.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "Her dash camera, as she pulled away: a tall upright figure in the red of the taillights, " +
+                "standing in the road.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing: a scaly, reptile's head, rough skin like an alligator's, three fingers on " +
+                "each hand.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the rubber seal of her door: a small, hard green scale.",
+        ),
+    ),
+    suspects = SOUTH_CAROLINA_SUSPECTS,
+    answerId = LIZARD_MAN.id,
+    solvedNote = "Upright, scaled and three-toed. The Lizard Man of Scape Ore Swamp is still out by the road.",
+)
+
+private val THE_CHEWED_BUMPERS = CaseDefinition(
+    id = "the-chewed-bumpers",
+    state = "SC",
+    scene = Scene.RIVER_TOWN,
+    place = "A car lot on the edge of Bishopville",
+    headlines = listOf(
+        "Something Chewed the Cars",
+        "Car Lot Owner Finds Bumpers Torn Off",
+        "Scales in the Grille",
+        "Big Tracks Lead Back Toward the Swamp",
+        "Bishopville Sheriff: \"We've Seen This Before\"",
+    ),
+    teasers = listOf(
+        "The owner of a car lot on the edge of Bishopville came in to find three cars mauled overnight.",
+        "Bumpers were torn loose and the paint was scored in long, three-pronged scratches.",
+        "There was blood on one of them, though nothing was hurt that anyone knows of.",
+        "The tracks across the lot led back toward Scape Ore Swamp.",
+        "The sheriff says the department has a file on this. It's from 1988.",
+    ),
+    lead = "The owner of a used-car lot on the edge of Bishopville found three cars mauled overnight: bumpers " +
+        "torn loose, wheel wells bitten, the paint scored in long three-pronged scratches. A row of " +
+        "huge tracks crossed the lot and went off across the field, toward the swamp.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Across the gravel and into the field: three-toed prints with a claw at the end of each " +
+                "toe, much too big for any bird and much too far apart for any lizard.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The lot's security camera records sound. Metal bending, a bumper hitting the gravel, and " +
+                "not a growl or a grunt from whatever did it.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The lot's camera, at the far end: a tall figure walking upright between the cars, dark " +
+                "against the streetlight.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A man walking his dog drew what he saw cross the field: rough scales, a long reptile's " +
+                "head, three-fingered hands.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in a torn grille: two small, hard green scales.",
+        ),
+    ),
+    suspects = SOUTH_CAROLINA_SUSPECTS,
+    answerId = LIZARD_MAN.id,
+    solvedNote = "Three toes, green scales and not a sound. The Lizard Man came to town.",
+)
+
+private val THE_EMPTY_TRAP = CaseDefinition(
+    id = "the-empty-trap",
+    state = "PA",
+    scene = Scene.TIMBER,
+    place = "A hemlock hollow in the northern tier",
+    headlines = listOf(
+        "Trapper Finds Only a Puddle",
+        "Crying in the Hemlocks",
+        "\"It Sounded Like a Child Sobbing\"",
+        "Something Shy in the Northern Woods",
+        "The Trap Was Shut. It Was Empty.",
+    ),
+    teasers = listOf(
+        "A trapper in the northern tier heard crying in the hemlocks one moonlit night.",
+        "He followed a trail of wet drops through the snow to his own box trap.",
+        "The trap was sprung and shut, and something heavy shifted inside it.",
+        "When he opened it at home, there was nothing in it but a puddle.",
+        "His grandfather, he says, used to tell him about this. He thought it was a joke.",
+    ),
+    lead = "A trapper checking his lines in a hemlock hollow on a cold, moonlit night heard sobbing in the " +
+        "trees. He followed a trail of wet drops in the snow to one of his own box traps. It was sprung, " +
+        "and something inside it shifted and wept. He carried it home. When he opened it, it held only water.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the snow by the trap: small, faint, shuffling prints, so light they barely break the " +
+                "crust, with wet drops between them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "He recorded the box on his phone on the way home: soft, broken sobbing, with little " +
+                "gasps of breath between.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "His camera on the trap line: something small and low, shuffling along under the hemlocks " +
+                "with its head hung down.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing of what he glimpsed in the trap: hunched, head hung low, in a wrinkled skin " +
+                "far too big for it.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The puddle in the box, sent off to be tested: a little salt in the water, and nothing else " +
+                "at all.",
+        ),
+    ),
+    suspects = PENNSYLVANIA_SUSPECTS,
+    answerId = SQUONK.id,
+    solvedNote = "It wept, and it dissolved. Pennsylvania's Squonk got away the only way it can.",
+)
+
+private val CRYING_ON_THE_OVERLOOK = CaseDefinition(
+    id = "crying-on-the-overlook",
+    state = "PA",
+    scene = Scene.RIDGE,
+    place = "A rocky overlook on Laurel Ridge",
+    headlines = listOf(
+        "Campers Hear Weeping on the Ridge",
+        "Search Finds No Lost Child",
+        "\"Someone Was Crying All Night\"",
+        "Rangers Puzzled by Trail of Wet Drops",
+        "Laurel Ridge's Sad Visitor",
+    ),
+    teasers = listOf(
+        "Campers on Laurel Ridge called the rangers at midnight. They could hear someone crying.",
+        "Rangers searched the rocks for two hours for a lost child, and found nobody.",
+        "One ranger glimpsed something small and low scuttle off between the boulders.",
+        "All they found was a trail of wet spots on the dry rock, leading nowhere.",
+        "The rangers have filed it as a false alarm. The campers haven't.",
+    ),
+    lead = "Campers on a rocky overlook on Laurel Ridge called the rangers at midnight: someone was crying out " +
+        "on the rocks and wouldn't answer. The rangers searched for two hours and found no one. One of " +
+        "them glimpsed something small, low and lumpy shuffle off between the boulders, still weeping.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the moss between the boulders: little faint prints, light and shuffling, with damp " +
+                "spots all along beside them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A camper's recording: soft, uneven sobs from the rocks, with a catch of breath between " +
+                "each one.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera on the ridge trail: something low and lumpy, moving slowly, head down.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The ranger's sketch: a hunched little thing with its head hung low, its skin hanging off " +
+                "it in folds.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The wet spots on the rock, swabbed before they dried: salt water, and nothing else.",
+        ),
+    ),
+    suspects = PENNSYLVANIA_SUSPECTS,
+    answerId = SQUONK.id,
+    solvedNote = "Weeping, shy and gone in a puddle. It was a Squonk on the ridge.",
+)
+
+private val OVER_THE_GUARDRAIL = CaseDefinition(
+    id = "over-the-guardrail",
+    state = "OH",
+    scene = Scene.RIVER_TOWN,
+    place = "Riverside Drive in Loveland",
+    headlines = listOf(
+        "It Stood Up in the Headlights",
+        "Driver Sees Frog-Faced Figure on Riverside Drive",
+        "\"It Went Over the Rail Into the River\"",
+        "Loveland's Old Story, on Camera",
+        "Something Is Living in the Little Miami",
+    ),
+    teasers = listOf(
+        "A delivery driver on Riverside Drive in Loveland saw something crouched by the road late at night.",
+        "When the headlights hit it, it stood up on its hind legs.",
+        "It was about four feet tall, she says, with the face of a frog.",
+        "It climbed over the guardrail and dropped into the Little Miami.",
+        "Two Loveland police officers saw the same thing in 1972. Nobody believed them, either.",
+    ),
+    lead = "A delivery driver on Riverside Drive in Loveland late at night saw something crouched at the edge " +
+        "of the road. When her headlights hit it, it stood up on its hind legs, about four feet tall, " +
+        "with a wide, flat frog's face. It looked at her, then climbed over the guardrail into the river.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud on the river side of the guardrail: faint, shallow, webbed prints, the toes " +
+                "spread wide.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Her dash camera's sound: the engine idling, her own gasp, and then one heavy splash from " +
+                "below the rail.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "Her dash camera: a small figure standing upright in the headlights, then turning to the " +
+                "rail.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing: an upright figure with a wide, flat frog's head right on its shoulders and " +
+                "two eyes bulging up on top.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Smeared along the guardrail where it climbed over: a clear, slick slime.",
+        ),
+    ),
+    suspects = OHIO_SUSPECTS,
+    answerId = LOVELAND_FROG.id,
+    solvedNote = "Webbed feet, a flat frog's face, and a splash. The Loveland Frog is still in the Little Miami.",
+)
+
+private val THE_FISHING_PIER = CaseDefinition(
+    id = "the-fishing-pier",
+    state = "OH",
+    scene = Scene.LAKE_SHORE,
+    place = "A fishing pier on Lake Isabella",
+    headlines = listOf(
+        "Night Anglers Spot Frog-Man on the Pier",
+        "\"It Waddled Like a Person\"",
+        "Something Climbed Out of Lake Isabella",
+        "Teens' Video Shows Upright Shape",
+        "Loveland Frog Seen Again, Say Anglers",
+    ),
+    teasers = listOf(
+        "Two teenagers fishing at night on Lake Isabella saw something climb up onto the end of the pier.",
+        "It stood up and waddled toward them, upright, about the height of a kid.",
+        "They say it had a frog's face and its eyes shone in their lantern.",
+        "When they yelled, it went back into the water with a splash.",
+        "Their video is dark and shaky. The slime on the pier is real enough.",
+    ),
+    lead = "Two teenagers night-fishing on Lake Isabella saw something haul itself up onto the end of the pier. " +
+        "It stood up and waddled toward their lantern on its hind legs, about the height of a child, " +
+        "with a wide frog's face. When they yelled, it dropped back into the water.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On the wet boards of the pier: faint, shallow, wide-toed prints, webbed between the toes.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The end of their video: the two of them yelling, and one heavy splash off the pier.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "Their video, before it shakes: a short figure standing upright at the end of the pier, " +
+                "rocking side to side as it comes.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Their drawing: a figure standing like a person, with a frog's wide, flat head and big " +
+                "bulging eyes.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the end of the pier: a slick of clear slime over the boards.",
+        ),
+    ),
+    suspects = OHIO_SUSPECTS,
+    answerId = LOVELAND_FROG.id,
+    solvedNote = "Upright, webbed and slimy. The Loveland Frog has moved over to the lake.",
+)
+
+private val AT_THE_WINDOWS = CaseDefinition(
+    id = "at-the-windows",
+    state = "KY",
+    scene = Scene.PASTURE,
+    place = "A farmhouse outside Hopkinsville",
+    headlines = listOf(
+        "Family Holed Up All Night",
+        "Small Silver Figures at the Windows",
+        "\"They Came Up With Their Hands Raised\"",
+        "Light in the Sky, Then Visitors",
+        "Kelly's Old Story, Told Again",
+    ),
+    teasers = listOf(
+        "A family on a farm outside Hopkinsville say little figures came up to their house all night.",
+        "They were about three feet tall and silver, with huge pointed ears.",
+        "They came up to the windows with their hands raised, their eyes glowing yellow.",
+        "The family stayed up till dawn with every light on.",
+        "Not far from here, in 1955, another family told the same story.",
+    ),
+    lead = "A family on a farm outside Hopkinsville saw a light come down beyond the tree line after supper. " +
+        "An hour later something came up to the house: a small silver figure with huge pointed ears and " +
+        "glowing yellow eyes, its long arms raised. Then another. They came and went until dawn.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Under the windows, in the flower bed: small, shallow marks, barely pressed in, as if " +
+                "whatever made them hardly weighed anything.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The family recorded on their phones for hours. Their own voices, the dog going mad, and " +
+                "not a sound from the things at the windows.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the barn: a pale, glowing shape in the yard, two yellow eyes brighter " +
+                "than the rest of it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The family's drawing: a small figure shaped like a man, with a huge round head, great " +
+                "pointed ears and long arms raised.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The windowsills and the yard searched in daylight. Not a hair, not a mark: nothing.",
+        ),
+    ),
+    suspects = KENTUCKY_SUSPECTS,
+    answerId = HOPKINSVILLE_GOBLIN.id,
+    solvedNote = "Little, silver, glowing and silent. The Hopkinsville Goblins came back to the farm.",
+)
+
+private val THE_CAMPGROUND_AT_PENNYRILE = CaseDefinition(
+    id = "the-campground-at-pennyrile",
+    state = "KY",
+    scene = Scene.TIMBER,
+    place = "A campground in Pennyrile Forest",
+    headlines = listOf(
+        "Campers Report Little Glowing Visitors",
+        "\"Its Ears Were Bigger Than Its Head\"",
+        "Figures Float Between the Tents",
+        "Scout Troop Packs Up Early",
+        "Silver Shapes in Pennyrile Forest",
+    ),
+    teasers = listOf(
+        "A scout troop camping in Pennyrile Forest packed up and left in the middle of the night.",
+        "The leaders say small silver figures came drifting between the tents.",
+        "They had glowing yellow eyes and ears like a bat's, and they never made a sound.",
+        "When the leaders shone flashlights at them, they floated back into the trees.",
+        "This is barely twenty miles from Kelly. People there remember 1955.",
+    ),
+    lead = "A scout troop camping in Pennyrile Forest packed up and left in the middle of the night. Their " +
+        "leaders say small silver figures with huge pointed ears came drifting between the tents, eyes " +
+        "glowing yellow, long arms raised. They made no sound, and they floated off when lights hit them.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Between the tents, in the dust of the campsite: a few small, faint marks, far lighter " +
+                "than any of the scouts'.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A leader's phone, recording from the tent: kids whispering and a zip opening, and from " +
+                "the figures themselves, nothing at all.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera by the campsite: a pale shape glowing between the trees, with two " +
+                "brighter yellow eyes.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A scout's drawing: a little man-shaped figure with a round head, enormous pointed ears " +
+                "and arms down to its knees.",
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The campsite searched at first light. No hair, no slime, nothing that came from anything.",
+        ),
+    ),
+    suspects = KENTUCKY_SUSPECTS,
+    answerId = HOPKINSVILLE_GOBLIN.id,
+    solvedNote = "Small, silver and silent, with eyes that glowed. Hopkinsville's goblins came to the forest.",
+)
 
 val ALL_CASES = listOf(
     FLAT_WATER,
@@ -3707,9 +5071,33 @@ val ALL_CASES = listOf(
     THE_HOG_TRAP,
     GHOST_RIDER_ON_THE_HIGHWAY,
     THE_IGLOOS,
+    DRAGGED_INTO_THE_POTOMAC,
+    THE_TROTLINE,
+    LIGHT_ON_THE_HILLTOP,
+    THE_HAY_FIELD,
+    RIVER_ROAD,
+    THE_FLOODWALL,
+    UP_THE_HOLLOW,
+    THE_STRIP_MINE,
+    HOOKED_FROM_ABOVE,
+    THE_LOOKOUT_ON_THE_RIDGE,
+    THE_BACKYARD_AT_GAMBRILL,
+    THE_HORSE_BARN,
+    THE_OLD_NATIONAL_PIKE,
+    THE_TRAIL_AT_FOXS_GAP,
+    THE_FLAT_TIRE,
+    THE_CHEWED_BUMPERS,
+    THE_EMPTY_TRAP,
+    CRYING_ON_THE_OVERLOOK,
+    OVER_THE_GUARDRAIL,
+    THE_FISHING_PIER,
+    AT_THE_WINDOWS,
+    THE_CAMPGROUND_AT_PENNYRILE,
 ) + ALASKA_HAWAII_CASES + REGIONAL_STORIES.flatMap { it.cases(FIELD_GUIDES) }
 
-fun caseById(id: String): CaseDefinition? = ALL_CASES.firstOrNull { it.id == id }
+/** The case [id], a false report included. */
+fun caseById(id: String): CaseDefinition? =
+    ALL_CASES.firstOrNull { it.id == id } ?: FALSE_REPORT_CASES.firstOrNull { it.id == id }
 
 /** Cases whose cryptid is reported in [state]. An area with no state gets none. */
 fun casesIn(state: String?): List<CaseDefinition> = ALL_CASES.filter { state != null && it.state == state }

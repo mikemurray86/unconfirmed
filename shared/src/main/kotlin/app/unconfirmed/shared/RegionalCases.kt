@@ -3,8 +3,8 @@ package app.unconfirmed.shared
 /*
  * Creatures that range over much of the country, so every mainland state has a field guide big
  * enough to play. The plan, the reasoning behind each range and the sources are in
- * build/regional.md, and build/regional_roster.py checks that every state's guide still works:
- * at least four suspects, and any two of them differ on at least three clue types.
+ * build/regional.md, and build/regional_roster.py checks that every state's guide still has at
+ * least four suspects.
  *
  * A state that tells its own stories about one of these creatures, with its own entry for it, is
  * left out of that creature's range. Its own entry already puts the creature in its guide, and
@@ -261,6 +261,7 @@ internal val WIDE_CREATURES: List<RegionalCreature> = listOf(
     HOOP_SNAKE,
     HIDEBEHIND,
     TOMMYKNOCKER,
+    BARKING_SPIDER,
 )
 
 // ---- Stories ---------------------------------------------------------------------------------------

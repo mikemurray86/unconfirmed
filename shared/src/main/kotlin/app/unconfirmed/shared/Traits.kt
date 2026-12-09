@@ -13,6 +13,12 @@ internal const val PRINTS_HOOVES = "hooves"
 /** Round pads with no claw marks, like a big cat's. */
 internal const val PRINTS_PADDED = "padded"
 
+/** Narrow, oval dog prints: four toes round a pad, with claw marks ahead of them. A coyote's. */
+internal const val PRINTS_CANINE = "canine"
+
+/** A big bird's: three long toes forward from a narrow heel. A crane's. */
+internal const val PRINTS_BIRD = "bird"
+
 internal const val CALL_SHRILL = "shrill"
 internal const val CALL_HOWL = "howl"
 internal const val CALL_NONE = "silent"
@@ -23,6 +29,12 @@ internal const val CALL_VOICE = "voice"
 
 /** Steady tapping, like a hammer on rock: the Tommyknocker. */
 internal const val CALL_KNOCK = "knock"
+
+/** Soft, broken sobbing, like someone crying: the Squonk. */
+internal const val CALL_WEEP = "weep"
+
+/** A short, gruff bark from down low, like a small dog's: the barking spider. */
+internal const val CALL_BARK = "bark"
 
 internal const val CAM_LOW = "low"
 internal const val CAM_UPRIGHT = "upright"
@@ -50,11 +62,20 @@ internal const val SKETCH_HOOP = "hoop"
 /** Long arms curling up out of the water: the kraken. */
 internal const val SKETCH_TENTACLES = "tentacles"
 
+/** An upright figure with a wide, flat frog's head and bulging eyes: the Loveland Frog. */
+internal const val SKETCH_FROG = "frog"
+
+/** A round, hairy body on eight jointed legs: the barking spider. */
+internal const val SKETCH_SPIDER = "spider"
+
 internal const val SAMPLE_HAIR = "hair"
 internal const val SAMPLE_SLIME = "slime"
 internal const val SAMPLE_FEATHER = "feather"
 internal const val SAMPLE_NOTHING = "nothing"
 internal const val SAMPLE_SCALE = "scale"
+
+/** A strand of spider silk, far thicker than any web's: the barking spider. */
+internal const val SAMPLE_SILK = "silk"
 
 internal fun traits(prints: String, call: String, cam: String, sketch: String, sample: String) = mapOf(
     ClueType.FOOTPRINTS to prints,

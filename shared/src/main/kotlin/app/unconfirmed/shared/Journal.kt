@@ -49,7 +49,7 @@ data class JournalEntry(
 fun journalEntryFor(case: ActiveCase, definition: CaseDefinition, id: String): JournalEntry? {
     if (case.phase != CasePhase.DONE) return null
     val answer = definition.answer
-    val named = definition.suspects.firstOrNull { it.id == case.deductionId }
+    val named = suspectOn(definition, case.deductionId)
     val score = case.photoScore ?: 0
     return JournalEntry(
         id = id,
@@ -103,19 +103,26 @@ data class CreaturePage(
     val entries: List<JournalEntry>,
     val evidence: List<Evidence> = emptyList(),
     val clueTypes: List<ClueType> = emptyList(),
-)
+    /** True for an ordinary animal from a false report, which has a page only once it's been met. */
+    val ordinary: Boolean = false,
+) {
+    /** Whether the player has seen through a false report about it: named it right at least once. */
+    val debunked: Boolean get() = ordinary && entries.any { it.correct }
+}
 
 /**
  * One page per creature that the player has met or could meet: every case answer in [state] and
  * the [open] states whose reports reach the player (see [openStates]), plus anything already in the
  * journal from elsewhere. Pages with entries come first, newest
- * report first within each page.
+ * report first within each page. The ordinary animals behind [falseReports] only get a page once
+ * the player has met one.
  */
 fun journalPages(
     entries: List<JournalEntry>,
     state: String?,
     open: List<String> = emptyList(),
     cases: List<CaseDefinition> = ALL_CASES,
+    falseReports: List<CaseDefinition> = FALSE_REPORT_CASES,
 ): List<CreaturePage> {
     val byCreature = entries.groupBy { it.creatureId }
     val met = metCreatures(entries)
@@ -123,7 +130,9 @@ fun journalPages(
     val reached = listOfNotNull(state) + open
     val available = reached.flatMap { here -> cases.filter { it.state == here } }.map { it.answer to it.state }
     val elsewhere = cases.filter { it.answer.id in met && it.state != state }.map { it.answer to it.state }
-    return (available + elsewhere)
+    val animals = falseReports.filter { it.answer.id in met }.map { it.answer to it.state }
+    val every = cases + falseReports
+    return (available + elsewhere + animals)
         .distinctBy { (creature, _) -> creature.id }
         .map { (creature, creatureState) ->
             val own = byCreature[creature.id].orEmpty().sortedByDescending { it.finishedAtMillis }
@@ -135,11 +144,12 @@ fun journalPages(
                 best = own.maxOfOrNull { it.rank },
                 entries = own,
                 evidence = evidenceIn(own),
-                clueTypes = cases
+                clueTypes = every
                     .filter { it.answerId == creature.id }
                     .flatMap { case -> case.clues.map { it.type } }
                     .distinct()
                     .sortedBy { it.ordinal },
+                ordinary = creature.ordinary,
             )
         }
         .sortedWith(compareBy<CreaturePage> { it.best == null }.thenByDescending { it.best })

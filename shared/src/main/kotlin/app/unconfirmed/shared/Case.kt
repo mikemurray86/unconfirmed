@@ -21,8 +21,16 @@ data class Clue(val id: String, val type: ClueType, val text: String)
 /**
  * [traits] says what each clue type shows for this creature. Two suspects with the same trait for
  * a type can't be told apart by that clue. A suspect with no trait for a type can't be ruled out by it.
+ * An [ordinary] suspect is an everyday animal, not a cryptid: the answer to a false report. See
+ * FalseReports.kt.
  */
-data class Suspect(val id: String, val name: String, val entry: String, val traits: Map<ClueType, String> = emptyMap())
+data class Suspect(
+    val id: String,
+    val name: String,
+    val entry: String,
+    val traits: Map<ClueType, String> = emptyMap(),
+    val ordinary: Boolean = false,
+)
 
 /**
  * A case is only offered in [state], the US state its cryptid is reported in, so every creature a
@@ -63,30 +71,18 @@ data class CaseDefinition(
     /** Where in the country the case is, which sets how its scenery looks. */
     val region: Region get() = regionOf(state)
     fun clue(id: String) = clues.first { it.id == id }
-
-    /** True when clues of [types] leave only the answer standing. */
-    fun settledBy(types: Collection<ClueType>): Boolean {
-        val traits = answer.traits
-        return suspects.none { suspect ->
-            suspect.id != answerId &&
-                types.all { type ->
-                    val trait = suspect.traits[type]
-                    trait == null || trait == traits[type]
-                }
-        }
-    }
 }
 
 /**
- * Draws which of [definition]'s clue types a playthrough gets. Any type can come up, but only sets
- * that settle the case are drawn, so a player who finds every clue can always be sure. A case with
- * no more clues than are handed out gets all of them.
+ * Draws which of [definition]'s clue types a playthrough gets. Any set can come up, including one
+ * that leaves more than one suspect standing: the player names the creature after the photo, and a
+ * wrong name only caps that journal entry at Sighted. A case with no more clues than are handed out
+ * gets all of them.
  */
 fun pickClueTypes(definition: CaseDefinition, seed: Long): List<ClueType> {
     val available = definition.clues.map { it.type }
     if (available.size <= CLUES_PER_CASE) return available
-    val options = combinations(available, CLUES_PER_CASE).filter(definition::settledBy)
-    require(options.isNotEmpty()) { "${definition.id} has no set of clues that settles it" }
+    val options = combinations(available, CLUES_PER_CASE)
     val random = SeededRandom(seed xor definition.id.hashCode().toLong())
     return options[random.nextInt(options.size)]
 }
@@ -102,17 +98,31 @@ fun pickHeadline(definition: CaseDefinition, seed: Long): Int =
 fun pickTeaser(definition: CaseDefinition, seed: Long): Int =
     SeededRandom(seed xor definition.id.hashCode().toLong() xor 0x7465617365L).nextInt(definition.teasers.size)
 
+/** How many stories a state's paper runs in a day, at most. */
+const val PAPER_STORIES = 5
+
 /**
- * The stories the paper runs from [cases]: one for each creature. When a creature has more than one
- * story, [edition] picks which runs, so the same creature turns up in a different story from one
- * edition to the next. [edition] also shuffles the order they're printed in, so the same creature
- * isn't always on top of the pile.
+ * The stories a paper runs from [cases]: one for each creature, and at most [limit] of them. [day]
+ * (see [paperSeed]) draws which creatures make the paper, the order they're printed in, and which
+ * story runs when a creature has more than one, so the paper holds steady all day and is new the
+ * next. A creature in [skip] gives up its place to the next one in the day's draw, so when the
+ * player solves a story, one that didn't make the paper fills the gap.
  */
-fun runToday(cases: List<CaseDefinition>, edition: Long): List<CaseDefinition> =
-    cases.groupBy { it.answerId }.map { (creature, stories) ->
-        val random = SeededRandom(edition xor creature.hashCode().toLong() xor 0x72756EL)
-        stories[random.nextInt(stories.size)] to random.nextLong()
-    }.sortedBy { it.second }.map { it.first }
+fun runToday(
+    cases: List<CaseDefinition>,
+    day: Long,
+    skip: Set<String> = emptySet(),
+    limit: Int = PAPER_STORIES,
+): List<CaseDefinition> = cases.groupBy { it.answerId }.map { (creature, stories) ->
+    val random = SeededRandom(day xor creature.hashCode().toLong() xor 0x72756EL)
+    stories[random.nextInt(stories.size)] to random.nextLong()
+}.sortedBy { it.second }.map { it.first }.filter { it.answerId !in skip }.take(limit)
+
+/** The creatures [journal] shows were followed up from [state]'s paper on [day] (see [dayWindow]). */
+fun solvedOn(journal: List<JournalEntry>, state: String?, day: Long): Set<String> = journal
+    .filter { storyState(it) == state && dayWindow(it.finishedAtMillis) == day }
+    .map { it.creatureId }
+    .toSet()
 
 private fun <T> combinations(items: List<T>, size: Int): List<List<T>> = when {
     size == 0 -> listOf(emptyList())
@@ -196,6 +206,11 @@ data class ActiveCase(
     val scared: Boolean = false,
     /** The case's heat as the player feels it on the walk. See [feltHeatAfter]. */
     val feltHeat: Double = 0.0,
+    /**
+     * Whether false reports were on when the player took the case, so ordinary animals are in its
+     * field guide (see [fieldGuideFor]). Changing the option later doesn't change a case under way.
+     */
+    val falseReports: Boolean = false,
     /** How many [PresenceStage]s the player has been told about on this case. */
     val presenceShown: Int = 0,
     /** How far the player had walked when they set the trail cam, or null while it's in the kit. */

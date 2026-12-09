@@ -163,29 +163,11 @@ class GameRulesTest {
     }
 
     @Test
-    fun anyThreeCluesSettleEveryFullCase() {
-        val types = ClueType.entries
+    fun drawnCluesVaryAndAreRepeatable() {
         for (case in ALL_CASES.filter { it.state in FIELD_GUIDES }) {
-            assertEquals(types.toSet(), case.clues.map { it.type }.toSet(), "${case.id} has every clue type")
-            for (a in types) {
-                for (b in types) {
-                    for (c in types) {
-                        if (setOf(a, b, c).size ==
-                            3
-                        ) {
-                            assertTrue(case.settledBy(listOf(a, b, c)), "${case.id}: $a $b $c")
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun drawnCluesVaryButAlwaysSettleTheCase() {
-        for (case in ALL_CASES.filter { it.state in FIELD_GUIDES }) {
+            assertEquals(ClueType.entries.toSet(), case.clues.map { it.type }.toSet(), "${case.id} has every clue type")
             val draws = (0L until 200L).map { pickClueTypes(case, it) }
-            assertTrue(draws.all { it.size == CLUES_PER_CASE && case.settledBy(it) }, case.id)
+            assertTrue(draws.all { it.size == CLUES_PER_CASE && it.toSet().size == CLUES_PER_CASE }, case.id)
             assertEquals(ClueType.entries.toSet(), draws.flatten().toSet(), "${case.id} draws every type")
             assertEquals(draws.first(), pickClueTypes(case, 0L), "${case.id} draw is repeatable")
         }
@@ -258,14 +240,16 @@ class GameRulesTest {
     }
 
     @Test
-    fun thePaperRunsOneStoryPerCreatureAndRotatesThem() {
-        val editions = (0L until 30L).flatMap { day -> (0 until 5).map { slot -> editionSeed(day, slot) } }
+    fun thePaperRunsFiveCreaturesADayAndRotatesThem() {
+        val days = (0L until 120L).map(::paperSeed)
         for (state in ALL_CASES.map { it.state }.distinct()) {
             val cases = casesIn(state)
             val creatures = cases.map { it.answerId }.distinct()
-            val runs = editions.map { runToday(cases, it) }
+            val runs = days.map { runToday(cases, it) }
             for (run in runs) {
-                assertEquals(creatures.sorted(), run.map { it.answerId }.sorted(), "$state runs every creature once")
+                val printed = run.map { it.answerId }
+                assertEquals(minOf(PAPER_STORIES, creatures.size), printed.size, "$state fills its paper")
+                assertEquals(printed.size, printed.toSet().size, "$state runs a creature once")
             }
             if (creatures.size > 1) {
                 assertTrue(
@@ -275,8 +259,15 @@ class GameRulesTest {
                     "$state shuffles its creatures",
                 )
             }
+            assertEquals(
+                creatures.toSet(),
+                runs.flatten().map {
+                    it.answerId
+                }.toSet(),
+                "$state runs every creature in time",
+            )
             assertEquals(cases.toSet(), runs.flatten().toSet(), "$state runs every story in time")
-            assertEquals(runs.first(), runToday(cases, editions.first()), "$state run is repeatable")
+            assertEquals(runs.first(), runToday(cases, days.first()), "$state run is repeatable")
         }
         // Every creature with a case anywhere has more than one story there to rotate through.
         for ((state, cases) in ALL_CASES.groupBy { it.state }) {
@@ -288,7 +279,54 @@ class GameRulesTest {
     }
 
     @Test
+    fun aSolvedStoryGivesItsPlaceToTheNextInTheDraw() {
+        val cases = casesIn("WV")
+        val day = paperSeed(9L)
+        val paper = runToday(cases, day)
+        assertEquals(PAPER_STORIES, paper.size)
+        val solved = paper[1].answerId
+        val after = runToday(cases, day, skip = setOf(solved))
+        assertEquals(PAPER_STORIES, after.size, "the paper stays full")
+        assertFalse(after.any { it.answerId == solved }, "the solved creature is gone")
+        assertEquals(paper - paper[1], after.take(PAPER_STORIES - 1), "the rest stay as they were")
+        val fill = after.last()
+        assertTrue(fill.answerId !in paper.map { it.answerId }, "a creature that didn't run fills in")
+        assertEquals(fill, runToday(cases, day, limit = PAPER_STORIES + 1).last(), "it's the next in the day's draw")
+    }
+
+    @Test
+    fun onlyTodaysFollowUpsFromThisPaperMakeRoom() {
+        val day = 20_000L
+        val noon = day * 24 * 60 * 60 * 1000 + 12 * 60 * 60 * 1000
+        val wv = casesIn("WV").first()
+        val pa = casesIn("PA").first()
+        fun entry(case: CaseDefinition, at: Long) = JournalEntry(
+            id = "${case.id}-$at",
+            caseId = case.id,
+            caseTitle = case.headline(0),
+            creatureId = case.answerId,
+            creatureName = case.answer.name,
+            namedId = case.answerId,
+            namedName = case.answer.name,
+            rank = JournalRank.CONFIRMED,
+            photoScore = 90,
+            state = case.state,
+            cluesFound = 3,
+            cluesTotal = 3,
+            walkedMeters = 900.0,
+            startedAtMillis = at - 3_600_000,
+            finishedAtMillis = at,
+        )
+        val journal = listOf(entry(wv, noon), entry(wv, noon - 86_400_000), entry(pa, noon))
+        assertEquals(setOf(wv.answerId), solvedOn(journal, "WV", day))
+        assertTrue(solvedOn(journal, "WV", day + 1).isEmpty(), "yesterday's paper is yesterday's")
+    }
+
+    @Test
     fun casesAreOnlyOfferedInTheirOwnState() {
+        // The barking spider is reported everywhere, so it's left out of each state's list below.
+        assertTrue(STATE_NAMES.keys.all { state -> casesIn(state).any { it.answerId == "barking-spider" } })
+        fun local(state: String) = casesIn(state).map { it.answer.name }.toSet() - "Barking Spider"
         val montana = casesIn("MT")
         assertEquals(
             setOf(
@@ -300,52 +338,61 @@ class GameRulesTest {
                 "Thunderbird",
                 "Jackalope",
             ),
-            montana.map { it.answer.name }.toSet(),
+            local("MT"),
         )
         assertTrue(montana.all { it.state == "MT" })
         assertEquals(
             setOf("Bigfoot", "Batsquatch", "Cadborosaurus", "Lake Chelan Monster", "Gumberoo"),
-            casesIn("WA").map { it.answer.name }.toSet(),
+            local("WA"),
         )
         assertEquals(
             setOf("Bigfoot", "Dark Watchers", "Tahoe Tessie", "Fresno Nightcrawler", "Billiwhack Monster"),
-            casesIn("CA").map { it.answer.name }.toSet(),
+            local("CA"),
         )
         assertEquals(
             setOf("Jackalope", "Smetty", "Bigfoot", "Wimpus"),
-            casesIn("WY").map { it.answer.name }.toSet(),
+            local("WY"),
         )
         assertEquals(
             setOf("Lake Worth Monster", "Bigfoot", "Big Bird", "Chupacabra", "Black Panther", "Hoop Snake"),
-            casesIn("TX").map { it.answer.name }.toSet(),
+            local("TX"),
         )
         assertEquals(
             setOf("Red Ghost", "Mogollon Monster", "Winged Monster", "Chupacabra", "Tommyknocker"),
-            casesIn("AZ").map { it.answer.name }.toSet(),
+            local("AZ"),
         )
         assertEquals(
             setOf("Mogollon Monster", "Winged Monster", "Chupacabra", "Tommyknocker"),
-            casesIn("NM").map { it.answer.name }.toSet(),
+            local("NM"),
         )
         assertEquals(
             setOf("Jersey Devil", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),
-            casesIn("NJ").map { it.answer.name }.toSet(),
+            local("NJ"),
         )
         assertEquals(
-            setOf("Mothman", "Bigfoot", "Black Panther", "Hoop Snake"),
-            casesIn("WV").map { it.answer.name }.toSet(),
+            setOf(
+                "Mothman",
+                "Flatwoods Monster",
+                "Grafton Monster",
+                "Sheepsquatch",
+                "Ogua",
+                "Bigfoot",
+                "Black Panther",
+                "Hoop Snake",
+            ),
+            local("WV"),
         )
         assertEquals(
             setOf("Chupacabra", "Bigfoot", "Thunderbird", "Black Panther", "Hoop Snake"),
-            casesIn("OK").map { it.answer.name }.toSet(),
+            local("OK"),
         )
         assertEquals(
             setOf("Bigfoot", "Thunderbird", "Iliamna Lake Monster"),
-            casesIn("AK").map { it.answer.name }.toSet(),
+            local("AK"),
         )
         assertEquals(
-            setOf("Menehune", "Island Big Cat", "Nuuanu Caiman", "Kraken"),
-            casesIn("HI").map { it.answer.name }.toSet(),
+            setOf("Menehune", "Island Big Cat", "Nuuanu Caiman", "Kraken", "Pacific Sea Serpent"),
+            local("HI"),
         )
         assertTrue(casesIn(null).isEmpty())
     }

@@ -212,6 +212,7 @@ private fun EncounterScene(
                 visibility = spot.visibility,
                 movingRight = spot.movingRight,
                 stride = gait,
+                crouched = true,
             ),
             waterBearing = waterBearing,
             clock = clock,
@@ -304,7 +305,8 @@ private fun Viewfinder(modifier: Modifier) {
  * always the real creature, even after a wrong guess: that's what was out there. Walkers, fliers
  * and the Dark Watchers have a cycle of frames from tools/cryptid_frames.py. The swimmers have a
  * single silhouette that the scene bends into motion. Creatures only share art when they're
- * regional versions of the same kind of thing, like one lake serpent and another.
+ * regional versions of the same kind of thing, like one lake serpent and another. A new creature
+ * needs an entry here and in [creatureProfile].
  */
 fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "bigfoot" -> CreatureFrames.bigfoot
@@ -361,10 +363,28 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "grafton-monster" -> CreatureFrames.graftonMonster
     "sheepsquatch" -> CreatureFrames.sheepsquatch
     "ogua" -> CreatureFrames.ogua
-    else -> CreatureFrames.bigfoot
+    // The Appalachians'. The Dwayyo is Frederick County's own Dogman, so it walks in Dogman's frames.
+    "dwayyo" -> CreatureFrames.dogman
+    "snallygaster" -> CreatureFrames.snallygaster
+    "snarly-yow" -> CreatureFrames.snarlyYow
+    "lizard-man" -> CreatureFrames.lizardMan
+    "squonk" -> CreatureFrames.squonk
+    "loveland-frog" -> CreatureFrames.lovelandFrog
+    "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
+    "barking-spider" -> CreatureFrames.barkingSpider
+    // The ordinary animals behind false reports. A black bear is drawn as itself, not as Bigfoot.
+    "black-bear" -> CreatureFrames.blackBear
+    "mangy-coyote" -> CreatureFrames.mangyCoyote
+    "sandhill-crane" -> CreatureFrames.sandhillCrane
+    "river-otters" -> CreatureFrames.riverOtters
+    else -> missingArt(creatureId)
 }
 
-/** [creatureId] out in the scene, in its own art and with its own way of moving. */
+/**
+ * [creatureId] out in the scene, in its own art and with its own way of moving. [crouched] is for
+ * the encounter and its photos, where the player gets down low for a small creature: see
+ * [CreatureProfile.eyeHeight].
+ */
 @Composable
 fun sceneCreature(
     creatureId: String,
@@ -374,6 +394,7 @@ fun sceneCreature(
     movingRight: Boolean,
     stride: Double,
     glow: Float = 0f,
+    crouched: Boolean = false,
 ): SceneCreature {
     val profile = creatureProfile(creatureId)
     return SceneCreature(
@@ -388,8 +409,18 @@ fun sceneCreature(
         fill = profile.fill,
         footprint = profile.footprint,
         glow = glow,
+        eyeHeight = if (crouched) profile.eyeHeight else EYE_HEIGHT,
     )
 }
+
+/**
+ * How far off [creatureId] shows itself during the search, for a sighting that would put most
+ * creatures [meters] away. One small enough that the player crouches for it in the encounter (see
+ * [CreatureProfile.eyeHeight]) would be a speck that far off, so it comes to a fifth of that: still
+ * far enough that, standing, it's on the screen and not round their feet.
+ */
+fun sightingMeters(creatureId: String, meters: Double): Double =
+    if (creatureProfile(creatureId).eyeHeight < EYE_HEIGHT) meters * 0.2 else meters
 
 /**
  * A single picture of each creature for the journal: walkers in mid-stride, and fliers with their
@@ -407,7 +438,9 @@ fun creatureArt(creatureId: String): Int {
  * covers [strideMeters] with each full stride of its walk cycle, both feet. A flier's or swimmer's
  * [pace] sets how quickly its wings beat or its body rolls: big wings beat slowly. [fill] and
  * [footprint] fit the scene to its art: see [SceneCreature]. A small creature comes [nearness] times
- * as close as the others, so it isn't a speck in the viewfinder.
+ * as close as the others, so it isn't a speck in the viewfinder. One so small that it comes within
+ * a couple of metres would be down round the player's feet, under the viewfinder, so they crouch
+ * to look at it: [eyeHeight] is how high their eyes are then.
  */
 private class CreatureProfile(
     val motion: CreatureMotion,
@@ -417,6 +450,7 @@ private class CreatureProfile(
     val fill: Float = ART_FILL,
     val footprint: Float = 0.4f,
     val nearness: Double = 1.0,
+    val eyeHeight: Float = EYE_HEIGHT,
 ) {
     /** Something that stands still keeps watch from posts, rather than roaming. */
     val path: EncounterPath get() = if (motion == CreatureMotion.STANDS) EncounterPath.WATCHES else EncounterPath.ROAMS
@@ -579,6 +613,39 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         footprint = 0.46f,
         nearness = 0.7,
     )
+    // The Appalachians'. Heights are from the reports and fill from the art. The upright walkers'
+    // strides are scaled from Dogman's by how far a planted foot slides per cycle in each rig (the
+    // Lizard Man's 0.85 of his, the frog's 0.57) and by art scale. The Snarly Yow's legs are the
+    // black panther's made 1.17 times longer and swung 1.1 times wider, so its stride is the
+    // panther's 33 units times 1.28. The Squonk's comes from its foot cycle: 8 / 0.66 units at
+    // 0.016 m a unit. The Goblins hang just off the ground, like the Flatwoods Monster.
+    "dwayyo" -> CreatureProfile(CreatureMotion.WALKS, 2.2f, strideMeters = 1.73, fill = 0.92f, footprint = 0.2f)
+    "lizard-man" -> CreatureProfile(CreatureMotion.WALKS, 2.1f, strideMeters = 1.51, fill = 0.86f, footprint = 0.2f)
+    "loveland-frog" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.2f,
+        strideMeters = 0.80,
+        fill = 0.62f,
+        footprint = 0.18f,
+        nearness = 0.6,
+    )
+    "squonk" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.6f,
+        strideMeters = 0.19,
+        fill = 0.38f,
+        footprint = 0.3f,
+        nearness = 0.6,
+    )
+    "snarly-yow" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.1f,
+        strideMeters = 0.85,
+        fill = 0.54f,
+        footprint = 0.4f,
+    )
+    "snallygaster" -> CreatureProfile(CreatureMotion.FLIES, 1.8f, pace = 0.7, footprint = 0.35f)
+    "hopkinsville-goblin" -> CreatureProfile(CreatureMotion.STANDS, 0.9f, fill = 0.72f, footprint = 0.12f)
     "tommyknocker" -> CreatureProfile(
         CreatureMotion.WALKS,
         0.9f,
@@ -589,5 +656,54 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     )
     // The Wimpus stays in the water: its crawl plays as a paddle, riding low with the gills up.
     "wimpus" -> CreatureProfile(CreatureMotion.SWIMS, 0.3f, pace = 2.0, fill = 0.29f, nearness = 0.25)
-    else -> CreatureProfile(CreatureMotion.WALKS, 2.0f, strideMeters = 1.6)
+    // The barking spider is the size of a fist: about 9 cm to the tops of its knees, which stand
+    // 38 units off the ground in its art, so a unit is 2.4 mm. Each foot steps 7 units with a duty
+    // of 0.6, so a cycle covers 11.7 units, 2.8 cm. Its feet spread 45 units either side of the
+    // middle. It roams 0.9 to 3.3 m off. Standing, ground that near is 26° to 60° below eye level,
+    // well under the viewfinder's 21°, so the player crouches with their eyes 30 cm up, which puts
+    // it 5° to 18° below.
+    "barking-spider" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.09f,
+        strideMeters = 0.028,
+        fill = 0.38f,
+        footprint = 0.45f,
+        nearness = 0.15,
+        eyeHeight = 0.3f,
+    )
+    // The false reports' animals, measured from their art. The bear's back is 45 units up, 0.95 m,
+    // so a unit is 2.1 cm, and each foot steps 15 units with a duty of 0.66: 23 units, 0.48 m.
+    "black-bear" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.95f,
+        strideMeters = 0.48,
+        fill = 0.45f,
+        footprint = 0.4f,
+        nearness = 0.7,
+    )
+    // The coyote's ear tips are 48 units up, 0.68 m, a unit 1.4 cm; a trot of 15 units at a duty of
+    // 0.5 covers 30 units, 0.43 m, each cycle.
+    "mangy-coyote" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.68f,
+        strideMeters = 0.43,
+        fill = 0.48f,
+        footprint = 0.35f,
+        nearness = 0.6,
+    )
+    // Drawn side-on in flight, 73 units from bill to trailing toes, about 1.3 m, so the box is 1.8 m.
+    "sandhill-crane" -> CreatureProfile(CreatureMotion.FLIES, 1.8f, pace = 0.8, fill = 1.0f, footprint = 0.3f)
+    // The waterline is at 80 in the art, 15 units above the feet line, which puts it where the
+    // scene's own waterline falls for a fill of 0.375. Each arc is 18 units, about a metre.
+    "river-otters" -> CreatureProfile(CreatureMotion.SWIMS, 2.1f, pace = 0.8, fill = 0.375f)
+    else -> missingArt(creatureId)
 }
+
+/**
+ * There's no stand-in: a creature without its own art and profile would turn up as someone else.
+ * CreatureArtTest checks every creature a case can end on has both, so this can't reach a player.
+ */
+private fun missingArt(creatureId: String): Nothing = error(
+    "$creatureId has no art. Draw it with tools/cryptid_frames.py, then add it to creatureFrames " +
+        "and creatureProfile in EncounterScreen.kt",
+)

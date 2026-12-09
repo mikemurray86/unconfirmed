@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,11 +51,15 @@ private const val SHALLOW = "shallow"
 private const val CLAWED = "clawed"
 private const val HOOVES = "hooves"
 private const val PADDED = "padded"
+private const val CANINE = "canine"
+private const val BIRD = "bird"
 private const val SHRILL = "shrill"
 private const val HOWL = "howl"
 private const val SPLASH = "splash"
 private const val VOICE = "voice"
 private const val KNOCK = "knock"
+private const val WEEP = "weep"
+private const val BARK = "bark"
 private const val LOW = "low"
 private const val UPRIGHT = "upright"
 private const val SHADOW = "shadow"
@@ -71,10 +76,13 @@ private const val DOG = "dog"
 private const val CAT = "cat"
 private const val HOOP = "hoop"
 private const val TENTACLES = "tentacles"
+private const val FROG = "frog"
+private const val SPIDER = "spider"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
 private const val SLIME = "slime"
 private const val SCALE = "scale"
+private const val SILK = "silk"
 
 private val HairDark = Color(0xFF2E2119)
 private val HairMid = Color(0xFF4B3526)
@@ -130,6 +138,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         FEATHER -> "A long dark feather in an evidence bag"
         SLIME -> "A swab of clear slime in an evidence bag"
         SCALE -> "A single large scale in an evidence bag"
+        SILK -> "A coil of thick, pale silk thread in an evidence bag"
         else -> "An empty evidence bag"
     }
     ClueType.FOOTPRINTS -> when (trait) {
@@ -138,6 +147,8 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         CLAWED -> "Clawed prints on either side of a tail drag in the mud"
         HOOVES -> "A line of cloven hoof prints in the mud"
         PADDED -> "Round prints of four toes and a broad pad, with no claw marks, in the mud"
+        CANINE -> "A neat line of narrow, oval dog prints, four toes with claw marks, in the mud"
+        BIRD -> "Bird prints in the mud, three long toes splayed forward"
         else -> "Smooth mud beside a ruler, with no prints in it"
     }
     ClueType.AUDIO -> when (trait) {
@@ -146,6 +157,8 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SPLASH -> "A recording's trace with one sudden splash"
         VOICE -> "A recording's trace broken into phrases, like someone singing"
         KNOCK -> "A recording's trace of sharp, evenly spaced taps"
+        WEEP -> "A recording's trace of soft, uneven sobs with gasps between them"
+        BARK -> "A recording's trace with one short, rough burst and a smaller one after it"
         else -> "A recording's trace, flat and silent"
     }
     ClueType.TRAIL_CAM -> when (trait) {
@@ -168,6 +181,8 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         CAT -> "A pencil sketch of a long, low cat with a long tail"
         HOOP -> "A pencil sketch of a snake bent into a ring, its tail in its mouth"
         TENTACLES -> "A pencil sketch of long arms curling up out of the water"
+        FROG -> "A pencil sketch of an upright figure with a wide, flat frog's head and bulging eyes"
+        SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
         else -> "A pencil sketch"
     }
 }
@@ -227,6 +242,20 @@ private val BIG_CAT = outline(
     0.50f, 0.23f, 0.62f, 0.25f, 0.69f, 0.30f, 0.76f, 0.40f, 0.84f, 0.56f, 0.92f, 0.58f, 0.97f, 0.46f,
     0.99f, 0.52f, 0.93f, 0.68f, 0.82f, 0.66f, 0.72f, 0.50f, 0.70f, 0.97f, 0.62f, 0.97f, 0.60f, 0.58f,
     0.40f, 0.55f, 0.30f, 0.57f, 0.28f, 0.97f, 0.20f, 0.97f, 0.19f, 0.56f, 0.12f, 0.48f, 0.06f, 0.40f,
+)
+
+/**
+ * A frog standing like a man, seen from the front: a wide, flat head right on the shoulders with
+ * two eyes bulging up off the top, short arms, a pot belly and bowed legs on big feet.
+ */
+private val FROG_MAN = outline(
+    0.62f,
+    0.50f, 0.07f, 0.40f, 0.06f, 0.36f, 0.00f, 0.26f, 0.00f, 0.21f, 0.07f, 0.10f, 0.12f, 0.05f, 0.20f,
+    0.09f, 0.27f, 0.22f, 0.31f, 0.14f, 0.38f, 0.06f, 0.52f, 0.05f, 0.60f, 0.12f, 0.60f, 0.18f, 0.48f,
+    0.17f, 0.62f, 0.22f, 0.74f, 0.14f, 0.84f, 0.04f, 0.97f, 0.30f, 0.98f, 0.30f, 0.90f, 0.38f, 0.80f,
+    0.50f, 0.78f, 0.62f, 0.80f, 0.70f, 0.90f, 0.70f, 0.98f, 0.96f, 0.97f, 0.86f, 0.84f, 0.78f, 0.74f,
+    0.83f, 0.62f, 0.82f, 0.48f, 0.88f, 0.60f, 0.95f, 0.60f, 0.94f, 0.52f, 0.86f, 0.38f, 0.78f, 0.31f,
+    0.91f, 0.27f, 0.95f, 0.20f, 0.90f, 0.12f, 0.79f, 0.07f, 0.74f, 0.00f, 0.64f, 0.00f, 0.60f, 0.06f,
 )
 
 private val TWO_LEGS = outline(
@@ -293,6 +322,7 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
         FEATHER -> drawFeather()
         SLIME -> drawSlime()
         SCALE -> drawScale()
+        SILK -> drawSilk()
         else -> Unit
     }
     // The plastic itself: a sheen down one side and the seal across the top.
@@ -335,13 +365,14 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
             FEATHER -> "feather"
             SLIME -> "slime"
             SCALE -> "scale"
+            SILK -> "silk"
             else -> "none found"
         },
         Offset(tag.left + w * 0.02f, tag.top + h * 0.085f),
         TextStyle(fontFamily = HandFont, fontSize = 15.sp, color = BluePencil),
     )
 
-    if (trait != HAIR && trait != FEATHER && trait != SLIME && trait != SCALE) {
+    if (trait != HAIR && trait != FEATHER && trait != SLIME && trait != SCALE && trait != SILK) {
         rotate(-12f, Offset(w * 0.58f, h * 0.42f)) {
             val stamp = text.measure(
                 "NOTHING FOUND",
@@ -519,6 +550,47 @@ private fun DrawScope.drawSlime() {
     drawOval(Color.White.copy(alpha = 0.55f), Offset(w * 0.64f, h * 0.48f), Size(w * 0.03f, h * 0.02f))
 }
 
+/**
+ * A strand of silk as thick as fishing line, coiled loosely in the bag, pale and catching the light,
+ * with a frayed end where it was cut.
+ */
+private fun DrawScope.drawSilk() {
+    val w = size.width
+    val h = size.height
+    val c = Offset(w * 0.52f, h * 0.42f)
+    val strand = Path().apply {
+        val turns = 3.2f
+        val steps = 140
+        for (k in 0..steps) {
+            val f = k / steps.toFloat()
+            val angle = f * turns * 2 * PI.toFloat()
+            // Each loop a little off from the last, the way a cut thread falls.
+            val r = w * (0.09f + 0.05f * f) * (1f + 0.12f * sin(angle * 0.5f + 1f))
+            val p = Offset(c.x + cos(angle) * r * 1.35f + w * 0.07f * f, c.y + sin(angle) * r * 0.7f)
+            if (k == 0) moveTo(w * 0.24f, h * 0.70f) else lineTo(p.x, p.y)
+        }
+        lineTo(w * 0.78f, h * 0.30f)
+    }
+    drawPath(
+        strand,
+        Ink.copy(alpha = 0.35f),
+        style = Stroke(3.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+    drawPath(strand, Color(0xFFF1ECDF), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(strand, Color.White.copy(alpha = 0.8f), style = Stroke(0.7.dp.toPx(), cap = StrokeCap.Round))
+    // The cut end, splayed into fibers.
+    val end = Offset(w * 0.78f, h * 0.30f)
+    for (k in -2..2) {
+        drawLine(
+            Color(0xFFF1ECDF),
+            end,
+            end + Offset(w * 0.035f, -h * 0.02f + k * h * 0.012f),
+            strokeWidth = 0.8.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
 /** One big scale, ridged with growth lines and shining like old bronze. */
 private fun DrawScope.drawScale() {
     val w = size.width
@@ -595,6 +667,16 @@ private fun DrawScope.drawPrints(trait: String?) {
             hoofPrint(Offset(w * 0.42f, h * 0.40f), 30f)
             hoofPrint(Offset(w * 0.60f, h * 0.62f), 30f)
             hoofPrint(Offset(w * 0.80f, h * 0.30f), 30f)
+        }
+        // A dog walks its prints in a near-straight line; a bird's toes splay out ahead of it.
+        CANINE -> {
+            shapedPrint(trait, Offset(w * 0.22f, h * 0.66f), 62f, h * 2.6f)
+            shapedPrint(trait, Offset(w * 0.50f, h * 0.46f), 58f, h * 2.6f)
+            shapedPrint(trait, Offset(w * 0.78f, h * 0.26f), 62f, h * 2.6f)
+        }
+        BIRD -> {
+            shapedPrint(trait, Offset(w * 0.30f, h * 0.66f), 50f, h * 1.9f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.36f), 66f, h * 1.9f)
         }
         PADDED -> {
             paddedPrint(Offset(w * 0.26f, h * 0.60f), -15f)
@@ -742,6 +824,26 @@ private fun DrawScope.paddedPrint(at: Offset, angle: Float) {
     }
 }
 
+/**
+ * A print drawn from its shape in the scene's trail (see [printShape]), [scale] pixels to the metre,
+ * pressed into the mud like the others.
+ */
+private fun DrawScope.shapedPrint(trait: String?, at: Offset, angle: Float, pxPerMeter: Float) {
+    val shape = printShape(trait)
+    translate(at.x, at.y) {
+        rotate(angle, Offset.Zero) {
+            scale(pxPerMeter, pxPerMeter, Offset.Zero) {
+                shape.pits.forEach { drawPath(it, MudPit.copy(alpha = 0.85f)) }
+            }
+            scale(pxPerMeter * 1.04f, pxPerMeter * 1.04f, Offset.Zero) {
+                shape.pits.forEach {
+                    drawPath(it, MudLip.copy(alpha = 0.35f), style = Stroke(1.dp.toPx() / pxPerMeter))
+                }
+            }
+        }
+    }
+}
+
 /** A cloven hoof: two halves with a gap between. */
 private fun DrawScope.hoofPrint(at: Offset, angle: Float) {
     val w = size.width * 0.035f
@@ -810,6 +912,30 @@ private fun DrawScope.drawRecording(trait: String?, text: TextMeasurer) {
             val since = ((x - 0.06f) % beat + beat) % beat
             if (x < 0.06f || x > 0.92f) 0f else exp(-since * 140f) * sin(x * 900f) * 0.9f
         }
+        // Soft sobs, each swelling and falling away, getting weaker, with breathy hiss between.
+        WEEP -> {
+            val sob = 0.2f
+            val u = ((x - 0.08f) % sob + sob) % sob / sob
+            val k = ((x - 0.08f) / sob).toInt()
+            if (x < 0.08f || k >= 4) {
+                0f
+            } else if (u < 0.62f) {
+                sin(PI.toFloat() * u / 0.62f) * sin(x * 260f) * (0.6f - 0.08f * k)
+            } else {
+                paperNoise(83, (x * 600).toInt()) * 0.12f
+            }
+        }
+        // One short, rough burst, loud at once and gone fast, then a smaller one after a pause.
+        BARK -> listOf(0.24f to 1f, 0.58f to 0.55f).sumOf { (start, size) ->
+            val u = x - start
+            val long = 0.09f * size + 0.025f
+            if (u < 0f || u > long) {
+                0.0
+            } else {
+                val env = (u / 0.006f).coerceAtMost(1f) * exp(-u * 18f) * sin(PI.toFloat() * u / long)
+                (env * size * (0.7f * sin(x * 420f) + 0.5f * paperNoise(84, (x * 600).toInt()))).toDouble()
+            }
+        }.toFloat() * 1.1f
         else -> paperNoise(82, (x * 600).toInt()) * 0.02f
     }
     val trace = Path().apply {
@@ -832,7 +958,9 @@ private fun DrawScope.drawRecording(trait: String?, text: TextMeasurer) {
             trait == HOWL ||
             trait == SPLASH ||
             trait == VOICE ||
-            trait == KNOCK
+            trait == KNOCK ||
+            trait == WEEP ||
+            trait == BARK
         ) {
             "-12 dB"
         } else {
@@ -991,6 +1119,20 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
         CAT -> pencil(shapePath(BIG_CAT, fit(BIG_CAT, area)))
         HOOP -> sketchHoop(area)
         TENTACLES -> sketchTentacles(area)
+        SPIDER -> sketchSpider(area)
+        FROG -> {
+            val box = fit(FROG_MAN, area)
+            val x = { f: Float -> box.left + box.width * f }
+            val y = { f: Float -> box.top + box.height * f }
+            pencil(shapePath(FROG_MAN, box))
+            // The mouth right across the head, and the pupils in the bulging eyes.
+            val mouth = Path().apply {
+                moveTo(x(0.17f), y(0.21f))
+                quadraticTo(x(0.50f), y(0.28f), x(0.83f), y(0.21f))
+            }
+            drawPath(mouth, Graphite, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+            for (eye in listOf(0.31f, 0.69f)) drawCircle(Graphite, box.width * 0.035f, Offset(x(eye), y(0.08f)))
+        }
         else -> Unit
     }
     label(
@@ -1026,6 +1168,64 @@ private fun DrawScope.sketchHoop(area: Rect) {
             Offset(c.x + r * 1.35f, yy),
             Offset(c.x + r * 1.75f, yy),
             1.5.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * A spider from above: a round, hairy body and a smaller head, eight legs bent at the knee and
+ * splayed out all round, and short bristles scribbled along its edge.
+ */
+private fun DrawScope.sketchSpider(area: Rect) {
+    val r = minOf(area.width, area.height) * 0.17f
+    val body = Offset(area.center.x + r * 0.35f, area.center.y + r * 0.1f)
+    val head = Offset(body.x - r * 1.25f, body.y - r * 0.05f)
+    val stroke = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // Four legs a side: out and up to the knee, then down and out to the foot.
+    for (side in listOf(-1f, 1f)) {
+        for (k in 0 until 4) {
+            val root = Offset(head.x + r * (0.55f + 0.2f * k), head.y + side * r * 0.35f)
+            val spread = (-50f + 33f * k) * PI.toFloat() / 180f
+            val knee = Offset(
+                root.x + cos(spread) * r * 1.0f - r * 0.2f,
+                root.y + side * (r * 0.95f + sin(abs(spread)) * r * 0.2f),
+            )
+            val foot = Offset(knee.x + cos(spread) * r * 1.15f - r * 0.3f * (1 - k / 3f), knee.y + side * r * 0.75f)
+            val leg = Path().apply {
+                moveTo(root.x, root.y)
+                quadraticTo((root.x + knee.x) / 2, knee.y - side * r * 0.15f, knee.x, knee.y)
+                lineTo(foot.x, foot.y)
+            }
+            drawPath(leg, Graphite, style = stroke)
+            translate(1.dp.toPx(), -0.6.dp.toPx()) {
+                drawPath(leg, Graphite.copy(alpha = 0.35f), style = Stroke(1.dp.toPx()))
+            }
+        }
+    }
+    val abdomen = Path().apply { addOval(Rect(body, r)) }
+    val front = Path().apply { addOval(Rect(head, r * 0.62f)) }
+    pencil(abdomen)
+    pencil(front)
+    // Bristles round the body.
+    for (k in 0 until 22) {
+        val a = k / 22f * 2 * PI.toFloat()
+        val from = body + Offset(cos(a) * r, sin(a) * r)
+        drawLine(
+            Graphite.copy(alpha = 0.7f),
+            from,
+            from + Offset(cos(a + 0.3f), sin(a + 0.3f)) * (r * 0.16f),
+            1.dp.toPx(),
+        )
+    }
+    // Two eyes on the head, and fangs.
+    for (side in listOf(-1f, 1f)) {
+        drawCircle(Graphite, r * 0.08f, head + Offset(-r * 0.25f, side * r * 0.18f))
+        drawLine(
+            Graphite,
+            head + Offset(-r * 0.55f, side * r * 0.12f),
+            head + Offset(-r * 0.75f, side * r * 0.05f),
+            1.6.dp.toPx(),
             cap = StrokeCap.Round,
         )
     }

@@ -18,6 +18,8 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_SPLASH -> ::splash
         CALL_VOICE -> ::singing
         CALL_KNOCK -> ::knock
+        CALL_WEEP -> ::weeping
+        CALL_BARK -> ::bark
         else -> ::rustle
     }
     private val length = when (kind) {
@@ -26,6 +28,8 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_SPLASH -> 1.6f
         CALL_VOICE -> 2.4f
         CALL_KNOCK -> 1.6f
+        CALL_WEEP -> 2.4f
+        CALL_BARK -> 1.0f
         else -> 1.8f
     }
     private var sample = 0
@@ -110,6 +114,45 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         val body = sin(2 * PI.toFloat() * 190f * u) * exp(-u * 16f) * 2.4f
         val click = noise() * exp(-u * 120f) * 1.2f
         return body + click
+    }
+
+    /** Soft sobs, each a breathy catch that falls in pitch, with a gasp of breath between them. */
+    private fun weeping(t: Float): Float {
+        val sob = 0.6f
+        val k = (t / sob).toInt()
+        val u = t - k * sob
+        high += (noise() - high) * 0.5f
+        if (k >= 4) return 0f
+        if (u > 0.38f) {
+            // The gasp: a short rush of breath.
+            tone(0f)
+            val gasp = sin(PI.toFloat() * ((u - 0.38f) / 0.22f)).coerceAtLeast(0f)
+            return high * gasp * 0.5f
+        }
+        val env = sin(PI.toFloat() * u / 0.38f) * (1f - 0.15f * k)
+        val pitch = 520f - 260f * u + 30f * sin(2 * PI.toFloat() * 7f * t)
+        return (tone(pitch, second = 0.4f) * 0.8f + high * 0.35f) * env
+    }
+
+    /**
+     * One short, gruff bark from down low, then a smaller one: a quick rasp that drops in pitch, buzzy
+     * rather than clean, like a small dog clearing its throat.
+     */
+    private fun bark(t: Float): Float {
+        val start = if (t < 0.42f) 0f else 0.42f
+        val size = if (start == 0f) 1f else 0.55f
+        val u = t - start
+        val long = 0.17f * size + 0.05f
+        high += (noise() - high) * 0.6f
+        if (u > long) {
+            tone(0f)
+            return 0f
+        }
+        val env = (u / 0.012f).coerceAtMost(1f) * exp(-u * 9f) * sin(PI.toFloat() * u / long)
+        val pitch = (240f - 300f * u) * (1.15f - 0.15f * size)
+        val buzz = tone(pitch, second = 0.9f)
+        val rasp = 1f + 0.5f * sin(2 * PI.toFloat() * 38f * u)
+        return (buzz * 0.9f + high * 0.6f) * rasp * env * size * 2.2f
     }
 
     /** Something moving through the undergrowth: soft noise that swells and settles. */

@@ -45,6 +45,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -229,11 +230,29 @@ fun InvestigationScreen(
         showing = state.sighting && investigating && openClue == null && waitingClue == null,
         heading = heading ?: 0.0,
         call = definition.answer.traits[ClueType.AUDIO] ?: "silent",
+        creatureId = definition.answerId,
         // Until the player has caught one, it waits a little longer, so the tip can be read.
         seconds = if (Tip.SIGHTING in state.knownTips) SIGHTING_SECONDS else FIRST_SIGHTING_SECONDS,
         onMissed = onMissSighting,
     )
+    // Now and then an ordinary animal of these parts goes by in the background, keeping out of the
+    // way of anything that matters: never while the creature, a sign or a clue is showing.
+    val wildlife = rememberWildlife(
+        state = case.state,
+        scene = definition.scene,
+        time = sky.timeOfDay,
+        heading = heading ?: 0.0,
+        active = investigating,
+        quiet = glimpse != null ||
+            state.sighting ||
+            state.scare ||
+            openClue != null ||
+            waitingClue != null ||
+            state.foundClueNumber != null,
+    )
     val hit = remember { CreatureHit() }
+    // The scene and what lies on it step along together as the player walks.
+    val headBob = remember { HeadBob() }
     // The creature's frames, loaded ahead of its one fright so nothing holds up the lunge.
     val scareFrames = creatureFrames(definition.answerId).map { painterResource(it) }
     // Bait turns up a little to one side of the way the player is facing, a few steps ahead.
@@ -393,7 +412,7 @@ fun InvestigationScreen(
         }
     }
     layout { sceneModifier ->
-        Box(sceneModifier) {
+        Box(sceneModifier.clipToBounds()) {
             FirstPersonScene(
                 scene = definition.scene,
                 region = case.region ?: definition.region,
@@ -423,6 +442,8 @@ fun InvestigationScreen(
                 },
                 hit = hit,
                 clock = clock,
+                headBob = headBob,
+                wildlife = wildlife,
                 landmarks = if (investigating) {
                     SceneLandmarks(landmarkSeed, landmarkIndex, landmarkHit) { landmarkIndex++ }
                 } else {
@@ -430,6 +451,7 @@ fun InvestigationScreen(
                 },
                 modifier = Modifier
                     .fillMaxSize()
+                    .headBob(headBob)
                     .pointerInput(Unit) {
                         // The creature first, if it's showing: it matters more than any landmark.
                         detectTapGestures { tap ->
@@ -460,7 +482,7 @@ fun InvestigationScreen(
                             shownSign = null
                             finding?.let { notice = it.text }
                         },
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().headBob(headBob),
                     )
                 }
             }
@@ -484,7 +506,7 @@ fun InvestigationScreen(
                             openWaitingClue()
                         },
                         glint = Amber,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().headBob(headBob),
                     ) { ClueMark(clue.type, definition.traitOf(clue)) }
                 }
             }
@@ -500,7 +522,7 @@ fun InvestigationScreen(
                         onPickUpBait()
                         notice = "You pick up the ${lure.title.lowercase()}."
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().headBob(headBob),
                 )
             }
             setOut?.let { (lure, count) ->
@@ -513,7 +535,11 @@ fun InvestigationScreen(
             }
             if (glimpse != null && Tip.SIGHTING !in state.knownTips) {
                 // The creature moves every frame, so this is read afresh each time it does.
-                TipUnder(hit.bounds, "Something's out there! Tap it to raise your camera.", Modifier.fillMaxSize())
+                TipUnder(
+                    hit.bounds,
+                    "Something's out there! Tap it to raise your camera.",
+                    Modifier.fillMaxSize().headBob(headBob),
+                )
             } else if (
                 Tip.LANDMARK !in state.knownTips &&
                 glimpse == null &&
@@ -521,7 +547,11 @@ fun InvestigationScreen(
                 shownSign == null &&
                 (groundBait == null || Tip.BAIT in state.knownTips)
             ) {
-                TipUnder(landmarkHit.bounds, "Something up ahead. Tap it to take a look.", Modifier.fillMaxSize())
+                TipUnder(
+                    landmarkHit.bounds,
+                    "Something up ahead. Tap it to take a look.",
+                    Modifier.fillMaxSize().headBob(headBob),
+                )
             }
             Column(
                 Modifier.align(Alignment.TopCenter).safeTopPadding().padding(top = 56.dp),
@@ -1086,13 +1116,15 @@ private class Glimpse(
 /**
  * Runs a sighting while [showing]: the creature's [call] sounds, the phone buzzes, and it fades in
  * a little to one side of [heading], drifts across, and fades away after [seconds]. Then
- * [onMissed]. Null while there's nothing to see.
+ * [onMissed]. Null while there's nothing to see. [creatureId] sets how far off it shows itself: see
+ * [sightingMeters].
  */
 @Composable
 private fun rememberSighting(
     showing: Boolean,
     heading: Double,
     call: String,
+    creatureId: String,
     seconds: Double,
     onMissed: () -> Unit,
 ): Glimpse? {
@@ -1111,7 +1143,7 @@ private fun rememberSighting(
         val right = random.nextBoolean()
         // It turns up off to one side, never dead ahead, and wanders towards the middle.
         val start = facing + (if (right) -1 else 1) * (8.0 + random.nextDouble() * 14.0)
-        val distance = 14.0 + random.nextDouble() * 8.0
+        val distance = sightingMeters(creatureId, 14.0 + random.nextDouble() * 8.0)
         sound?.call(call)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         val begin = withFrameNanos { it }
