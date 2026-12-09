@@ -158,6 +158,7 @@ private val SIZE_OF_AN_OTTER = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The operator's drawing, of when it landed: hunched, its head sunk low between high shoulders.",
+            Witness(WitnessFigure.FARMER, "The equipment operator by the airstrip"),
         ),
         Clue(
             "sample",
@@ -277,6 +278,7 @@ private val DEER_IN_THE_GULCH = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The ranch hand's drawing: a long, low cat with a small round head and a tail as long as its " +
                 "body.",
+            Witness(WitnessFigure.FARMER, "The ranch hand"),
         ),
         Clue(
             "sample",
@@ -335,6 +337,7 @@ private val TRAP_ON_THE_RESERVOIR = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "One hiker's drawing: like an alligator, long and flat, with a long snout and a heavy tail.",
+            Witness(WitnessFigure.HIKER, "One of the two hikers"),
         ),
         Clue(
             "sample",
@@ -391,6 +394,7 @@ private val ARMS_OVER_THE_RAIL = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The deckhand's drawing: long arms curling up out of the water, one of them over the rail.",
+            Witness(WitnessFigure.DECKHAND, "A deckhand off the night boat"),
         ),
         Clue(
             "sample",
@@ -450,6 +454,7 @@ private val WALL_BY_MORNING = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "A boy who looked out his window drew it: small, stocky people, man-shaped, each with a stone " +
                 "on the shoulder.",
+            Witness(WitnessFigure.BOY, "The boy who looked out his window"),
         ),
         Clue(
             "sample",
@@ -509,6 +514,7 @@ private val FISH_CAMP = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The grandmother's drawing: hunched on the rack, its head sunk low between high shoulders.",
+            Witness(WitnessFigure.GRANDMOTHER, "The grandmother at the fish camp"),
         ),
         Clue(
             "sample",
@@ -565,6 +571,7 @@ private val SET_NETS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The grandfather tried to draw it: a long, smudged shape under the water, no edges he could swear to.",
+            Witness(WitnessFigure.GRANDFATHER, "The grandfather from the skiff"),
         ),
         Clue(
             "sample",
@@ -621,6 +628,7 @@ private val PROTEA_FARM = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: a long, low cat with a small round head and a very long tail.",
+            Witness(WitnessFigure.WOMAN, "The protea farmer"),
         ),
         Clue(
             "sample",
@@ -677,6 +685,7 @@ private val TARO_PATCH = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The farmer's drawing: long and flat like an alligator, with a long snout and a heavy tail.",
+            Witness(WitnessFigure.FARMER, "The taro farmer"),
         ),
         Clue(
             "sample",
@@ -790,6 +799,7 @@ private val TRAIL_STEPS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A girl who looked out her window drew them: small, stocky people, man-shaped, carrying stones.",
+            Witness(WitnessFigure.GIRL, "The girl from the house below the trail"),
         ),
         Clue(
             "sample",
@@ -849,6 +859,7 @@ private val THE_CHANNEL_CROSSING = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The captain's drawing: a raised head on a long neck, and behind it a row of humps, four or " +
                 "five, getting smaller toward the tail.",
+            Witness(WitnessFigure.DECKHAND, "The charter captain"),
         ),
         Clue(
             "sample",

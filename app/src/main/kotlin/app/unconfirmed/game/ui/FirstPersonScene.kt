@@ -107,9 +107,10 @@ private val MIST_DISTANCES = listOf(45f, 22f, 11f)
 
 /**
  * The closest the player comes to the water's edge, in metres. Walking on towards it, they follow
- * the shore instead.
+ * the shore instead. Ground nearer than about 2.5 m is below the bottom of the screen, so this
+ * leaves a strip of bank in view in front of them, and they're plainly on it, not in the water.
  */
-private const val SHORE_STOP = 1.5f
+private const val SHORE_STOP = 3.5f
 
 /**
  * How far round from facing straight out over the water the player turns, as the sine of the angle,
@@ -186,6 +187,13 @@ fun FirstPersonScene(
      * keeps to the land and one that swims to the water: see [placedFor].
      */
     wildlife: SceneCreature? = null,
+    /**
+     * Keeps the water's edge where it is whatever's showing, for a scene the player walks about in.
+     * The player follows the shore rather than ever stepping into the water, so the edge must never
+     * move under them: anything showing is placed to suit the water instead (see [ashore] and
+     * [afloat]). Without it, as in an encounter, the edge is moved to suit the creature.
+     */
+    steadyShore: Boolean = false,
 ) {
     val ticking = when {
         frozenAt != null -> null
@@ -217,7 +225,9 @@ fun FirstPersonScene(
     // How far north of where the player started the water's edge is.
     val shore = when {
         water == null -> 0f
-        creature == null -> water.shore
+        // Someone standing on land, like a witness, leaves the water where it is too: they're kept
+        // ashore themselves, so the scene doesn't jump when they turn up.
+        creature == null || steadyShore || creature.onLand -> water.shore
         creature.motion == CreatureMotion.SWIMS -> SWIMMER_SHORE
         else -> LANDLUBBER_SHORE
     }
@@ -313,8 +323,17 @@ fun FirstPersonScene(
         }
         shownTrail?.let { drawTrail(view, layout.world, walker, turn, waterline, prints, it, palette, seconds) }
         val animal = wildlife?.let { placedFor(it, waterline) }
-        drawWorld(view, layout, walker, waterline, palette, seconds, creature, placed, landmarks?.hit, animal)
-        hit?.bounds = creature?.let { creatureBounds(view, it) }
+        val shown = creature?.let {
+            when {
+                steadyShore && it.motion == CreatureMotion.SWIMS -> afloat(it, waterline)
+                it.onLand || (steadyShore && it.motion != CreatureMotion.FLIES) -> ashore(it, waterline)
+                else -> it
+            }
+        }
+        drawWorld(view, layout, walker, waterline, palette, seconds, shown, placed, landmarks?.hit, animal)
+        hit?.bounds = shown?.let { creatureBounds(view, it) }
+        hit?.placed = shown?.let { it.bearing to it.distance }
+        hit?.landward = waterline?.let { it.bearing + 180.0 }
     }
 }
 
@@ -429,6 +448,10 @@ class SceneCreature(
      * they've crouched to get a look at something small, so the ground near them comes up into view.
      */
     val eyeHeight: Float = EYE_HEIGHT,
+    /** Someone standing on the ground, such as a witness: kept out of any lake or river. See [ashore]. */
+    val onLand: Boolean = false,
+    /** Whether a faint arrow shows which way it went while it's off screen. Not for a witness walking off. */
+    val pointer: Boolean = true,
 )
 
 /**
@@ -437,6 +460,15 @@ class SceneCreature(
  */
 class CreatureHit {
     var bounds: Rect? = null
+
+    /**
+     * Where it was last placed, as a compass bearing and metres off, after being kept out of or
+     * sent into any water: null when there isn't one.
+     */
+    var placed: Pair<Double, Float>? = null
+
+    /** The compass way straight away from the water, for something leaving on foot, or null with no water. */
+    var landward: Double? = null
 }
 
 /** Most creature art fills about this much of its square box, from head to feet. */
@@ -1631,7 +1663,7 @@ private fun DrawScope.drawCreature(
     val height = view.focal * c.heightMeters / d
     val side = height / c.fill
     if (!view.visible(x, side * 0.4f)) {
-        drawCreatureArrow(view, turnDegrees(view.heading, c.bearing) > 0, vis, t)
+        if (c.pointer) drawCreatureArrow(view, turnDegrees(view.heading, c.bearing) > 0, vis, t)
         return
     }
     val haze = 1f - exp(-d / fogDistance)
@@ -1775,6 +1807,60 @@ private fun placedFor(c: SceneCreature, waterline: Waterline?): SceneCreature? {
         footprint = c.footprint,
     )
 }
+
+/**
+ * Where something on land can really be, given the water: where it'd be in it, it's brought in to
+ * stand back from the near shore, and moved along the shore if that would bring it too close to the
+ * player. When there's no shore between it and the player, it's left where it is.
+ */
+private fun ashore(c: SceneCreature, waterline: Waterline?): SceneCreature {
+    if (waterline == null) return c
+    val angle = Math.toRadians(turnDegrees(waterline.bearing, c.bearing))
+    val along = c.distance * cos(angle).toFloat()
+    if (!waterline.wet(along)) return c
+    val inshore = waterline.near - SHORE_GAP
+    if (inshore <= 0f) return c
+    var across = c.distance * sin(angle).toFloat()
+    val least = sqrt((MIN_STANDING_METERS * MIN_STANDING_METERS - inshore * inshore).coerceAtLeast(0f))
+    if (abs(across) < least) across = if (across < 0f) -least else least
+    val bearing = waterline.bearing + Math.toDegrees(atan2(across, inshore).toDouble())
+    return c.movedTo(hypot(across, inshore), bearing)
+}
+
+/**
+ * Where a swimmer can really be, given the water: where it'd be on land, it's sent on out the same
+ * way past the near shore (and kept short of a river's far bank). With no water that way, it's left
+ * where it is.
+ */
+private fun afloat(c: SceneCreature, waterline: Waterline?): SceneCreature {
+    if (waterline == null) return c
+    val toward = cos(Math.toRadians(c.bearing - waterline.bearing)).toFloat()
+    if (waterline.wet(c.distance * toward) || toward < 0.2f) return c
+    val out = (waterline.near + SHORE_GAP * 2) / toward
+    return c.movedTo(waterline.far?.let { minOf(out, (it - SHORE_GAP) / toward) } ?: out, c.bearing)
+}
+
+/** The same, [distance] metres off at [bearing] instead. */
+private fun SceneCreature.movedTo(distance: Float, bearing: Double) = SceneCreature(
+    frames = frames,
+    motion = motion,
+    heightMeters = heightMeters,
+    bearing = bearing,
+    distance = distance,
+    visibility = visibility,
+    movingRight = movingRight,
+    stride = stride,
+    fill = fill,
+    footprint = footprint,
+    glow = glow,
+    eyeHeight = eyeHeight,
+    onLand = onLand,
+    pointer = pointer,
+)
+
+/** How far back from the water's edge someone brought ashore stands, and how close they come at most, in metres. */
+private const val SHORE_GAP = 1.5f
+private const val MIN_STANDING_METERS = 3.5f
 
 /** An animal going by is never nearer than this, so it doesn't brush past the player. */
 private const val MIN_WILDLIFE_METERS = 6f

@@ -193,6 +193,7 @@ val FLAT_WATER = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The guide drew it on a napkin: a row of humps along the waterline, and at one end " +
                 "something like a long neck rising out of the water.",
+            Witness(WitnessFigure.GRANDFATHER, "The retired fishing guide"),
         ),
         Clue(
             "sample",
@@ -364,6 +365,7 @@ val LIGHTS_OVER_THE_PASTURE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "A neighbor drew it against the fence line: upright and shaped like a man, but its " +
                 "head comes well above the posts.",
+            Witness(WitnessFigure.FARMER, "A neighbor down the road"),
         ),
         Clue(
             "sample",
@@ -422,6 +424,7 @@ val THE_WATCHED_SHORE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The witness tried three times and gave up on a shape. The page is a long, dark " +
                 "smudge with no head, no fins and no legs.",
+            Witness(WitnessFigure.WOMAN, "The dog walker"),
         ),
         Clue(
             "sample",
@@ -479,6 +482,7 @@ val SHADOW_OVER_THE_RIDGE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Drawn from across the valley: something hunched on a rock, high at the shoulders, " +
                 "its head held low and forward.",
+            Witness(WitnessFigure.FARMER, "The rancher below the ridge"),
         ),
         Clue(
             "sample",
@@ -676,6 +680,7 @@ val ROCKS_ON_THE_ROOF = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Drawn by the renter: man-shaped but massive, no neck to speak of, its arms down past " +
                 "its knees.",
+            Witness(WitnessFigure.HIKER, "One of the renters"),
         ),
         Clue(
             "sample",
@@ -733,6 +738,7 @@ val SOMETHING_IN_THE_STRAIT = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The deckhand's drawing: three humps in a row, and in front of them a long neck with " +
                 "a head like a horse's.",
+            Witness(WitnessFigure.DECKHAND, "The deckhand off the early ferry"),
         ),
         Clue(
             "sample",
@@ -791,6 +797,7 @@ val SOMETHING_LANDED_ON_THE_ROAD = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The driver's drawing: man-shaped and heavy, with arms, and behind them a great pair of " +
                 "wings like a bat's.",
+            Witness(WitnessFigure.FARMER, "The driver"),
         ),
         Clue(
             "sample",
@@ -849,6 +856,7 @@ val DRAG_MARKS_AT_THE_DOCK = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Drawn by a camper who did look out: built like an alligator, with short legs, a narrow " +
                 "snake's head and a long tail.",
+            Witness(WitnessFigure.HIKER, "A camper who looked out"),
         ),
         Clue(
             "sample",
@@ -908,6 +916,7 @@ val BULLETS_BOUNCED_OFF = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The watchman's drawing: hunched and heavy, high at the shoulders, its head carried low " +
                 "and forward.",
+            Witness(WitnessFigure.HUNTER, "The camp's night watchman"),
         ),
         Clue(
             "sample",
@@ -1028,6 +1037,7 @@ val TRACKS_ROUND_THE_DOZER = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The foreman's drawing: man-shaped, huge in the chest, with its arms swinging down past " +
                 "its knees.",
+            Witness(WitnessFigure.FARMER, "The road crew's foreman"),
         ),
         Clue(
             "sample",
@@ -1083,6 +1093,7 @@ val CLEAR_WATER = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Her drawing is a long dark smear under the surface. No head, no tail, no fins she " +
                 "could swear to.",
+            Witness(WitnessFigure.WOMAN, "The paddleboarder"),
         ),
         Clue(
             "sample",
@@ -1141,6 +1152,7 @@ val FIGURE_ON_THE_NEXT_RIDGE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "One hiker drew it: tall and man-shaped, a dark outline against the sky, with no face they " +
                 "could make out.",
+            Witness(WitnessFigure.HIKER, "One of the hikers"),
         ),
         Clue(
             "sample",
@@ -1369,6 +1381,7 @@ val SINGING_IN_THE_SAGEBRUSH = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "His drawing: something small and low, with horns on its head. He says he only saw " +
                 "the horns clearly.",
+            Witness(WitnessFigure.FARMER, "The ranch hand"),
         ),
         Clue(
             "sample",
@@ -1426,6 +1439,7 @@ val NO_WIND_ON_THE_LAKE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Drawn on the back of a bait receipt: a row of humps along the waterline, with a ridge " +
                 "running down them like a horse's mane.",
+            Witness(WitnessFigure.DECKHAND, "One of the two fishermen"),
         ),
         Clue(
             "sample",
@@ -1484,6 +1498,7 @@ val PINECONES_ON_THE_TENT = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Drawn the next morning: man-shaped and enormous, its arms hanging down past its " +
                 "knees.",
+            Witness(WitnessFigure.WOMAN, "The survey worker"),
         ),
         Clue(
             "sample",
@@ -1503,20 +1518,20 @@ val NOT_A_CARP = CaseDefinition(
     place = "Fishing dock",
     headlines = listOf(
         "Not a Carp",
-        "Boy Hooks Something With Horns",
+        "Girl Hooks Something With Horns",
         "Catch Gets Away, Story Doesn't",
         "What Came Up on the Line?",
         "Dock Fishing Turns Strange",
     ),
     teasers = listOf(
-        "A boy fishing for carp hauled up something with horns.",
-        "It was the color of lead, he says, and it slid off the hook.",
-        "Nobody on the dock believed him until they saw the slime.",
+        "A girl fishing for carp hauled up something with horns.",
+        "It was the color of lead, she says, and it slid off the hook.",
+        "Nobody on the dock believed her until they saw the slime.",
         "It got back in the water before anyone took a picture.",
-        "His grandfather says he's heard of one before, a long time ago.",
+        "Her grandfather says he's heard of one before, a long time ago.",
     ),
-    lead = "A boy fishing off the dock for carp hauled up something he couldn't name: grey as lead, " +
-        "about as long as his arm, with horns down the sides of its head. It slid off the hook and " +
+    lead = "A girl fishing off the dock for carp hauled up something she couldn't name: grey as lead, " +
+        "about as long as her arm, with horns down the sides of its head. It slid off the hook and " +
         "back into the lake before anyone else saw it.",
     clues = listOf(
         Clue(
@@ -1528,7 +1543,7 @@ val NOT_A_CARP = CaseDefinition(
         Clue(
             "audio",
             ClueType.AUDIO,
-            "His uncle was filming. The reel clicking, the boy shouting, and from the thing on " +
+            "Her uncle was filming. The reel clicking, the girl shouting, and from the thing on " +
                 "the line, nothing at all.",
         ),
         Clue(
@@ -1540,8 +1555,9 @@ val NOT_A_CARP = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "The boy's drawing: a blunt head with horns coming off it, and not much else he can " +
+            "The girl's drawing: a blunt head with horns coming off it, and not much else she can " +
                 "swear to.",
+            Witness(WitnessFigure.GIRL, "The girl who hooked it"),
         ),
         Clue(
             "sample",
@@ -1757,6 +1773,7 @@ val SOMETHING_RODE_THE_CAMEL = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: a long neck and a hump on its back, and on the hump, something sitting up.",
+            Witness(WitnessFigure.WOMAN, "The rancher"),
         ),
         Clue(
             "sample",
@@ -1969,6 +1986,7 @@ val ON_THE_BRIDGE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The first driver's drawing: man-shaped, with no neck, its head sunk between its " +
                 "shoulders, and great wings folded behind it.",
+            Witness(WitnessFigure.FARMER, "The first driver"),
         ),
         Clue(
             "sample",
@@ -2053,6 +2071,7 @@ private val BLED_DRY = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "Her neighbor saw it in his headlights and drew it: hunched, high at the shoulders, its head " +
                 "held low.",
+            Witness(WitnessFigure.FARMER, "The rancher's neighbor"),
         ),
         Clue(
             "sample",
@@ -2107,6 +2126,7 @@ private val WINGS_OVER_THE_WASH = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: great wings stretched out wide, and a long narrow head out in front.",
+            Witness(WitnessFigure.HIKER, "The hiker"),
         ),
         Clue(
             "sample",
@@ -2164,6 +2184,7 @@ private val UP_ON_THE_RIM = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "A leader drew it the next morning: man-shaped and enormous, with long arms and no neck to " +
                 "speak of.",
+            Witness(WitnessFigure.HIKER, "One of the troop leaders"),
         ),
         Clue(
             "sample",
@@ -2216,6 +2237,7 @@ private val THE_RABBIT_HUTCHES = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The neighbor's drawing: hunched on four legs, high at the shoulders, with spines down its back.",
+            Witness(WitnessFigure.WOMAN, "The neighbor"),
         ),
         Clue(
             "sample",
@@ -2320,6 +2342,7 @@ private val ELK_CAMP = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The hunter with the spotlight drew it: man-shaped and huge, long arms, no neck to speak of.",
+            Witness(WitnessFigure.HUNTER, "The hunter with the spotlight"),
         ),
         Clue(
             "sample",
@@ -2380,6 +2403,7 @@ private val CHERRY_PICKERS = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The foreman drew it on a picking ticket: seven humps along the waterline and a long neck at the " +
                 "front.",
+            Witness(WitnessFigure.FARMER, "The orchard foreman"),
         ),
         Clue(
             "sample",
@@ -2438,6 +2462,7 @@ private val LAUGHING_IN_THE_CALVING_BARN = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: hunched, high at the shoulders, its head held low and pushed out in front.",
+            Witness(WitnessFigure.WOMAN, "The rancher"),
         ),
         Clue(
             "sample",
@@ -2552,6 +2577,7 @@ private val THE_HUM_ON_THE_SECTION_ROAD = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing on the yield sheet: shaped like a man, standing straight, its head far above the wheat.",
+            Witness(WitnessFigure.FARMER, "The combine driver"),
         ),
         Clue(
             "sample",
@@ -2609,6 +2635,7 @@ private val KIDS_FISHING_DERBY = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The girl tried to draw it and ended up with a dark smudge under the water.",
+            Witness(WitnessFigure.GIRL, "The girl whose bobber went under"),
         ),
         Clue(
             "sample",
@@ -2722,6 +2749,7 @@ private val HOOFPRINTS_ON_THE_ROOFS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A boy who looked out drew it: upright, a long horse's head, and great leathery wings behind.",
+            Witness(WitnessFigure.BOY, "A boy who looked out"),
         ),
         Clue(
             "sample",
@@ -2779,6 +2807,7 @@ private val CHANTERELLE_PICKERS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: man-shaped but massive, no neck, its arms hanging past its knees.",
+            Witness(WitnessFigure.WOMAN, "One of the mushroom pickers"),
         ),
         Clue(
             "sample",
@@ -2836,6 +2865,7 @@ private val ORCA_TOUR = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The guide's sketch: humps in a row and a long neck with a horse's head at the front.",
+            Witness(WitnessFigure.HIKER, "The kayak guide"),
         ),
         Clue(
             "sample",
@@ -2891,6 +2921,7 @@ private val NIGHT_GROOMER = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His sketch: man-shaped and heavy, with arms, and a pair of bat's wings behind.",
+            Witness(WitnessFigure.HIKER, "The snowcat driver"),
         ),
         Clue(
             "sample",
@@ -2949,6 +2980,7 @@ private val ORCHARD_SPRINKLERS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The watchman's drawing: alligator-built on short legs, with a narrow snake's head and a long tail.",
+            Witness(WitnessFigure.FARMER, "The orchard's night watchman"),
         ),
         Clue(
             "sample",
@@ -3005,6 +3037,7 @@ private val THE_WOODSHED = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: hunched and massive, its head low between big shoulders.",
+            Witness(WitnessFigure.HUNTER, "The man at the end of the road"),
         ),
         Clue(
             "sample",
@@ -3062,6 +3095,7 @@ private val SALMON_RUN = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His sketch: man-shaped, enormous in the chest, arms swinging down past its knees.",
+            Witness(WitnessFigure.HIKER, "The fly fisherman"),
         ),
         Clue(
             "sample",
@@ -3233,6 +3267,7 @@ private val VINEYARD_FROST_WATCH = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: a small head on top of two long, thin legs, and nothing else.",
+            Witness(WitnessFigure.WOMAN, "The vineyard worker"),
         ),
         Clue(
             "sample",
@@ -3290,6 +3325,7 @@ private val PACKING_HOUSE = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A picker's drawing: a man's shape with a pair of twisted horns curling back from its head.",
+            Witness(WitnessFigure.FARMER, "One of the pickers"),
         ),
         Clue(
             "sample",
@@ -3345,6 +3381,7 @@ private val SHEEP_WAGON = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: a jackrabbit sitting up, with antlers on its head.",
+            Witness(WitnessFigure.FARMER, "The sheepherder"),
         ),
         Clue(
             "sample",
@@ -3401,6 +3438,7 @@ private val TRUCKERS_PULL_OVER = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "One trucker drew it on his log book: humps in a row, with a mane-like ridge down them.",
+            Witness(WitnessFigure.FARMER, "One of the truckers"),
         ),
         Clue(
             "sample",
@@ -3456,6 +3494,7 @@ private val THE_SNOWCAT = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: man-shaped and huge, arms hanging past its knees.",
+            Witness(WitnessFigure.HIKER, "The snowmobile guide"),
         ),
         Clue(
             "sample",
@@ -3475,20 +3514,20 @@ private val THE_MINNOW_TRAP = CaseDefinition(
     place = "Fishing dock",
     headlines = listOf(
         "Minnow Trap Comes Up With Horns in It",
-        "Boy's Trap Holds Something Grey as Lead",
+        "Girl's Trap Holds Something Grey as Lead",
         "\"Three Horns on Each Side\"",
         "It Slipped Out Through the Mesh",
         "Uncle Says Don't Touch It, Too Late",
     ),
     teasers = listOf(
-        "A boy's minnow trap came up holding something grey, with horns down its sides.",
+        "A girl's minnow trap came up holding something grey, with horns down its sides.",
         "It slid out through the mesh like it was greased.",
-        "His uncle told him not to touch it. His hands are still slimy.",
-        "Three horns on each side, the boy says, and a head like a bull's.",
+        "Her uncle told her not to touch it. Her hands are still slimy.",
+        "Three horns on each side, the girl says, and a head like a bull's.",
         "A Sheridan saloon showed one off in 1915. Nobody's seen one since.",
     ),
-    lead = "A boy checking his minnow trap off the dock at Lake De Smet pulled it up to find something wedged " +
-        "inside that wasn't a minnow: grey as lead, as long as his arm, with a blunt bull's head and horns down " +
+    lead = "A girl checking her minnow trap off the dock at Lake De Smet pulled it up to find something wedged " +
+        "inside that wasn't a minnow: grey as lead, as long as her arm, with a blunt bull's head and horns down " +
         "both sides. It slid out through the mesh, slick with slime, and was gone under the boards.",
     clues = listOf(
         Clue(
@@ -3499,7 +3538,7 @@ private val THE_MINNOW_TRAP = CaseDefinition(
         Clue(
             "audio",
             ClueType.AUDIO,
-            "His sister was filming: the boy shouting, the trap rattling, and from the thing inside, not a sound.",
+            "Her brother was filming: the girl shouting, the trap rattling, and from the thing inside, not a sound.",
         ),
         Clue(
             "trailcam",
@@ -3509,7 +3548,8 @@ private val THE_MINNOW_TRAP = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "The boy's drawing: a blunt head with horns sticking out of it, and not much else he can swear to.",
+            "The girl's drawing: a blunt head with horns sticking out of it, and not much else she can swear to.",
+            Witness(WitnessFigure.GIRL, "The girl whose trap it was"),
         ),
         Clue(
             "sample",
@@ -3621,6 +3661,7 @@ private val THE_HOG_TRAP = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His sketch: man-shaped and massive, arms hanging past its knees.",
+            Witness(WitnessFigure.HUNTER, "The hog trapper"),
         ),
         Clue(
             "sample",
@@ -3675,6 +3716,7 @@ private val GHOST_RIDER_ON_THE_HIGHWAY = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: a long neck, a hump, and on the hump something sitting up.",
+            Witness(WitnessFigure.FARMER, "The trucker"),
         ),
         Clue(
             "sample",
@@ -3731,6 +3773,7 @@ private val THE_IGLOOS = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: man-shaped, its head sunk between its shoulders, with great wings behind.",
+            Witness(WitnessFigure.WOMAN, "The woman from the parked car"),
         ),
         Clue(
             "sample",
@@ -3789,6 +3832,7 @@ private val DRAGGED_INTO_THE_POTOMAC = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The hunter's drawing: four short, splayed legs, a long tail longer than the body, and a head " +
                 "on a long neck held low to the ground.",
+            Witness(WitnessFigure.HUNTER, "The bow hunter"),
         ),
         Clue(
             "sample",
@@ -3848,6 +3892,7 @@ private val THE_TROTLINE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "A neighbor who saw it from the bridge drew something long and low, legs bent out to the " +
                 "sides, with a heavy tail and a head on a long neck.",
+            Witness(WitnessFigure.FARMER, "A neighbor who was on the bridge"),
         ),
         Clue(
             "sample",
@@ -3907,6 +3952,7 @@ private val LIGHT_ON_THE_HILLTOP = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The oldest boy's drawing: man-shaped and very tall, under a hood that rises to a point " +
                 "like the ace of spades, with a round, glowing face.",
+            Witness(WitnessFigure.BOY, "The oldest of the boys"),
         ),
         Clue(
             "sample",
@@ -3965,6 +4011,7 @@ private val THE_HAY_FIELD = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The farmer's drawing: a man-shaped figure far taller than a man, its head under a tall, " +
                 "pointed hood, and a round face shining out of it.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
         ),
         Clue(
             "sample",
@@ -4024,6 +4071,7 @@ private val RIVER_ROAD = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Her drawing is hardly a drawing: a tall, pale shape with sloping shoulders and nothing on " +
                 "top. She says she couldn't make out anything more.",
+            Witness(WitnessFigure.WOMAN, "The nurse"),
         ),
         Clue(
             "sample",
@@ -4141,6 +4189,7 @@ private val UP_THE_HOLLOW = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The hunter's drawing: a bulky, shaggy thing standing upright, with two thick horns curling " +
                 "back and round from the top of its head.",
+            Witness(WitnessFigure.HUNTER, "The deer hunter"),
         ),
         Clue(
             "sample",
@@ -4198,6 +4247,7 @@ private val THE_STRIP_MINE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "His drawing: a huge woolly body, a long face, and a pair of ram's horns curling down past " +
                 "its ears.",
+            Witness(WitnessFigure.FARMER, "The mine's night watchman"),
         ),
         Clue(
             "sample",
@@ -4260,6 +4310,7 @@ private val HOOKED_FROM_ABOVE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The farmer's son saw it lift off the field: great wings, a long pointed bill, and claws " +
                 "hanging down like steel hooks. He drew one eye, in the middle of its forehead.",
+            Witness(WitnessFigure.BOY, "The farmer's son"),
         ),
         Clue(
             "sample",
@@ -4318,6 +4369,7 @@ private val THE_LOOKOUT_ON_THE_RIDGE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The one who saw its face drew it: wide wings, a long bill like a heron's, hooked claws, " +
                 "and a single eye in the middle of its forehead.",
+            Witness(WitnessFigure.HIKER, "The hiker who saw its face"),
         ),
         Clue(
             "sample",
@@ -4375,6 +4427,7 @@ private val THE_BACKYARD_AT_GAMBRILL = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: a man's body, stooped, under a wolf's head with tall pointed ears.",
+            Witness(WitnessFigure.FARMER, "The man from the cabin"),
         ),
         Clue(
             "sample",
@@ -4432,6 +4485,7 @@ private val THE_HORSE_BARN = CaseDefinition(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The barn manager's drawing: an upright figure with a dog's long muzzle and pointed ears.",
+            Witness(WitnessFigure.WOMAN, "The barn manager"),
         ),
         Clue(
             "sample",
@@ -4490,6 +4544,7 @@ private val THE_OLD_NATIONAL_PIKE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "His drawing: a great black dog, head hung low and lips drawn back, with something like " +
                 "a chain hanging from its neck.",
+            Witness(WitnessFigure.FARMER, "The driver"),
         ),
         Clue(
             "sample",
@@ -4604,6 +4659,7 @@ private val THE_FLAT_TIRE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Her drawing: a scaly, reptile's head, rough skin like an alligator's, three fingers on " +
                 "each hand.",
+            Witness(WitnessFigure.WOMAN, "The woman with the flat"),
         ),
         Clue(
             "sample",
@@ -4662,6 +4718,7 @@ private val THE_CHEWED_BUMPERS = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "A man walking his dog drew what he saw cross the field: rough scales, a long reptile's " +
                 "head, three-fingered hands.",
+            Witness(WitnessFigure.GRANDFATHER, "A man out walking his dog"),
         ),
         Clue(
             "sample",
@@ -4720,6 +4777,7 @@ private val THE_EMPTY_TRAP = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "His drawing of what he glimpsed in the trap: hunched, head hung low, in a wrinkled skin " +
                 "far too big for it.",
+            Witness(WitnessFigure.HUNTER, "The trapper"),
         ),
         Clue(
             "sample",
@@ -4778,6 +4836,7 @@ private val CRYING_ON_THE_OVERLOOK = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "The ranger's sketch: a hunched little thing with its head hung low, its skin hanging off " +
                 "it in folds.",
+            Witness(WitnessFigure.RANGER, "The ranger"),
         ),
         Clue(
             "sample",
@@ -4836,6 +4895,7 @@ private val OVER_THE_GUARDRAIL = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "Her drawing: an upright figure with a wide, flat frog's head right on its shoulders and " +
                 "two eyes bulging up on top.",
+            Witness(WitnessFigure.WOMAN, "The delivery driver"),
         ),
         Clue(
             "sample",
@@ -5008,6 +5068,7 @@ private val THE_CAMPGROUND_AT_PENNYRILE = CaseDefinition(
             ClueType.WITNESS_SKETCH,
             "A scout's drawing: a little man-shaped figure with a round head, enormous pointed ears " +
                 "and arms down to its knees.",
+            Witness(WitnessFigure.BOY, "One of the scouts"),
         ),
         Clue(
             "sample",

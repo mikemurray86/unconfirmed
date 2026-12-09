@@ -75,6 +75,7 @@ private val THE_REUNION = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The uncle's drawing: a round, hairy body on eight bent legs. He's drawn its mouth open, " +
                 "mid-bark.",
+            Witness(WitnessFigure.FARMER, "The uncle from the end of the table"),
         ),
         Clue(
             "sample",
@@ -131,6 +132,7 @@ private val THE_TENT = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The boy's drawing: a fat, furry body with eight long legs. He says the legs are \"about " +
                 "right\" and the body was bigger.",
+            Witness(WitnessFigure.BOY, "One of the scouts from the tent"),
         ),
         Clue(
             "sample",
@@ -189,6 +191,7 @@ private val GRANDPAS_CHAIR = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "Grandpa's drawing, made years ago and kept in a drawer: a hairy, round body on eight " +
                 "jointed legs.",
+            Witness(WitnessFigure.GRANDFATHER, "Grandpa"),
         ),
         Clue(
             "sample",

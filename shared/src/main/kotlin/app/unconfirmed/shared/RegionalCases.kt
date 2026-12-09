@@ -312,6 +312,7 @@ private val TREE_STAND = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "He drew it at his kitchen table: man-shaped, huge in the shoulders, long arms, and no neck to " +
                 "speak of.",
+            Witness(WitnessFigure.HUNTER, "The bow hunter"),
         ),
         Clue(
             "sample",
@@ -367,6 +368,7 @@ private val LIFTED_THE_CALF = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The farmer's wife saw it perched on the fence first and drew it: hunched, its head sunk low " +
                 "between high shoulders.",
+            Witness(WitnessFigure.WOMAN, "The farmer's wife"),
         ),
         Clue(
             "sample",
@@ -422,6 +424,7 @@ private val SANG_BACK = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The driver's drawing: a big jackrabbit sitting up on its haunches, with a small rack of " +
                 "antlers on its head.",
+            Witness(WitnessFigure.FARMER, "The driver"),
         ),
         Clue(
             "sample",
@@ -478,6 +481,7 @@ private val UNDER_THE_TRESTLE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Drawn by the girl who saw it best: upright and man-shaped, with long, curling horns.",
+            Witness(WitnessFigure.GIRL, "The girl who saw it best"),
         ),
         Clue(
             "sample",
@@ -531,6 +535,7 @@ private val OFF_THE_FERRY = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The deckhand's drawing: three humps in a line, and a long neck at the front.",
+            Witness(WitnessFigure.DECKHAND, "The deckhand"),
         ),
         Clue(
             "sample",
@@ -585,6 +590,7 @@ private val PAST_THE_BREAKWALL = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The captain's sketch: a row of dark humps, and a head on a neck at the front, held low.",
+            Witness(WitnessFigure.DECKHAND, "The charter captain"),
         ),
         Clue(
             "sample",
@@ -638,6 +644,7 @@ private val SWIMMERS_OUT = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The paddleboarder's drawing: humps in the water and a small head on a long neck.",
+            Witness(WitnessFigure.WOMAN, "The paddleboarder"),
         ),
         Clue(
             "sample",
@@ -693,6 +700,7 @@ private val OFF_THE_POINT = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The first skipper's drawing: humps in a long line behind a head on a raised neck.",
+            Witness(WitnessFigure.DECKHAND, "The first skipper"),
         ),
         Clue(
             "sample",
@@ -747,6 +755,7 @@ private val KAYAK_OVER_IT = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "She tried to draw it and gave up: a dark smudge under the water, with no shape she could be " +
                 "sure of.",
+            Witness(WitnessFigure.WOMAN, "The kayaker"),
         ),
         Clue(
             "sample",
@@ -803,6 +812,7 @@ private val SMOKE_AND_NO_FIRE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The lookout's drawing: hunched and heavy, its head carried low between big shoulders.",
+            Witness(WitnessFigure.RANGER, "The fire lookout"),
         ),
         Clue(
             "sample",
@@ -859,6 +869,7 @@ private val UP_ON_TWO_LEGS = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: a man's body, but with a dog's long muzzle and tall, pointed ears.",
+            Witness(WitnessFigure.WOMAN, "The woman driving home"),
         ),
         Clue(
             "sample",
@@ -916,6 +927,7 @@ private val CAT_ON_THE_ROAD = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "A kid on the bus drew it: a long, low cat with a little round head and a tail that goes off " +
                 "the edge of the page.",
+            Witness(WitnessFigure.BOY, "A kid off the bus"),
         ),
         Clue(
             "sample",
@@ -972,6 +984,7 @@ private val THE_TREE_DIED = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "His drawing: a snake bent into a ring, its tail in its mouth, with lines behind it to show it " +
                 "rolling.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
         ),
         Clue(
             "sample",
@@ -1028,6 +1041,7 @@ private val ALWAYS_BEHIND = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "She tried to draw it and couldn't: a dark smudge at the edge of a tree. She never saw it " +
                 "straight on.",
+            Witness(WitnessFigure.WOMAN, "The hiker"),
         ),
         Clue(
             "sample",
@@ -1084,6 +1098,7 @@ private val KNOCKING_IN_THE_ADIT = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "One hiker's drawing: man-shaped, but small and stooped, in a hood, with a long beard. It came " +
                 "up to her waist.",
+            Witness(WitnessFigure.WOMAN, "One of the hikers"),
         ),
         Clue(
             "sample",

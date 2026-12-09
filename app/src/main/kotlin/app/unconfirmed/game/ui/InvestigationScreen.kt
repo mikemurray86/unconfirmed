@@ -1,6 +1,7 @@
 package app.unconfirmed.game.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,8 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +53,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -83,6 +88,7 @@ import app.unconfirmed.shared.SeededRandom
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.TimeOfDay
 import app.unconfirmed.shared.Weather
+import app.unconfirmed.shared.WitnessFigure
 import app.unconfirmed.shared.camMetersLeft
 import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.compassPoint
@@ -168,6 +174,9 @@ fun InvestigationScreen(
         justFound = true
         waitingClue = null
     }
+    // The number of a clue handed over by a witness who's out in the scene: waiting to be tapped,
+    // talking while the clue is open, then walking off. Null once they've gone.
+    var witnessClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(notice) {
         if (notice != null) {
@@ -227,7 +236,7 @@ fun InvestigationScreen(
     // The creature showing itself: where it stands, and how far through its few seconds it is.
     // It waits while a clue is open, so it's never hidden behind one.
     val glimpse = rememberSighting(
-        showing = state.sighting && investigating && openClue == null && waitingClue == null,
+        showing = state.sighting && investigating && openClue == null && waitingClue == null && witnessClue == null,
         heading = heading ?: 0.0,
         call = definition.answer.traits[ClueType.AUDIO] ?: "silent",
         creatureId = definition.answerId,
@@ -248,9 +257,20 @@ fun InvestigationScreen(
             state.scare ||
             openClue != null ||
             waitingClue != null ||
+            witnessClue != null ||
             state.foundClueNumber != null,
     )
+    val witnessWaiting = waitingClue != null && waitingClue == witnessClue
     val hit = remember { CreatureHit() }
+    val witnessInScene = rememberWitness(
+        figure = witnessClue?.let { foundClues(case, definition).getOrNull(it - 1)?.witness?.figure },
+        bearing = waitingBearing,
+        distance = WITNESS_DISTANCE,
+        staying = witnessWaiting || (openClue != null && openClue == witnessClue),
+        heading = heading ?: 0.0,
+        hit = hit,
+        onGone = { witnessClue = null },
+    )
     // The scene and what lies on it step along together as the player walks.
     val headBob = remember { HeadBob() }
     // The creature's frames, loaded ahead of its one fright so nothing holds up the lunge.
@@ -259,7 +279,20 @@ fun InvestigationScreen(
     val groundBait = state.groundBait.takeIf { investigating }
     val baitBearing = remember(groundBait) { (heading ?: 0.0) + kotlin.random.Random.nextDouble(-15.0, 15.0) }
     val tapReach = with(LocalDensity.current) { SIGHTING_TAP_SLOP.toPx() }
-    val latestEngage by rememberUpdatedState(onEngage)
+    // Tapping what's out in the scene: the creature if it's showing, or else a witness waiting to talk.
+    val latestEngage by rememberUpdatedState(
+        if (glimpse == null && witnessInScene != null) {
+            {
+                if (witnessWaiting) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onLearn(Tip.CLUE)
+                    openWaitingClue()
+                }
+            }
+        } else {
+            onEngage
+        },
+    )
 
     // The chime and buzz say something's turned up, so the player knows to look for it.
     LaunchedEffect(state.foundClueNumber) {
@@ -276,6 +309,7 @@ fun InvestigationScreen(
         waitingBearing = (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(10.0, 20.0)
         waitingSince = case.walkedMeters
         waitingClue = found
+        witnessClue = found.takeIf { foundClues(case, definition).getOrNull(it - 1)?.witness != null }
         onFindShown()
     }
     // A player who walks on past it without looking still gets it, so a clue is never lost.
@@ -439,11 +473,12 @@ fun InvestigationScreen(
                         stride = it.stride,
                         glow = 1f,
                     )
-                },
+                } ?: witnessInScene,
                 hit = hit,
                 clock = clock,
                 headBob = headBob,
                 wildlife = wildlife,
+                steadyShore = true,
                 landmarks = if (investigating) {
                     SceneLandmarks(landmarkSeed, landmarkIndex, landmarkHit) { landmarkIndex++ }
                 } else {
@@ -486,8 +521,18 @@ fun InvestigationScreen(
                     )
                 }
             }
+            if (witnessWaiting && glimpse == null) {
+                // Read each frame: while a witness waits, the screen is redrawn with them.
+                WitnessGuide(
+                    heading = heading ?: 0.0,
+                    bearing = waitingBearing,
+                    drawn = hit.bounds,
+                    tip = Tip.CLUE !in state.knownTips,
+                    modifier = Modifier.fillMaxSize().headBob(headBob),
+                )
+            }
             waitingClue?.let { number ->
-                foundClues(case, definition).getOrNull(number - 1)?.let { clue ->
+                foundClues(case, definition).getOrNull(number - 1)?.takeIf { it.witness == null }?.let { clue ->
                     OnGround(
                         heading = heading ?: 0.0,
                         bearing = waitingBearing,
@@ -805,11 +850,25 @@ private fun ClueDialog(clue: Clue, trait: String?, seed: Int, justFound: Boolean
         title = { Text(clue.type.title, fontFamily = FontFamily.Serif) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    if (justFound) "You found this along the way" else "From your case file",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                val witness = clue.witness
+                if (witness == null) {
+                    Text(
+                        if (justFound) "You found this along the way" else "From your case file",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    // Who handed it over, so it's never just a loose page.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WitnessPortrait(witness.figure)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            if (justFound) "${witness.who} gives you this" else "From your case file: ${witness.who}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 ClueArt(clue.type, trait, seed, Modifier.padding(end = 4.dp, bottom = 4.dp))
                 Spacer(Modifier.height(14.dp))
@@ -1064,6 +1123,30 @@ private fun ClueRow(number: Int, clue: Clue?, searching: Boolean, onReread: () -
         }
     }
 }
+
+/** A witness's head and shoulders in a small round frame, cut from their standing art. */
+@Composable
+private fun WitnessPortrait(figure: WitnessFigure) {
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(Color(0xFF3A4247)),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The art is 100 units square with the head near the top, so it's drawn large and moved
+        // down to bring their head and shoulders into the frame.
+        val portrait = witnessPortrait(figure)
+        Image(
+            painterResource(portrait.frame),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(portrait.size.dp).offset(y = portrait.down.dp),
+        )
+    }
+}
+
+/** How far off a witness stands when they turn up, in metres: near enough to see their face. */
+private const val WITNESS_DISTANCE = 6f
 
 /** How far ahead a clue lies when it turns up, in metres. A little beyond any bait, so they don't overlap. */
 private const val CLUE_DISTANCE = 7f

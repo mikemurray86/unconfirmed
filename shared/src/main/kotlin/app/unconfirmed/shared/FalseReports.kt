@@ -144,6 +144,7 @@ private val AT_THE_DUMPSTER = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "A camper who saw it go drew it from memory: dropped down on all fours, hunched, its head " +
                 "low and its shoulders high.",
+            Witness(WitnessFigure.HIKER, "A camper who saw it go"),
         ),
         Clue(
             "sample",
@@ -200,6 +201,7 @@ private val THE_BIRDFEEDER = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The neighbor drew what she saw from across the street: something hunched and heavy going " +
                 "through the hedge with its head held low.",
+            Witness(WitnessFigure.GRANDMOTHER, "The neighbor across the street"),
         ),
         Clue(
             "sample",
@@ -256,6 +258,7 @@ private val THE_GOAT_PEN = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The rancher's sketch: hunched, high in the hips, head low, a thin tail hanging, and the " +
                 "skin drawn in heavy wrinkles.",
+            Witness(WitnessFigure.FARMER, "The rancher"),
         ),
         Clue(
             "sample",
@@ -370,6 +373,7 @@ private val RED_FACE_IN_THE_FIELD = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The wife drew it as they saw it last: a figure with great wings spread, flying low over " +
                 "the truck.",
+            Witness(WitnessFigure.WOMAN, "The wife"),
         ),
         Clue(
             "sample",
@@ -426,6 +430,7 @@ private val THE_MARSH_BOARDWALK = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The other birder drew it on her checklist: great wings spread wide, rising out of the reeds.",
+            Witness(WitnessFigure.WOMAN, "The other birder"),
         ),
         Clue(
             "sample",
@@ -482,6 +487,7 @@ private val HUMPS_OFF_THE_POINT = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "The fishermen drew it on the back of a bait box: a row of humps in the water, one behind " +
                 "another.",
+            Witness(WitnessFigure.DECKHAND, "One of the fishermen"),
         ),
         Clue(
             "sample",
@@ -536,6 +542,7 @@ private val UNDER_THE_BRIDGE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A boy on the bridge drew it: humps in the water, in a row, getting smaller towards the end.",
+            Witness(WitnessFigure.BOY, "A boy who was on the bridge"),
         ),
         Clue(
             "sample",

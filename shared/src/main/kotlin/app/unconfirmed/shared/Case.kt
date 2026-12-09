@@ -16,7 +16,47 @@ const val CLUES_PER_CASE = 3
 /** What a save made before clue types were drawn at random holds. */
 val LEGACY_CLUE_TYPES = listOf(ClueType.FOOTPRINTS, ClueType.AUDIO, ClueType.TRAIL_CAM)
 
-data class Clue(val id: String, val type: ClueType, val text: String)
+/** Which drawn figure stands in for a witness in the scene. Each is one real-looking person, reused. */
+enum class WitnessFigure {
+    /** A fair-haired girl of about seven in a lavender hoodie. */
+    GIRL,
+
+    /** A boy of eight or so: ball cap, green t-shirt over a long-sleeved one, jeans and sneakers. */
+    BOY,
+
+    /** Farmers, ranchers, drivers, foremen: a canvas chore coat, feed cap, jeans and work boots. */
+    FARMER,
+
+    /** Deckhands, skippers, captains and fishermen: heavyset and bearded, yellow slicker, knit cap. */
+    DECKHAND,
+
+    /** Rangers, lookouts and naturalists: uniform shirt and badge, campaign hat. */
+    RANGER,
+
+    /** Hunters, trappers and shooters: blaze-orange vest and cap over a canvas jacket. */
+    HUNTER,
+
+    /** A woman in a teal rain jacket, jeans and boots, dark shoulder-length hair. */
+    WOMAN,
+
+    /** A grandmother: grey hair in a bun, glasses, cardigan and long skirt. */
+    GRANDMOTHER,
+
+    /** A grandfather: flat cap, white hair, glasses, cardigan and a cane. */
+    GRANDFATHER,
+
+    /** Hikers, campers and guides: beanie, fleece and a backpack. */
+    HIKER,
+}
+
+/**
+ * Someone the player meets in the scene who hands over a clue, rather than it lying on the ground.
+ * [who] is how they're named over the clue, such as "The girl who hooked it".
+ */
+data class Witness(val figure: WitnessFigure, val who: String)
+
+/** A clue. With a [witness], it's handed over by them in person instead of being found lying about. */
+data class Clue(val id: String, val type: ClueType, val text: String, val witness: Witness? = null)
 
 /**
  * [traits] says what each clue type shows for this creature. Two suspects with the same trait for

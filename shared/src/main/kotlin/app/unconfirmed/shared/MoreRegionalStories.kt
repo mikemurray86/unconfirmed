@@ -56,6 +56,7 @@ private val STEPPED_OVER_THE_RAIL = RegionalStory(
             ClueType.WITNESS_SKETCH,
             "Drawn on the back of his route sheet: man-shaped, wide in the shoulders, with long arms swinging " +
                 "low.",
+            Witness(WitnessFigure.FARMER, "The snowplow driver"),
         ),
         Clue(
             "sample",
@@ -111,6 +112,7 @@ private val BERRY_PICKERS = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The father drew it back at the car: man-shaped and huge, with heavy shoulders and hardly any neck.",
+            Witness(WitnessFigure.HIKER, "The father"),
         ),
         Clue(
             "sample",
@@ -166,6 +168,7 @@ private val ON_THE_TURBINE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His sketch: perched and hunched, shoulders high, head pulled down between them.",
+            Witness(WitnessFigure.FARMER, "The turbine technician"),
         ),
         Clue(
             "sample",
@@ -221,6 +224,7 @@ private val GRAIN_ELEVATOR = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "One worker drew it as it sat on top: hunched, its head sunk low between its shoulders.",
+            Witness(WitnessFigure.FARMER, "One of the co-op workers"),
         ),
         Clue(
             "sample",
@@ -277,6 +281,7 @@ private val THE_CALLER = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "What he saw through the scope: a jackrabbit sitting up, with a small set of antlers on its head.",
+            Witness(WitnessFigure.HUNTER, "The coyote hunter"),
         ),
         Clue(
             "sample",
@@ -335,6 +340,7 @@ private val PARKED_ON_THE_BACK_ROAD = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His drawing: man-shaped and standing, with a goat's long, curling horns.",
+            Witness(WitnessFigure.FARMER, "The man who was driving"),
         ),
         Clue(
             "sample",
@@ -443,6 +449,7 @@ private val NEAR_THE_SHANTIES = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Drawn on a bait-shop receipt: humps in a line and a head on a neck at the front.",
+            Witness(WitnessFigure.DECKHAND, "One of the ice fishermen"),
         ),
         Clue(
             "sample",
@@ -498,6 +505,7 @@ private val LOST_THE_BUOY = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The skipper's sketch: humps in a row, and a small head on a long neck.",
+            Witness(WitnessFigure.DECKHAND, "The skipper"),
         ),
         Clue(
             "sample",
@@ -553,6 +561,7 @@ private val NOT_A_WHALE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The naturalist's sketch for the log book: humps in a long line, and a head up on a raised neck.",
+            Witness(WitnessFigure.RANGER, "The naturalist on board"),
         ),
         Clue(
             "sample",
@@ -660,6 +669,7 @@ private val THE_MEAT_POLE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The shooter's drawing: hunched and massive, its head carried low between huge shoulders.",
+            Witness(WitnessFigure.HUNTER, "The hunter who fired"),
         ),
         Clue(
             "sample",
@@ -716,6 +726,7 @@ private val SNOWMOBILE_TRAIL = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The lead rider's drawing: a man's body running, with a dog's long muzzle and tall pointed ears.",
+            Witness(WitnessFigure.HIKER, "The lead rider"),
         ),
         Clue(
             "sample",
@@ -772,6 +783,7 @@ private val FAIRWAY_AT_DAWN = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "His sketch on a scorecard: a long, low cat with a small round head and a very long tail.",
+            Witness(WitnessFigure.FARMER, "The groundskeeper"),
         ),
         Clue(
             "sample",
@@ -825,6 +837,7 @@ private val DOORBELL_CAMERA = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A neighbor who saw it in the street drew it: a long, low cat with a small head and a heavy tail.",
+            Witness(WitnessFigure.WOMAN, "A neighbor"),
         ),
         Clue(
             "sample",
@@ -881,6 +894,7 @@ private val THE_FENCE_POST = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "Her drawing: a snake curled into a ring, tail in mouth, with speed lines behind it.",
+            Witness(WitnessFigure.WOMAN, "The woman riding fence"),
         ),
         Clue(
             "sample",
@@ -933,6 +947,7 @@ private val THE_HOE_HANDLE = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "She drew it on a seed packet: a snake bent into a ring, its tail in its mouth.",
+            Witness(WitnessFigure.GRANDMOTHER, "The woman with the hoe"),
         ),
         Clue(
             "sample",
@@ -989,6 +1004,7 @@ private val THE_WHISKEY_FLASK = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "The sawyer tried to draw what he'd seen and got only a dark smudge at the edge of a trunk.",
+            Witness(WitnessFigure.FARMER, "The sawyer"),
         ),
         Clue(
             "sample",
@@ -1044,6 +1060,7 @@ private val OUT_IN_THE_BOG = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "She couldn't draw it: just a dark smudge half behind a tree, never seen straight on.",
+            Witness(WitnessFigure.WOMAN, "The birdwatcher"),
         ),
         Clue(
             "sample",
@@ -1099,6 +1116,7 @@ private val GHOST_TOWN_TOUR = RegionalStory(
             "sketch",
             ClueType.WITNESS_SKETCH,
             "A child on the tour drew it: a tiny bearded man in a hood, stooped, with a lamp.",
+            Witness(WitnessFigure.GIRL, "A girl on the tour"),
         ),
         Clue(
             "sample",
