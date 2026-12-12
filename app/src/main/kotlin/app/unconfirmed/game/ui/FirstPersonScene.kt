@@ -1025,8 +1025,10 @@ private fun baseLayout(scene: Scene): Layout {
             world = world(
                 140f,
                 40f,
-                s.scatter(Kind.PINE, 230, 8f..15f, 140f),
-                s.scatter(Kind.TRUNK, 150, 7f..8f, 140f),
+                s.scatter(Kind.PINE, 170, 9f..16f, 140f),
+                // Young firs coming up under the old ones, so the wood grows at every height.
+                s.scatter(Kind.PINE, 140, 3f..6f, 140f),
+                s.scatter(Kind.TRUNK, 120, 6f..9f, 140f),
                 s.scatter(Kind.FERN, 450, 0.6f..0.9f, 140f),
                 s.scatter(Kind.EYES, 30, 0.5f..0.5f, 140f),
             ),
@@ -1151,6 +1153,21 @@ private class View(scope: DrawScope, val heading: Double, val eye: Float) {
 // ---- Drawing helpers --------------------------------------------------------------------------
 
 /** A repeatable number from 0 to 1, so the same prop always gets the same wobble. */
+/**
+ * Paths used again and again for the scene's most numerous shapes (pines, old trunks, ferns),
+ * rather than hundreds of new ones each frame, whose garbage makes a slow phone stutter. Drawing
+ * a path records a copy of it, so the same one can be emptied and filled again straight after.
+ * The scene is only ever drawn on the main thread.
+ */
+private object ScratchPaths {
+    val shape = Path()
+    val crown = Path()
+    val frond = Path()
+}
+
+/** [path], emptied and ready to fill. */
+private fun fresh(path: Path): Path = path.apply { reset() }
+
 private fun noise(i: Int, k: Int): Float {
     val x = sin(i * 127.1 + k * 311.7) * 43758.5453
     return (x - floor(x)).toFloat()
@@ -1518,7 +1535,8 @@ private fun DrawScope.drawProp(
     val tone = lerp(lerp(palette.mid, palette.near, n), fog, (1 - n) * (1 - n) * 0.75f)
     val fill = tone.faded(fade)
     val ink = palette.ink.copy(alpha = (0.15f + 0.55f * n) * fade)
-    val width = if (n < 0.15f) 0f else view.ink * (0.35f + 0.65f * n)
+    // Outlines are the costliest thing in the scene to draw, so in light detail only near things get them.
+    val width = if (n < if (SceneDetail.light) LIGHT_OUTLINE_NEARNESS else 0.15f) 0f else view.ink * (0.35f + 0.65f * n)
     val light = Light(lightFromRight, Color.Black.copy(alpha = (0.12f + 0.2f * n) * fade))
     // A soft contact shadow pins trees and rocks to the ground.
     if (kind in GROUNDED && n > 0f) {
@@ -1644,6 +1662,8 @@ private fun DrawScope.drawWorld(
         if (waterline != null && !belongs(thing.kind, dy, waterline)) return
         val r = hypot(dx, dy)
         if (r < NEAR_CLIP) return
+        // In light detail, ferns far off in the haze are left out: there are hundreds of them.
+        if (thing.kind == Kind.FERN && r > LIGHT_FERN_METERS && SceneDetail.light) return
         val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
         if (abs(turnDegrees(view.heading, bearing)) > view.fieldOfView / 2 + 30) return
         val x = view.x(bearing, NEAR_PARALLAX)
@@ -2232,25 +2252,25 @@ private fun DrawScope.drawPine(
     val lean = (noise(seed, 1) - 0.5f) * 0.1f * s
     // A square-cut trunk, so the tree stands on the ground instead of hanging off a peg.
     drawLine(lerp(fill, Color.Black, 0.3f), Offset(x, base), Offset(x, base - s * 0.12f), s * 0.05f, StrokeCap.Butt)
-    // Six ragged tiers whose tips droop, narrowing to a thin leader at the top.
+    // Six ragged tiers whose tips droop, narrowing to a thin leader at the top: up the left side
+    // from the bottom tier, over the tip, and back down the right.
     val tiers = 6
-    val left = mutableListOf<Offset>()
-    val right = mutableListOf<Offset>()
-    for (i in 0 until tiers) {
-        val y = base - s * (0.08f + 0.14f * i)
-        val half = s * (0.27f - 0.038f * i) * (0.85f + noise(seed, i + 2) * 0.3f)
-        val middle = x + lean * i / tiers
-        val droop = s * 0.025f
-        left += Offset(middle - half, y + droop)
-        left += Offset(middle - half * 0.35f, y - s * 0.07f)
-        right += Offset(middle + half * (0.9f + noise(seed, i + 9) * 0.2f), y + droop)
-        right += Offset(middle + half * 0.35f, y - s * 0.07f)
-    }
-    val path = Path().apply {
-        moveTo(left[0].x, left[0].y)
-        left.drop(1).forEach { lineTo(it.x, it.y) }
+    val droop = s * 0.025f
+    fun y(i: Int) = base - s * (0.08f + 0.14f * i)
+    fun half(i: Int) = s * (0.27f - 0.038f * i) * (0.85f + noise(seed, i + 2) * 0.3f)
+    fun middle(i: Int) = x + lean * i / tiers
+    val path = fresh(ScratchPaths.shape).apply {
+        for (i in 0 until tiers) {
+            val half = half(i)
+            if (i == 0) moveTo(middle(i) - half, y(i) + droop) else lineTo(middle(i) - half, y(i) + droop)
+            lineTo(middle(i) - half * 0.35f, y(i) - s * 0.07f)
+        }
         lineTo(x + lean, base - s)
-        right.reversed().forEach { lineTo(it.x, it.y) }
+        for (i in tiers - 1 downTo 0) {
+            val half = half(i)
+            lineTo(middle(i) + half * 0.35f, y(i) - s * 0.07f)
+            lineTo(middle(i) + half * (0.9f + noise(seed, i + 9) * 0.2f), y(i) + droop)
+        }
         close()
     }
     shaded(path, fill, light, x + lean * 0.5f, ink, width)
@@ -2303,14 +2323,18 @@ private fun DrawScope.drawTrunk(
 ) {
     val w = s * 0.12f
     val lean = (noise(seed, 1) - 0.5f) * s * 0.12f
-    // The trunk runs on up out of view into the canopy.
-    val top = minOf(base - s, -size.height * 0.05f)
-    val path = Path().apply {
+    // An old-growth fir: a bare trunk for half its height, then a narrow crown. It's [TRUNK_TALL]
+    // times its scattered height, so near ones run up out of view and far ones end in their crowns.
+    val tall = s * TRUNK_TALL
+    val crownBase = base - tall * (0.48f + noise(seed, 11) * 0.12f)
+    val top = base - tall
+    val path = fresh(ScratchPaths.shape).apply {
         moveTo(x - w * 0.9f, base + w * 0.2f)
         quadraticTo(x - w * 0.55f, base - w * 0.4f, x - w * 0.5f, base - w)
-        quadraticTo(x - w * 0.4f + lean * 0.5f, (base + top) / 2, x - w * 0.35f + lean, top)
-        lineTo(x + w * 0.35f + lean, top)
-        quadraticTo(x + w * 0.45f + lean * 0.5f, (base + top) / 2, x + w * 0.5f, base - w)
+        quadraticTo(x - w * 0.4f + lean * 0.5f, (base + crownBase) / 2, x - w * 0.22f + lean, crownBase)
+        lineTo(x + lean, top)
+        lineTo(x + w * 0.22f + lean, crownBase)
+        quadraticTo(x + w * 0.45f + lean * 0.5f, (base + crownBase) / 2, x + w * 0.5f, base - w)
         quadraticTo(x + w * 0.55f, base - w * 0.4f, x + w * 0.9f, base + w * 0.2f)
         close()
     }
@@ -2332,12 +2356,83 @@ private fun DrawScope.drawTrunk(
             StrokeCap.Round,
         )
     }
+    // Dead lower branches, snapped off short, where the crown once reached before the shade killed them.
+    repeat(3) { i ->
+        if (noise(seed, i + 20) < 0.35f) return@repeat
+        val along = 0.4f + 0.18f * i + noise(seed, i + 23) * 0.08f
+        val y = base - (base - crownBase) * along
+        val side = if (noise(seed, i + 26) < 0.5f) -1f else 1f
+        val from = Offset(x + lean * along + side * w * 0.3f, y)
+        val reach = w * (0.9f + noise(seed, i + 29) * 0.8f)
+        drawLine(
+            ink.copy(alpha = 0.6f),
+            from,
+            from + Offset(side * reach, reach * 0.35f),
+            width * 0.9f,
+            StrokeCap.Round,
+        )
+    }
+    // The crown: ragged tiers of drooping boughs, short at the top, widest near the bottom.
+    drawFirCrown(x + lean, crownBase, top, w, seed, fill, light, ink, width)
     // Some trunks have a knot hole, and some knot holes have something in them.
     if (noise(seed, 9) > 0.45f) {
         val hole = Offset(x + lean * 0.3f, base - s * 0.42f)
         drawOval(palette.ink, hole - Offset(w * 0.18f, w * 0.26f), Size(w * 0.36f, w * 0.52f))
         if (noise(seed, 10) > 0.4f) drawEyes(hole.x, hole.y, w * 0.5f, seed, palette, t)
     }
+}
+
+/** In light detail (see [SceneDetail]), only things at least this near, from 0 to 1, get an outline. */
+private const val LIGHT_OUTLINE_NEARNESS = 0.45f
+
+/** In light detail, no ferns are drawn further off than this, in metres. */
+private const val LIGHT_FERN_METERS = 20f
+
+/** How many times its scattered height an old-growth trunk stands, from the ground to its tip. */
+private const val TRUNK_TALL = 4.2f
+
+/**
+ * An old fir's narrow crown from [bottom] up to its tip at [top], above a trunk [w] wide at the
+ * base: uneven tiers of drooping boughs, gappy as old crowns are, so it doesn't read as a cone.
+ */
+private fun DrawScope.drawFirCrown(
+    x: Float,
+    bottom: Float,
+    top: Float,
+    w: Float,
+    seed: Int,
+    fill: Color,
+    light: Light,
+    ink: Color,
+    width: Float,
+) {
+    val height = bottom - top
+    val tiers = 8
+    val droop = height * 0.03f
+    fun y(i: Int) = bottom - height * (i / tiers.toFloat())
+
+    // Widest a little above the bottom, and ragged: some boughs much shorter than the rest.
+    fun half(i: Int): Float {
+        val u = i / tiers.toFloat()
+        return w * 3.4f * (1f - u) * (0.75f + 0.25f * (1f - abs(u - 0.2f) * 2f).coerceAtLeast(0f))
+    }
+    // Up the left side from the bottom tier, over the tip, and back down the right.
+    val path = fresh(ScratchPaths.crown).apply {
+        for (i in 0 until tiers) {
+            val half = half(i)
+            val tip = x - half * (0.6f + noise(seed, i + 40) * 0.5f)
+            if (i == 0) moveTo(tip, y(i) + droop) else lineTo(tip, y(i) + droop)
+            lineTo(x - half * 0.3f, y(i) - height * 0.06f)
+        }
+        lineTo(x, top)
+        for (i in tiers - 1 downTo 0) {
+            val half = half(i)
+            lineTo(x + half * 0.3f, y(i) - height * 0.06f)
+            lineTo(x + half * (0.6f + noise(seed, i + 50) * 0.5f), y(i) + droop)
+        }
+        close()
+    }
+    shaded(path, fill, light, x, ink, width)
 }
 
 /** A lumpy outline round [centre], [rx] by [ry], for crowns and bushes. */
@@ -2572,7 +2667,7 @@ private fun DrawScope.drawFern(x: Float, base: Float, s: Float, seed: Int, fill:
         val angle = (-70f + i * 35f + (noise(seed, i) - 0.5f) * 20f) * PI.toFloat() / 180f
         val tip = Offset(x + sin(angle) * s * 0.7f, base - cos(angle) * s * 0.55f)
         val bend = Offset(x + sin(angle) * s * 0.25f, base - s * 0.6f)
-        val path = Path().apply {
+        val path = fresh(ScratchPaths.frond).apply {
             moveTo(x, base)
             quadraticTo(bend.x, bend.y, tip.x, tip.y)
         }

@@ -1,6 +1,11 @@
 package app.unconfirmed.game.ui
 
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.view.FrameMetrics
+import android.view.Window
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +90,29 @@ fun rememberSceneClock(): SceneClock {
             }
         }
     }
+    WatchFrames()
     return clock
+}
+
+/**
+ * While the scene is on screen, times each frame from start to finish and lightens the scenery for
+ * good if this device plainly can't keep up: see [SceneDetail] and [FrameWatch]. A frame's whole
+ * time counts, not just how often frames come, since a slow device can keep frames coming while
+ * each one arrives late, which is what shows as stutter.
+ */
+@Composable
+private fun WatchFrames() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        if (SceneDetail.light) return@DisposableEffect onDispose {}
+        val watch = FrameWatch()
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            val seconds = metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1e9f
+            if (!SceneDetail.light && watch.note(seconds)) SceneDetail.light = true
+        }
+        window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
+        onDispose { window.removeOnFrameMetricsAvailableListener(listener) }
+    }
 }
 
 /** Runs [work] on each of [clock]'s ticks while this is on screen. */
