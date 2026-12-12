@@ -107,8 +107,8 @@ private val RINGDOCUS = Suspect(
 private val MONTANA_BIGFOOT = Suspect(
     "bigfoot",
     "Bigfoot",
-    "Western Montana's forest giant, reported most in the mountains around Missoula and the " +
-        "Bitterroot. Upright and man-shaped, heavy and covered in long dark hair. Deep, wide, " +
+    "The Pacific Northwest's forest giant, reported in Montana most in the mountains around " +
+        "Missoula and the Bitterroot. Upright and man-shaped, heavy and covered in long dark hair. Deep, wide, " +
         "five-toed prints. Known for long howls and wood knocks.",
     traits(PRINTS_DEEP, CALL_HOWL, CAM_UPRIGHT, SKETCH_MAN, SAMPLE_HAIR),
 )
@@ -1941,6 +1941,67 @@ private val HOPKINSVILLE_GOBLIN = Suspect(
 
 private val KENTUCKY_SUSPECTS = fieldGuide("KY", listOf(HOPKINSVILLE_GOBLIN), REGIONAL_CREATURES)
 
+/*
+ * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
+ * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
+ * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
+ * Research notes and sources are in build/florida.md.
+ *   - Footprints: deep (Skunk Ape), clawed (Tom, Chupacabra), bird (penguin), padded (panther),
+ *     none (Pinky, hoop snake, spider)
+ *   - Field recording: a scream (Skunk Ape, Chupacabra, panther), a bellow (Tom), a splash (Pinky,
+ *     penguin), a bark (spider), nothing (hoop snake)
+ *   - Trail cam: upright (Skunk Ape, penguin), low (the rest)
+ *   - Witness sketch: hunched (Skunk Ape, Chupacabra), a lizard (Tom), humps (Pinky), a penguin,
+ *     a cat, a hoop, a spider
+ *   - Sample: hair (Skunk Ape, panther), a scale (Tom, hoop snake), slime (Pinky), a feather
+ *     (penguin), silk (spider), nothing (Chupacabra)
+ */
+private val SKUNK_APE = Suspect(
+    "skunk-ape",
+    "Skunk Ape",
+    "Florida's swamp ape, reported from the Everglades to the Panhandle, and most of all around " +
+        "Dade County in the 1970s. It isn't much like Bigfoot: shorter and stooped, with a high, " +
+        "domed head and arms that hang nearly to the ground, under shaggy reddish hair that hangs " +
+        "off it in ropes, more orangutan than man. Deep prints, a scream in the night, and a stink " +
+        "like a skunk rolled in rotten eggs.",
+    traits(PRINTS_DEEP, CALL_SHRILL, CAM_UPRIGHT, SKETCH_HUNCHED, SAMPLE_HAIR),
+)
+
+private val TWO_TOED_TOM = Suspect(
+    "two-toed-tom",
+    "Two-Toed Tom",
+    "A giant alligator of the Florida–Alabama line, told of since at least the 1920s: fourteen feet " +
+        "long or more, with only two toes left on one front foot after a steel trap took the rest. " +
+        "It's said to have taken mules and cows, and to have shrugged off bullets and dynamite. " +
+        "Clawed prints either side of a tail drag, a bellow that shakes the water, and scales as big " +
+        "as a hand.",
+    traits(PRINTS_CLAWED, CALL_HOWL, CAM_LOW, SKETCH_LIZARD, SAMPLE_SCALE),
+)
+
+private val PINKY = Suspect(
+    "pinky",
+    "Pinky",
+    "The St. Johns River monster. In May 1975 five people fishing near Jacksonville saw something " +
+        "rear up out of the river: a long neck, a head as big as a man's, and skin as pink as a " +
+        "boiled shrimp. Others have told of something huge in the river around Astor since 1953. It " +
+        "never comes ashore, so it leaves no tracks, only a heavy splash and a slick on the water.",
+    traits(PRINTS_NONE, CALL_SPLASH, CAM_LOW, SKETCH_HUMPS, SAMPLE_SLIME),
+)
+
+private val GIANT_PENGUIN = Suspect(
+    "giant-penguin",
+    "Giant Penguin",
+    "Clearwater's \"Three Toes\". In February 1948 huge three-toed prints, fourteen inches long, " +
+        "came up out of the Gulf onto Clearwater Beach and went back in, and they kept turning up on " +
+        "beaches and riverbanks for ten years. The naturalist Ivan Sanderson decided they were a " +
+        "penguin's, fifteen feet tall. Upright and waddling, silent apart from the splash as it goes " +
+        "back in, and it sheds a stiff feather now and then.",
+    traits(PRINTS_BIRD, CALL_SPLASH, CAM_UPRIGHT, SKETCH_PENGUIN, SAMPLE_FEATHER),
+)
+
+private val FLORIDA_SUSPECTS =
+    fieldGuide("FL", listOf(SKUNK_APE, TWO_TOED_TOM, PINKY, GIANT_PENGUIN), REGIONAL_CREATURES)
+
 val ON_THE_BRIDGE = CaseDefinition(
     id = "on-the-bridge",
     state = "WV",
@@ -2018,6 +2079,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "PA" to PENNSYLVANIA_SUSPECTS,
         "OH" to OHIO_SUSPECTS,
         "KY" to KENTUCKY_SUSPECTS,
+        "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
         "HI" to HAWAII_SUSPECTS,
@@ -5081,6 +5143,476 @@ private val THE_CAMPGROUND_AT_PENNYRILE = CaseDefinition(
     solvedNote = "Small, silver and silent, with eyes that glowed. Hopkinsville's goblins came to the forest.",
 )
 
+private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
+    id = "the-apples-on-the-porch",
+    state = "FL",
+    scene = Scene.TIMBER,
+    place = "A house on the woods east of Sarasota",
+    headlines = listOf(
+        "Something Is Taking the Apples",
+        "Three Nights on the Back Porch",
+        "\"I Could Smell It Before I Saw It\"",
+        "Widow Says Visitor Isn't a Bear",
+        "Porch Raider Leaves a Stink Behind",
+    ),
+    teasers = listOf(
+        "A woman east of Sarasota says something has come to her back porch three nights running.",
+        "It takes the apples she keeps out there, and nothing else.",
+        "She says it squatted on the steps to eat them, its arms nearly on the ground.",
+        "The smell, she says, was like a skunk that had rolled in rotten eggs.",
+        "In 2000 someone near here mailed the sheriff two photos of the same thing.",
+    ),
+    lead = "A woman living on the edge of the woods east of Sarasota says something has been coming to her " +
+        "back porch for three nights to take the apples she keeps out there. Last night she turned the " +
+        "light on. It was squatting on the steps, shaggy and reddish, with arms down to the boards, and " +
+        "the whole porch reeked.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the sand at the foot of the steps: big, deep prints, the big toe set off to the side " +
+                "like a thumb.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "She had her phone recording through the screen door. The porch light clicking on, then a " +
+                "scream, high and sudden, and branches cracking as it went.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "Her grandson's camera over the steps: a figure standing up on two legs at the edge of the " +
+                "light, stooped, its arms hanging past its knees.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing: something hunched on the steps, with a high, domed head and long arms " +
+                "reaching down to the porch.",
+            Witness(WitnessFigure.GRANDMOTHER, "The woman with the porch"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Long, reddish, matted hairs caught in the screen door. The bag still stinks when it's " +
+                "sealed.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = SKUNK_APE.id,
+    solvedNote = "Apples, a stink and arms down to the ground. Sarasota's sheriff got a letter just like this in 2000.",
+)
+
+private val THE_AIRBOAT_TOUR = CaseDefinition(
+    id = "the-airboat-tour",
+    state = "FL",
+    scene = Scene.PINE_BARRENS,
+    place = "The Big Cypress, near Ochopee",
+    headlines = listOf(
+        "Airboat Tour Gets More Than It Paid For",
+        "Tourists Film Figure on a Hammock",
+        "\"The Smell Hit Us First\"",
+        "Something Crossed the Sawgrass",
+        "Everglades Guide Has Seen It Before",
+    ),
+    teasers = listOf(
+        "An airboat tour out of Ochopee cut its engine by a hammock, and the smell rolled over them.",
+        "Then something stood up in the trees, reddish and shaggy.",
+        "The guide says it walked off stooped over, its arms swinging nearly to the mud.",
+        "Half the boat was filming. Half the boat was being sick over the side.",
+        "Ochopee has a whole research headquarters for this. It sells T-shirts.",
+    ),
+    lead = "An airboat tour out of Ochopee cut its engine beside a hammock in the Big Cypress, and a stench " +
+        "rolled over the boat. Then something stood up among the trees, shaggy and reddish, and walked " +
+        "off into the cypress stooped over, its long arms swinging.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the marl at the edge of the hammock: deep prints, much bigger than a man's, sunk well " +
+                "into the mud.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A tourist's video: someone retching over the side, the guide saying to keep still, and " +
+                "then from the trees a scream that has the whole boat yelling.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the hammock, set out for deer: a figure upright on two legs between the " +
+                "cabbage palms, stooped, with very long arms.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The guide's drawing: hunched, round-shouldered, the head high and domed, the arms " +
+                "longer than the legs.",
+            Witness(WitnessFigure.DECKHAND, "The airboat's guide"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Long reddish hairs on the sawgrass where it went in. They smell as bad as the tourists " +
+                "said.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = SKUNK_APE.id,
+    solvedNote = "Shaggy, stooped and foul. The Skunk Ape is still out in the Big Cypress.",
+)
+
+private val THE_CALF_AT_THE_POND = CaseDefinition(
+    id = "the-calf-at-the-pond",
+    state = "FL",
+    scene = Scene.LAKE_SHORE,
+    place = "A farm pond outside Esto",
+    headlines = listOf(
+        "Calf Dragged Into Farm Pond",
+        "One Track Had Only Two Toes",
+        "Farmer Says It Was as Long as His Truck",
+        "Esto's Old Gator, Back Again?",
+        "Something Is Bellowing in the Pond",
+    ),
+    teasers = listOf(
+        "A farmer outside Esto says a calf was dragged off the bank of his pond last night.",
+        "The drag marks run straight into the water.",
+        "One of the tracks beside them had only two toes.",
+        "He says what he saw at dusk was as long as his pickup.",
+        "Esto has thrown a festival for Two-Toed Tom since 1987.",
+    ),
+    lead = "A farmer outside Esto went down to his pond at dusk to look for a calf. He found drag marks " +
+        "going into the water, and out on the pond, something long and dark lying still on the surface, " +
+        "as long as his pickup. Then it went under without a ripple.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Clawed prints in the mud either side of a broad tail drag. One front foot has left only " +
+                "two toe marks, every step.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "His phone, left recording on the porch: after midnight, one long, low bellow out on the " +
+                "pond, so deep the phone can barely hold it.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera at the cattle gate: something very long and very low sliding down the bank " +
+                "into the water.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: an alligator, plain enough, but he's drawn his pickup next to it, and it's " +
+                "longer.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the fence wire by the water: a scale off a back, as big as the palm of his hand.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = TWO_TOED_TOM.id,
+    solvedNote = "Two toes on one foot and a calf gone. Pap Haines lost his mules the same way, they say.",
+)
+
+private val THE_JON_BOAT = CaseDefinition(
+    id = "the-jon-boat",
+    state = "FL",
+    scene = Scene.PINE_BARRENS,
+    place = "A cypress swamp on the Choctawhatchee",
+    headlines = listOf(
+        "Something Lifted the Boat",
+        "Fishermen Bumped by Giant in the Swamp",
+        "\"It Was Longer Than We Were\"",
+        "Swamp Gator Shrugs Off a Shot",
+        "Panhandle Anglers Head for the Bank",
+    ),
+    teasers = listOf(
+        "Two men fishing a cypress swamp on the Choctawhatchee say something came up under their boat.",
+        "It lifted the bow clean out of the water.",
+        "When it surfaced beside them, it was longer than the boat.",
+        "One of them fired at it. It didn't seem to notice.",
+        "There's an old story about a gator that bullets wouldn't stop.",
+    ),
+    lead = "Two men fishing from a jon boat in a cypress swamp off the Choctawhatchee say something came up " +
+        "under them and lifted the bow out of the water. It surfaced beside the boat, longer than the " +
+        "boat, and when one of them fired at it, it sank away as if nothing had happened.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On a mudbank where they pulled out: clawed prints either side of a deep tail drag, and " +
+                "one foot with only two toes.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A recording from the bank that night: a bellow, long and low, rolling out over the " +
+                "swamp, and the frogs going quiet after it.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A game camera on a cypress knee: a long, low back moving through the shallows, the " +
+                "length of the frame.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The younger one's drawing: an alligator's long snout and ridged back, with the boat drawn " +
+                "small beside it.",
+            Witness(WitnessFigure.HUNTER, "The man who fired"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Wedged in a gouge on the boat's hull: a thick, ridged scale.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = TWO_TOED_TOM.id,
+    solvedNote = "Two toes, a bellow and a bullet that did nothing. Two-Toed Tom is still in the swamp.",
+)
+
+private val PINK_AS_BOILED_SHRIMP = CaseDefinition(
+    id = "pink-as-boiled-shrimp",
+    state = "FL",
+    scene = Scene.RIVER_TOWN,
+    place = "The St. Johns at Jacksonville",
+    headlines = listOf(
+        "\"Pink as a Boiled Shrimp\"",
+        "Head Rears Out of the St. Johns",
+        "Dinner Cruise Sees Something in the River",
+        "Long Neck Seen off the Riverwalk",
+        "Pinky Is Back, Say Boaters",
+    ),
+    teasers = listOf(
+        "Passengers on a dinner cruise on the St. Johns say a head rose out of the river beside them.",
+        "It came up on a long neck, higher than the rail.",
+        "It was pink, they say. Pink like a boiled shrimp.",
+        "Then it slid back under, and the river went flat.",
+        "Five people fishing near here saw the same thing in May 1975.",
+    ),
+    lead = "Passengers on a dinner cruise on the St. Johns at Jacksonville say a head rose out of the river " +
+        "beside the boat, up on a long neck, as high as the rail. It was pink, they say, the pink of a " +
+        "boiled shrimp. It looked them over and slid back under.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The riverbank searched for a mile each way. Nothing came out of the water: not a mark " +
+                "in the mud.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A passenger's video: the band playing, someone shouting to look, and a heavy splash that " +
+                "rocks the boat.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on a marina dock: something long and low moving just under the surface, a wake " +
+                "spreading behind it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The captain's drawing: humps in the water behind, and the long neck up in front.",
+            Witness(WitnessFigure.DECKHAND, "The cruise's captain"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Smeared down the hull where it surfaced: a thick, fishy slime.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = PINKY.id,
+    solvedNote = "A long neck, a splash and that pink. Jacksonville has called it Pinky since 1975.",
+)
+
+private val LAKE_GEORGE_AT_DAWN = CaseDefinition(
+    id = "lake-george-at-dawn",
+    state = "FL",
+    scene = Scene.LAKE_SHORE,
+    place = "Lake George, near Astor",
+    headlines = listOf(
+        "Fishing Guide Sees Neck Rise at Dawn",
+        "Something Big in Lake George",
+        "Astor's Monster, Seen Again",
+        "Clients Ask for Their Money Back",
+        "\"It Wasn't a Manatee\"",
+    ),
+    teasers = listOf(
+        "A fishing guide on Lake George says a long neck rose out of the mist at dawn.",
+        "Behind it, he says, the water humped up like something huge rolling over.",
+        "He has seen plenty of manatees. He says this wasn't one.",
+        "His clients asked to go back to the dock.",
+        "People around Astor have told of something in this water since 1953.",
+    ),
+    lead = "A fishing guide on Lake George, where the St. Johns opens out above Astor, says a long neck rose " +
+        "out of the mist at dawn with a head on it the size of a man's. Behind it the water humped up " +
+        "twice. Then all of it went down together, and his clients asked to go in.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The shore for a mile either side walked at low water. Nothing came out: not a track.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The guide's phone, filming: the mist, the outboard ticking over, and one enormous " +
+                "splash.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the fish camp's dock: a long, low shape just under the surface, passing " +
+                "slowly.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: two humps out on the water, and the long neck up in front of them.",
+            Witness(WitnessFigure.DECKHAND, "The fishing guide"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the boat's side, where its wake hit: a film of slime that wouldn't rinse off.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = PINKY.id,
+    solvedNote = "Humps, a neck and a splash. Pinky came up the river to Lake George.",
+)
+
+private val THREE_TOES_ON_THE_BEACH = CaseDefinition(
+    id = "three-toes-on-the-beach",
+    state = "FL",
+    scene = Scene.LAKE_SHORE,
+    place = "Clearwater Beach",
+    headlines = listOf(
+        "Giant Tracks Come Up Out of the Gulf",
+        "Three Toes on Clearwater Beach",
+        "Beach Walkers Follow Tracks to the Surf",
+        "\"Like a Penguin, but Taller Than Me\"",
+        "Clearwater's Old Visitor Returns",
+    ),
+    teasers = listOf(
+        "Early walkers on Clearwater Beach found huge three-toed tracks coming up out of the Gulf.",
+        "Each one is fourteen inches long, and they go up the beach and back into the water.",
+        "A man fishing off the beach before dawn says he saw what made them.",
+        "It waddled, he says, like a penguin. A penguin taller than him.",
+        "The same tracks turned up here in February 1948.",
+    ),
+    lead = "Early walkers on Clearwater Beach found huge three-toed tracks coming up out of the Gulf, up " +
+        "the sand to the dunes and back down into the water. A man fishing off the beach before dawn " +
+        "says he saw what made them: upright, waddling, as tall as he is.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the wet sand: three long toes splayed forward from a narrow heel, fourteen inches " +
+                "long, in a line from the surf to the dunes.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The fisherman's phone, in his pocket: waves, his reel ticking, and then one heavy splash " +
+                "off the sandbar.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on a lifeguard tower: a short, broad figure standing upright on the sand, " +
+                "rocking from side to side as it goes.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "His drawing: a fat bird standing up straight, with flippers for wings and a little head.",
+            Witness(WitnessFigure.GRANDFATHER, "The man fishing off the beach"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "At the end of the tracks: a short, stiff, dark feather, not like any gull's.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = GIANT_PENGUIN.id,
+    solvedNote = "Three toes, a waddle and a feather. Clearwater's giant penguin came back out of the Gulf.",
+)
+
+private val OVER_THE_SUWANNEE = CaseDefinition(
+    id = "over-the-suwannee",
+    state = "FL",
+    scene = Scene.LAKE_SHORE,
+    place = "The Suwannee River below Old Town",
+    headlines = listOf(
+        "Pilot Spots Giant Bird on the Suwannee",
+        "\"It Had Flippers, Not Wings\"",
+        "Three-Toed Tracks on a River Sandbar",
+        "Something Waddled Into the Suwannee",
+        "Crop Duster Circles Back for a Second Look",
+    ),
+    teasers = listOf(
+        "A crop-duster pilot flying low along the Suwannee says something was standing on a sandbar.",
+        "He circled back. It was a bird, he says, standing up, as tall as a man.",
+        "It had flippers instead of wings, and it waddled into the river.",
+        "Three-toed tracks on the sandbar match what Clearwater found in 1948.",
+        "A naturalist said he saw the same thing from a plane here that November.",
+    ),
+    lead = "A crop-duster pilot flying low along the Suwannee below Old Town says something was standing on a " +
+        "sandbar: a great grey bird, upright, as tall as a man, with flippers where its wings should " +
+        "be. He circled back for a better look, and it waddled down into the river.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On the sandbar: a line of huge bird tracks, three long toes forward, going down into " +
+                "the water.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A kayaker's camera, round the bend: the plane's engine, and then a great splash from " +
+                "upriver.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera at a boat ramp, the night before: an upright figure, short and heavy, rocking " +
+                "as it walks the bank.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The pilot's drawing: a fat, upright bird with short flippers held out from its sides.",
+            Witness(WitnessFigure.FARMER, "The crop-duster pilot"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the sandbar by the tracks: a stiff, short, scale-like feather.",
+        ),
+    ),
+    suspects = FLORIDA_SUSPECTS,
+    answerId = GIANT_PENGUIN.id,
+    solvedNote = "Flippers, three toes and a waddle. Sanderson saw it from the air over the Suwannee in 1948.",
+)
+
 val ALL_CASES = listOf(
     FLAT_WATER,
     CARRIES_OFF_DOGS,
@@ -5154,6 +5686,14 @@ val ALL_CASES = listOf(
     THE_FISHING_PIER,
     AT_THE_WINDOWS,
     THE_CAMPGROUND_AT_PENNYRILE,
+    THE_APPLES_ON_THE_PORCH,
+    THE_AIRBOAT_TOUR,
+    THE_CALF_AT_THE_POND,
+    THE_JON_BOAT,
+    PINK_AS_BOILED_SHRIMP,
+    LAKE_GEORGE_AT_DAWN,
+    THREE_TOES_ON_THE_BEACH,
+    OVER_THE_SUWANNEE,
 ) + ALASKA_HAWAII_CASES + REGIONAL_STORIES.flatMap { it.cases(FIELD_GUIDES) }
 
 /** The case [id], a false report included. */

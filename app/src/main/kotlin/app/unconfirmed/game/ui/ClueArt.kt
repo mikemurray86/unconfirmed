@@ -78,6 +78,7 @@ private const val HOOP = "hoop"
 private const val TENTACLES = "tentacles"
 private const val FROG = "frog"
 private const val SPIDER = "spider"
+private const val PENGUIN = "penguin"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
 private const val SLIME = "slime"
@@ -183,6 +184,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         TENTACLES -> "A pencil sketch of long arms curling up out of the water"
         FROG -> "A pencil sketch of an upright figure with a wide, flat frog's head and bulging eyes"
         SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
+        PENGUIN -> "A pencil sketch of a fat bird standing upright, with flippers for wings"
         else -> "A pencil sketch"
     }
 }
@@ -256,6 +258,23 @@ private val FROG_MAN = outline(
     0.50f, 0.78f, 0.62f, 0.80f, 0.70f, 0.90f, 0.70f, 0.98f, 0.96f, 0.97f, 0.86f, 0.84f, 0.78f, 0.74f,
     0.83f, 0.62f, 0.82f, 0.48f, 0.88f, 0.60f, 0.95f, 0.60f, 0.94f, 0.52f, 0.86f, 0.38f, 0.78f, 0.31f,
     0.91f, 0.27f, 0.95f, 0.20f, 0.90f, 0.12f, 0.79f, 0.07f, 0.74f, 0.00f, 0.64f, 0.00f, 0.60f, 0.06f,
+)
+
+/**
+ * A penguin standing up, side-on and facing left: a small head and short bill, a fat body leaning
+ * back a little onto a short tail, and broad feet. Its flipper is drawn on top: see [PENGUIN_FLIPPER].
+ */
+private val PENGUIN_BODY = outline(
+    0.62f,
+    0.06f, 0.17f, 0.20f, 0.11f, 0.34f, 0.03f, 0.47f, 0.03f, 0.55f, 0.12f, 0.64f, 0.28f, 0.75f, 0.48f,
+    0.80f, 0.70f, 0.94f, 0.90f, 0.82f, 0.93f, 0.68f, 0.93f, 0.66f, 0.99f, 0.26f, 0.99f, 0.32f, 0.93f,
+    0.22f, 0.86f, 0.14f, 0.66f, 0.16f, 0.42f, 0.23f, 0.27f, 0.20f, 0.20f,
+)
+
+/** The penguin's flipper, held out a little from its side, in [PENGUIN_BODY]'s box. */
+private val PENGUIN_FLIPPER = outline(
+    0.62f,
+    0.48f, 0.30f, 0.60f, 0.38f, 0.74f, 0.54f, 0.84f, 0.66f, 0.78f, 0.67f, 0.62f, 0.54f, 0.50f, 0.42f,
 )
 
 private val TWO_LEGS = outline(
@@ -1120,6 +1139,12 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
         HOOP -> sketchHoop(area)
         TENTACLES -> sketchTentacles(area)
         SPIDER -> sketchSpider(area)
+        PENGUIN -> {
+            val box = fit(PENGUIN_BODY, area)
+            pencil(shapePath(PENGUIN_BODY, box))
+            pencil(shapePath(PENGUIN_FLIPPER, box))
+            drawCircle(Graphite, box.width * 0.035f, Offset(box.left + box.width * 0.33f, box.top + box.height * 0.10f))
+        }
         FROG -> {
             val box = fit(FROG_MAN, area)
             val x = { f: Float -> box.left + box.width * f }

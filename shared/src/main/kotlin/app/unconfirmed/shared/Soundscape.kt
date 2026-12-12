@@ -48,6 +48,10 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
 
     @Volatile private var cueRequested: FieldCue? = null
 
+    // Footsteps have a voice of their own, so a stride never cuts off a cue that matters.
+    @Volatile private var footstepRequested: FieldCue? = null
+    private var stepping: FieldCueSound? = null
+
     @Volatile private var farCallRequested: Pair<String, Float>? = null
     private var farCalling: CreatureCall? = null
     private var farLevel = 0f
@@ -98,6 +102,14 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
     /** Plays one of the small sounds of the walk: see [FieldCue]. */
     fun cue(cue: FieldCue) {
         cueRequested = cue
+    }
+
+    /**
+     * Plays a footstep, such as [FieldCue.SLOSH], which comes round every stride. It has a voice of
+     * its own and doesn't duck the music, so it never cuts off a sign's cue or a fright's sting.
+     */
+    fun footstep(cue: FieldCue) {
+        footstepRequested = cue
     }
 
     /** Fills [out] with the next samples, mono, from -1 to 1. */
@@ -415,6 +427,10 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
             cueing = FieldCueSound(cue, rate, seed = calls++)
             duck = maxOf(duck, 0.6f)
         }
+        footstepRequested?.let { cue ->
+            footstepRequested = null
+            stepping = FieldCueSound(cue, rate, seed = calls++)
+        }
         farCallRequested?.let { (kind, level) ->
             farCallRequested = null
             farCalling = CreatureCall(kind, rate, seed = calls++)
@@ -450,6 +466,10 @@ class Soundscape(private val sampleRate: Int = 22_050, seed: Long = 1) {
             ) + (
             cueing?.let { voice ->
                 voice.next().also { if (voice.done) cueing = null }
+            } ?: 0f
+            ) + (
+            stepping?.let { voice ->
+                voice.next().also { if (voice.done) stepping = null }
             } ?: 0f
             )
         val ease = 1f / (rate * 2.5f)

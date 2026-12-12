@@ -103,8 +103,8 @@ import kotlinx.coroutines.launch
  *
  * Once neighboring states' papers reach the player, each is a stack of its own below the local
  * one, and scrolling up or down moves between the stacks. Debug builds print every state's papers.
- * Once the player picks whose reports to follow up each day, [onChangeWire] takes them back to the
- * map to pick another; it's null before then. [fame] is shown as a press card on the desk.
+ * Once the player picks whose reports to follow up each day, the picked state's stack is on top,
+ * over their own, and [onChangeWire] takes them back to the map to pick another; it's null before then. [fame] is shown as a press card on the desk.
  */
 @Composable
 fun CaseSelectionScreen(
@@ -211,7 +211,8 @@ private val PAPER_MAX_WIDTH = 880.dp
 
 /**
  * The player's own state's pile of papers, then any neighboring states' piles below it, or in debug
- * builds every state's piles, one above the next. With [onChangeWire], the line above the papers
+ * builds every state's piles, one above the next. A state picked off the map goes above the
+ * player's own instead, and the papers open on it. With [onChangeWire], the line above the papers
  * also says whose reports the player is following up, with the way back to the map to change it.
  */
 @Composable
@@ -245,8 +246,11 @@ private fun Papers(
             }
             return@BoxWithConstraints
         }
-        val home = editions.indexOfFirst { it.state == status.state }.coerceAtLeast(0)
-        Piles(editions, home, status, hasPaused, onChoose, paper, onChangeWire)
+        // A state picked off the map is the one the player chose to follow up today, so its pile is
+        // the one they see first. Otherwise they start on their own.
+        val opening = status.wireFrom ?: status.state
+        val first = editions.indexOfFirst { it.state == opening }.coerceAtLeast(0)
+        Piles(editions, first, status, hasPaused, onChoose, paper, onChangeWire)
     }
 }
 
@@ -298,7 +302,7 @@ private const val PILE_TURN_THRESHOLD = 0.2f
 @Composable
 private fun Piles(
     editions: List<Edition>,
-    home: Int,
+    first: Int,
     status: WorldStatus.ChoosingCase,
     hasPaused: Boolean,
     onChoose: (String) -> Unit,
@@ -307,13 +311,14 @@ private fun Piles(
 ) {
     val count = editions.size
     val last = (count - 1).toFloat()
-    val position = remember { Animatable(home.toFloat()) }
+    val position = remember { Animatable(first.toFloat()) }
     val scope = rememberCoroutineScope()
-    // Open on the player's own state, and go back to it whenever the app comes back to the front
-    // or they pretend to be somewhere else, rather than wherever they last left the piles.
+    // Open on the [first] pile, and go back to it whenever the app comes back to the front, the
+    // player pretends to be somewhere else or picks another state to follow up, rather than
+    // wherever they last left the piles.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(status.state, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { position.snapTo(home.toFloat()) }
+    LaunchedEffect(status.state, status.wireFrom, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { position.snapTo(first.toFloat()) }
     }
     LaunchedEffect(count) { if (position.value > last) position.snapTo(last) }
     val base by remember { derivedStateOf { floor(position.value).toInt().coerceIn(0, count - 1) } }
@@ -339,9 +344,12 @@ private fun Piles(
             debug -> "Debug: ${stateName(edition.state)} · ${showing + 1} of $count" +
                 (if (edition.state == status.state) " · you are here" else "") +
                 " · swipe up or down for other states"
-            edition.state == status.state -> status.wireFrom?.takeIf { onChangeWire != null && count == 2 }
-                ?.let { "Your paper · swipe up for ${stateName(it)}'s" }
-                ?: "Your paper · swipe up for the neighbors'"
+            // A picked state's pile is on top, with the player's own under it.
+            edition.state == status.wireFrom && showing < count - 1 ->
+                "${stateName(edition.state)}'s paper · swipe up for yours"
+            edition.state == status.state && status.wireFrom != null && showing == count - 1 ->
+                "Your paper · swipe down for ${stateName(status.wireFrom)}'s"
+            edition.state == status.state -> "Your paper · swipe up for the neighbors'"
             showing < count - 1 -> "${stateName(edition.state)}'s paper · swipe up for more"
             else -> "${stateName(edition.state)}'s paper · swipe down to go home"
         }
@@ -456,7 +464,9 @@ private data class Edition(val state: String?, val cases: List<CaseDefinition>)
 private fun editionsOf(status: WorldStatus.ChoosingCase): List<Edition> {
     val home = Edition(status.state, status.local)
     if (status.elsewhere.isEmpty()) {
-        return listOf(home) + status.wire.groupBy { it.state }.map { (state, cases) -> Edition(state, cases) }
+        val wire = status.wire.groupBy { it.state }.map { (state, cases) -> Edition(state, cases) }
+        // A state picked off the map goes on top of the player's own paper.
+        return if (status.wireFrom != null) wire + home else listOf(home) + wire
     }
     val others = (status.wire + status.elsewhere)
         .filter { it.state != status.state }

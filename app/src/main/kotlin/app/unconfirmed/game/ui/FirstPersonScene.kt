@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.unconfirmed.game.LocalSound
+import app.unconfirmed.shared.FieldCue
 import app.unconfirmed.shared.Landmark
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
@@ -118,6 +120,27 @@ private const val SHORE_STOP = 3.5f
  * so a wobbly compass doesn't send them back and forth.
  */
 private const val SHORE_SWITCH = 0.2f
+
+/** How many points round a bog pool its ragged edge is given at. */
+private const val POOL_POINTS = 10
+
+/** How many points round a bog pool its edge is drawn through, so it curves smoothly in perspective. */
+private const val POOL_SAMPLES = 48
+
+/** The least dry ground between one bog pool and the next, or where the player starts, in metres. */
+private const val POOL_GAP = 6f
+
+/** How far in front of the player's feet a bog pool is cut off, in metres, so standing in one still draws. */
+private const val POOL_NEAREST = 0.3f
+
+/** How far below the ground a bog pool's water lies, in metres, which shows as its far bank. */
+private const val POOL_DEPTH = 0.12f
+
+/** How far the player walks between sloshes while wading through a pool, in metres: a full stride. */
+private const val SLOSH_STRIDE = 1.5f
+
+/** How far a landmark stands back from the furthest reach of a pool's edge, in metres. */
+private const val LANDMARK_POOL_CLEAR = 4f
 
 /** How far out from the edge rocks and eyes can stand in the shallows, in metres. */
 private const val SHALLOWS = 10f
@@ -210,6 +233,7 @@ fun FirstPersonScene(
     val currentWalked by rememberUpdatedState(walkedMeters)
     val currentSteady by rememberUpdatedState(steadyStride)
     val glide = remember { StrideGlide(walkedMeters().toFloat()) }
+    val sound = LocalSound.current
     var stride by remember { mutableFloatStateOf(glide.shown) }
     val layout = remember(scene, region) { layoutFor(scene, region) }
     val palette = paletteFor(sky, region)
@@ -257,7 +281,7 @@ fun FirstPersonScene(
                 if (walk.nextLandmarkAt.isNaN()) walk.nextLandmarkAt = currentStride + firstLandmarkGap(marks)
                 val now = placed
                 if (now == null && currentStride >= walk.nextLandmarkAt) {
-                    placed = placeLandmark(marks, scene, walker, facing, water?.let { currentShore })
+                    placed = placeLandmark(marks, scene, walker, facing, water?.let { currentShore }, layout)
                 } else if (now != null && landmarkPassed(now, walker, facing, layout.world)) {
                     placed = null
                     walk.nextLandmarkAt = currentStride + landmarkGap(marks.seed, marks.index).toFloat()
@@ -302,6 +326,15 @@ fun FirstPersonScene(
                         Offset(layout.world.wrapped(walker.x + walk.along * rest), stop)
                     }
                 }
+                // Wading through a bog pool sloshes, as the player steps in and every stride on.
+                val wading = layout.pools.any {
+                    it.holds(layout.world.wrapped(walker.x - it.east), layout.world.wrapped(walker.y - it.north))
+                }
+                if (wading && (!walk.wading || abs(currentStride - walk.sloshedAt) >= SLOSH_STRIDE)) {
+                    sound?.footstep(FieldCue.SLOSH)
+                    walk.sloshedAt = currentStride
+                }
+                walk.wading = wading
             }
         }
     }
@@ -321,7 +354,10 @@ fun FirstPersonScene(
             // Mist pools at the foot of each band, so the bands read as separate planes.
             drawMist(view, layer, palette)
         }
-        shownTrail?.let { drawTrail(view, layout.world, walker, turn, waterline, prints, it, palette, seconds) }
+        drawPools(view, layout, walker, turn, palette, seconds)
+        shownTrail?.let {
+            drawTrail(view, layout.world, walker, turn, waterline, layout.pools, prints, it, palette, seconds)
+        }
         val animal = wildlife?.let { placedFor(it, waterline) }
         val shown = creature?.let {
             when {
@@ -372,6 +408,12 @@ private class WalkProgress(
 ) {
     /** Which way along the shore the player follows it, east or west across the patch. */
     var along = 1f
+
+    /** Whether the player was standing in a bog pool at the last tick. */
+    var wading = false
+
+    /** The stride at the last slosh, while wading. */
+    var sloshedAt = 0f
     var laidFor: SceneTrail? = null
     var laid = 0
 
@@ -410,7 +452,7 @@ private fun sceneDescription(scene: Scene, region: Region): String {
         Scene.PASTURE -> "Pasture with a fence line and a windmill, $distance"
         Scene.RIDGE -> "A rocky ridge $distance"
         Scene.RIVER_TOWN -> "A river town with an old steel bridge, $distance"
-        Scene.PINE_BARRENS -> "Scrubby pine barrens along a sand road"
+        Scene.PINE_BARRENS -> "Scrubby pine barrens dotted with bog pools"
     }
 }
 
@@ -659,7 +701,6 @@ private enum class Kind {
     WINDMILL,
     BRIDGE,
     WATER_TOWER,
-    POOL,
     EYES,
     POST,
     BROADLEAF,
@@ -701,7 +742,36 @@ private class World(val size: Float, val fog: Float, val things: List<Thing>) {
     fun wrap(point: Offset) = Offset(wrapped(point.x), wrapped(point.y))
 
     /** The shortest way across the patch's repeats, from -size/2 to size/2. */
-    fun wrapped(metres: Float) = metres - size * kotlin.math.round(metres / size)
+    fun wrapped(metres: Float) = wrapped(metres, size)
+}
+
+/** The shortest way across a patch [size] metres across and its repeats, from -size/2 to size/2. */
+private fun wrapped(metres: Float, size: Float) = metres - size * kotlin.math.round(metres / size)
+
+/**
+ * A bog pool lying in the ground, its middle [east] and [north] metres from the patch's middle. Its
+ * ragged edge is [radii] metres out from the middle at even steps round from north, through east.
+ */
+private class Pool(val east: Float, val north: Float, val radii: FloatArray, val seed: Int) {
+    /** The furthest its edge reaches from its middle. */
+    val reach = radii.max()
+
+    /** How far out its edge is at [angle] radians round from north through east, between the points given. */
+    fun radiusAt(angle: Float): Float {
+        val turns = angle / (2 * PI.toFloat())
+        val at = (turns - floor(turns)) * radii.size
+        val k = at.toInt() % radii.size
+        val f = at - floor(at)
+        return radii[k] + (radii[(k + 1) % radii.size] - radii[k]) * f
+    }
+
+    /** Whether a spot [dx] and [dy] metres east and north of its middle is in the water. */
+    fun holds(dx: Float, dy: Float) = hypot(dx, dy) < radiusAt(atan2(dx, dy))
+}
+
+/** The things not standing in any of [pools], on a patch [size] metres across. */
+private fun List<Thing>.outside(pools: List<Pool>, size: Float) = filter { thing ->
+    pools.none { hypot(wrapped(thing.east - it.east, size), wrapped(thing.north - it.north, size)) < it.reach + 0.3f }
 }
 
 /**
@@ -731,8 +801,8 @@ private class Layout(
     val layers: List<Layer>,
     val world: World,
     val moonBearing: Double,
-    val pools: Boolean = false,
-    val track: Double? = null,
+    /** Bog pools lying in the ground, which the player walks round. */
+    val pools: List<Pool> = emptyList(),
 )
 
 private class Scatter(seed: Long) {
@@ -763,6 +833,48 @@ private class Scatter(seed: Long) {
             (roll() - 0.5f) * size,
             (roll() - 0.5f) * size,
             between(height.start, height.endInclusive),
+            next++,
+        )
+    }
+
+    /**
+     * Up to [count] bog pools of about [radius] metres, placed at random across a patch [size] metres
+     * across. Each is kept clear of the others, with dry ground between, and of where the player
+     * starts, so they never begin the scene standing in one.
+     */
+    fun pools(count: Int, radius: ClosedFloatingPointRange<Float>, size: Float): List<Pool> {
+        val pools = ArrayList<Pool>(count)
+        var tries = 0
+        while (pools.size < count && tries++ < count * 30) {
+            val base = between(radius.start, radius.endInclusive)
+            // Longer one way than the other, at a random slant, with a ragged edge.
+            val slant = roll() * 2 * PI.toFloat()
+            val radii = FloatArray(POOL_POINTS) { k ->
+                val angle = k * 2 * PI.toFloat() / POOL_POINTS - slant
+                val oval = 1f / hypot(cos(angle) / 1.35f, sin(angle) / 0.8f)
+                base * oval * (0.8f + roll() * 0.4f)
+            }
+            val pool = Pool((roll() - 0.5f) * size, (roll() - 0.5f) * size, radii, next++)
+            val clear = hypot(pool.east, pool.north) > pool.reach + POOL_GAP &&
+                pools.all {
+                    hypot(wrapped(it.east - pool.east, size), wrapped(it.north - pool.north, size)) >
+                        it.reach + pool.reach + POOL_GAP
+                }
+            if (clear) pools += pool
+        }
+        return pools
+    }
+
+    /** Reeds and sedge in clumps round the edge of [pool]. */
+    fun rim(pool: Pool): List<Thing> = (0 until 7).map { k ->
+        val angle = (k + roll() * 0.6f) * 2 * PI.toFloat() / 7
+        val out = pool.radiusAt(angle) + 0.15f
+        val reeds = k % 2 == 0
+        Thing(
+            if (reeds) Kind.REEDS else Kind.GRASS,
+            pool.east + sin(angle) * out,
+            pool.north + cos(angle) * out,
+            if (reeds) between(1f, 1.7f) else between(0.4f, 0.7f),
             next++,
         )
     }
@@ -798,7 +910,6 @@ private fun layoutFor(scene: Scene, region: Region): Layout {
         ),
         moonBearing = layout.moonBearing,
         pools = layout.pools,
-        track = layout.track,
     )
 }
 
@@ -977,22 +1088,24 @@ private fun baseLayout(scene: Scene): Layout {
                 listOf(Thing(Kind.WATER_TOWER, east = -20f, north = -14f, height = 18f, seed = 0)),
             ),
         )
-        Scene.PINE_BARRENS -> Layout(
-            skyline = Skyline.LOW_TREELINE,
-            water = null,
-            moonBearing = 150.0,
-            pools = true,
-            track = 0.0,
-            layers = listOf(band(0f, s.around(Kind.SCRUB_PINE, 60, 0.04f..0.06f, 0f..0.01f))),
-            world = world(
-                120f,
-                55f,
-                s.scatter(Kind.POOL, 25, 2f..3.5f, 120f),
-                s.scatter(Kind.SCRUB_PINE, 220, 2.5f..5f, 120f),
-                s.scatter(Kind.GRASS, 400, 0.3f..0.6f, 120f),
-                s.scatter(Kind.EYES, 25, 0.5f..0.5f, 120f),
-            ),
-        )
+        Scene.PINE_BARRENS -> {
+            val pools = s.pools(25, 2f..3.5f, 120f)
+            Layout(
+                skyline = Skyline.LOW_TREELINE,
+                water = null,
+                moonBearing = 150.0,
+                pools = pools,
+                layers = listOf(band(0f, s.around(Kind.SCRUB_PINE, 60, 0.04f..0.06f, 0f..0.01f))),
+                world = world(
+                    120f,
+                    55f,
+                    s.scatter(Kind.SCRUB_PINE, 220, 2.5f..5f, 120f).outside(pools, 120f),
+                    s.scatter(Kind.GRASS, 400, 0.3f..0.6f, 120f).outside(pools, 120f),
+                    s.scatter(Kind.EYES, 25, 0.5f..0.5f, 120f).outside(pools, 120f),
+                    pools.flatMap { s.rim(it) },
+                ),
+            )
+        }
     }
 }
 
@@ -1282,21 +1395,6 @@ private fun DrawScope.drawGround(view: View, layout: Layout, waterline: Waterlin
         Size(view.width, bottom - view.horizon),
     )
     waterline?.let { drawWater(view, it, layout.moonBearing, palette, t) }
-    layout.track?.let { bearing ->
-        // A pale sandy track running off towards the horizon.
-        val x = view.x(bearing, NEAR_PARALLAX)
-        val spread = view.width * 0.55f
-        if (view.visible(x, spread)) {
-            val path = Path().apply {
-                moveTo(x - view.width * 0.01f, view.horizon + 1)
-                lineTo(x + view.width * 0.01f, view.horizon + 1)
-                lineTo(x + spread, bottom)
-                lineTo(x - spread * 0.8f, bottom)
-                close()
-            }
-            inked(path, lerp(palette.groundFar, palette.moon, 0.18f), palette.ink.copy(alpha = 0.3f), view.thinInk)
-        }
-    }
     drawLine(palette.ink.copy(alpha = 0.3f), Offset(0f, view.horizon), Offset(view.width, view.horizon), view.thinInk)
 }
 
@@ -1450,7 +1548,6 @@ private fun DrawScope.drawProp(
         Kind.WINDMILL -> drawWindmill(x, base, s, fill, ink, width, t)
         Kind.BRIDGE -> drawBridge(x, base, s, fill, ink, width)
         Kind.WATER_TOWER -> drawWaterTower(x, base, s, fill, ink, width)
-        Kind.POOL -> drawPool(x, base, s, palette, fade)
         Kind.EYES -> drawEyes(x, base - s * 0.4f, s, seed, palette, t, fade)
         Kind.BROADLEAF -> drawBroadleaf(x, base, s, seed, fill, light, ink, width)
         Kind.LIVE_OAK -> drawLiveOak(x, base, s, seed, fill, light, ink, width, palette)
@@ -2642,22 +2739,123 @@ private fun DrawScope.drawWaterTower(x: Float, base: Float, s: Float, fill: Colo
     )
 }
 
-private fun DrawScope.drawPool(x: Float, base: Float, s: Float, palette: Palette, fade: Float) {
-    val cedar = lerp(palette.water, Color(0xFF5A3A1E), 0.55f).faded(fade)
-    val path = Path().apply {
-        addOval(Rect(x - s, base - s * 0.12f, x + s, base + s * 0.12f))
+/**
+ * The bog pools, lying in the ground. Each point round a pool's edge is placed on the screen just as
+ * the ground there is, so a pool keeps its true shape and size from any distance and grows as the
+ * player walks up to it, as a lake's shore does, rather than fading. The water lies a little below
+ * the ground, so the far bank shows above it and the near bank hides its near edge: that, not an
+ * outline, is what sets it down into the ground. It holds the sky and a wobbling streak of moonlight.
+ */
+private fun DrawScope.drawPools(view: View, layout: Layout, walker: Offset, turn: Double, palette: Palette, t: Float) {
+    if (layout.pools.isEmpty()) return
+    val world = layout.world
+    val half = world.size / 2
+    val fog = lerp(palette.skyBottom, palette.far, 0.45f)
+    // Still water catches what light there is, so even at night it stands out pale against the ground.
+    val skyside = lerp(lerp(palette.skyBottom, palette.water, 0.25f), palette.moon, 0.26f)
+    val deep = lerp(lerp(palette.skyTop, palette.water, 0.5f), Color(0xFF241608), 0.35f)
+    val bank = lerp(palette.ground, Color.Black, 0.3f)
+    val moonX = view.x(layout.moonBearing, SKY_PARALLAX)
+    val placed = layout.pools.map { pool ->
+        Triple(pool, world.wrapped(pool.east - walker.x), world.wrapped(pool.north - walker.y))
+    }.sortedByDescending { (_, dx, dy) -> hypot(dx, dy) }
+    for ((pool, dx, dy) in placed) {
+        val r = hypot(dx, dy)
+        val bearing = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
+        val offset = turnDegrees(view.heading, bearing).toFloat()
+        if (r > pool.reach + 1f && abs(offset) > view.fieldOfView / 2 + 90) continue
+        // Eased in at the far edge of the patch, as the things standing on it are.
+        val edge = ((1f - maxOf(abs(dx), abs(dy)) / half) / 0.15f).coerceIn(0f, 1f)
+        if (edge <= 0.01f) continue
+        val rim = poolOutline(view, pool, dx, dy, turn, view.eye) ?: continue
+        val water = poolOutline(view, pool, dx, dy, turn, view.eye + POOL_DEPTH) ?: continue
+        val bounds = rim.getBounds()
+        if (bounds.right < 0 || bounds.left > view.width || bounds.top > view.height || bounds.height < 0.5f) continue
+        val nearness = exp(-r / world.fog)
+        val haze = (1 - nearness) * (1 - nearness) * 0.75f
+        fun hazed(c: Color) = lerp(c, fog, haze).copy(alpha = edge)
+
+        drawPath(rim, hazed(bank))
+        clipPath(rim) {
+            clipPath(water) {
+                drawRect(
+                    Brush.verticalGradient(listOf(hazed(skyside), hazed(deep)), view.horizon, view.height),
+                    Offset(bounds.left, bounds.top),
+                    Size(bounds.width, bounds.height),
+                )
+                // Where the pool lies under the moon, its reflection wobbles across the water.
+                var y = bounds.top + 2.dp.toPx()
+                var k = 0
+                // Wading, the pool's near edge projects far below the screen: stop at its bottom.
+                val bottom = minOf(bounds.bottom, view.height)
+                while (y < bottom) {
+                    val reach = view.height * 0.04f * (0.5f + (y - view.horizon) / (view.height - view.horizon))
+                    val sway = sin(t * 1.6f + k) * 5.dp.toPx()
+                    drawLine(
+                        palette.moon.copy(alpha = 0.45f * edge * (0.4f + 0.6f * nearness)),
+                        Offset(moonX - reach + sway, y),
+                        Offset(moonX + reach * 0.7f + sway, y),
+                        1.5.dp.toPx(),
+                        StrokeCap.Round,
+                    )
+                    y += 6.dp.toPx()
+                    k++
+                }
+            }
+        }
+        drawPath(rim, palette.ink.copy(alpha = 0.2f * edge), style = Stroke(view.thinInk))
     }
-    inked(path, cedar, palette.ink.faded(0.4f * fade), 1.dp.toPx())
-    drawLine(
-        palette.moon.copy(alpha = 0.35f * fade),
-        Offset(x - s * 0.4f, base - s * 0.03f),
-        Offset(
-            x + s * 0.1f,
-            base - s * 0.03f,
-        ),
-        2.dp.toPx(),
-        StrokeCap.Round,
-    )
+}
+
+/**
+ * The edge of [pool], whose middle is [dx] and [dy] metres east and north of the player on a patch
+ * turned [turn] degrees, as it shows on the screen from [eye] metres above it. Only the part in front
+ * of the player is drawn, so it holds together however close they are, even standing in it, when the
+ * water reaches the bottom of the screen. Null when none of it is in front of them.
+ */
+private fun poolOutline(view: View, pool: Pool, dx: Float, dy: Float, turn: Double, eye: Float): Path? {
+    // Turned so the player looks along +y: x is how far to their right, y how far ahead.
+    val facing = Math.toRadians(view.heading - turn)
+    val sinF = sin(facing).toFloat()
+    val cosF = cos(facing).toFloat()
+    val ahead = ArrayList<Offset>(POOL_SAMPLES + 8)
+    var last: Offset? = null
+    fun keep(p: Offset) {
+        // Straight lines on the ground curve on the screen, so long ones are drawn through points along them.
+        last?.let { from ->
+            val pieces = (hypot(p.x - from.x, p.y - from.y) / 0.4f).toInt().coerceIn(1, 40)
+            for (k in 1 until pieces) ahead += from + (p - from) * (k / pieces.toFloat())
+        }
+        ahead += p
+        last = p
+    }
+    val points = (0 until POOL_SAMPLES).map { i ->
+        val angle = i * 2 * PI.toFloat() / POOL_SAMPLES
+        val out = pool.radiusAt(angle)
+        val east = dx + sin(angle) * out
+        val north = dy + cos(angle) * out
+        Offset(east * cosF - north * sinF, east * sinF + north * cosF)
+    }
+    // Cut off at a line just in front of the player's feet.
+    for (i in points.indices) {
+        val a = points[i]
+        val b = points[(i + 1) % points.size]
+        val aIn = a.y >= POOL_NEAREST
+        val bIn = b.y >= POOL_NEAREST
+        if (aIn) keep(a)
+        if (aIn != bIn) keep(a + (b - a) * ((POOL_NEAREST - a.y) / (b.y - a.y)))
+    }
+    if (ahead.size < 3) return null
+    // Joins back up to the first point through points along the way, as the rest do.
+    keep(ahead.first())
+    val path = Path()
+    ahead.forEachIndexed { i, p ->
+        val x = view.center + Math.toDegrees(atan2(p.x, p.y).toDouble()).toFloat() * view.pxPerDegree
+        val y = view.horizon + view.focal * eye / hypot(p.x, p.y)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    return path
 }
 
 /** A pair of glowing eyes that blink now and then, each pair on its own rhythm. */
@@ -2706,8 +2904,17 @@ private fun DrawScope.drawEyes(x: Float, y: Float, s: Float, seed: Int, palette:
  * The creature's trail across the scene: which way it leads, roughly ([bearing], clockwise from
  * north), what its prints look like (its footprints clue's trait, [prints]), and how fresh it is,
  * from 0, old and crumbling, to 1, pressed in moments ago. [seed] keeps its windings the same.
+ *
+ * With [smudged] on, every print is the same soft smear and [prints] is ignored, so the trail
+ * shows the way without giving away a footprints clue the player hasn't found.
  */
-data class SceneTrail(val bearing: Double, val prints: String?, val freshness: Float, val seed: Long)
+data class SceneTrail(
+    val bearing: Double,
+    val prints: String?,
+    val freshness: Float,
+    val seed: Long,
+    val smudged: Boolean = false,
+)
 
 /** How far a trail is laid out ahead of the player at a time, in metres. */
 private const val TRAIL_LENGTH = 70.0
@@ -2727,6 +2934,9 @@ private const val TRAIL_SIGHT_METERS = 30f
  */
 private const val PRINT_SCALE_NEAR = 1.1f
 private const val PRINT_SCALE_FAR = 2.6f
+
+/** A smudged print, in metres: one size for every creature, so it can't be told by its size either. */
+private val SMUDGE = Rect(-0.09f, -0.2f, 0.09f, 0.2f)
 
 /** How much of a print the dark pit inside its lip takes up. */
 private const val PRINT_PIT = 0.72f
@@ -2756,6 +2966,7 @@ private fun DrawScope.drawTrail(
     walker: Offset,
     turn: Double,
     waterline: Waterline?,
+    pools: List<Pool>,
     prints: List<TrailPrint>,
     trail: SceneTrail,
     palette: Palette,
@@ -2771,6 +2982,10 @@ private fun DrawScope.drawTrail(
         val dx = world.wrapped(p.east.toFloat() - walker.x)
         val dy = world.wrapped(p.north.toFloat() - walker.y)
         if (waterline != null && waterline.wet(dy)) return@mapNotNull null
+        val east = p.east.toFloat()
+        val north = p.north.toFloat()
+        val inPool = pools.any { it.holds(world.wrapped(east - it.east), world.wrapped(north - it.north)) }
+        if (inPool) return@mapNotNull null
         val r = hypot(dx, dy)
         if (r < NEAR_CLIP * 0.6f || r > TRAIL_SIGHT_METERS) return@mapNotNull null
         val toward = Math.toDegrees(atan2(dx, dy).toDouble()) + turn
@@ -2795,10 +3010,27 @@ private fun DrawScope.drawTrail(
             rotate(angle, pivot = Offset.Zero)
             if (p.left) scale(-1f, 1f, pivot = Offset.Zero)
         }) {
-            // A faint lip of pressed earth, and the dark pit pressed in inside it.
-            shape.pits.forEach { pit -> drawPath(pit, lip.copy(alpha = 0.35f * pulse * alpha)) }
-            scale(PRINT_PIT, PRINT_PIT, pivot = Offset.Zero) {
-                shape.pits.forEach { pit -> drawPath(pit, palette.ink.copy(alpha = 0.75f * shape.depth * alpha)) }
+            if (trail.smudged) {
+                // A soft smear, the same for every creature: something passed, but no shape is left.
+                // The faint pale lip goes under it, so the smear reads as pressed into the earth.
+                drawOval(lip.copy(alpha = 0.12f * pulse * alpha), topLeft = SMUDGE.topLeft, size = SMUDGE.size)
+                drawOval(
+                    Brush.radialGradient(
+                        0f to palette.ink.copy(alpha = 0.7f * alpha),
+                        0.6f to palette.ink.copy(alpha = 0.4f * alpha),
+                        1f to Color.Transparent,
+                        center = Offset.Zero,
+                        radius = SMUDGE.height / 2,
+                    ),
+                    topLeft = SMUDGE.topLeft,
+                    size = SMUDGE.size,
+                )
+            } else {
+                // A faint lip of pressed earth, and the dark pit pressed in inside it.
+                shape.pits.forEach { pit -> drawPath(pit, lip.copy(alpha = 0.35f * pulse * alpha)) }
+                scale(PRINT_PIT, PRINT_PIT, pivot = Offset.Zero) {
+                    shape.pits.forEach { pit -> drawPath(pit, palette.ink.copy(alpha = 0.75f * shape.depth * alpha)) }
+                }
             }
         }
     }
@@ -2885,7 +3117,8 @@ private fun landmarkTop(kind: Kind): Float = when (kind) {
 
 /**
  * Sets the next landmark out ahead of the player, who's at [walker] facing [facing] on the ground
- * patch, a little to one side. In a scene with water, it's kept back from the edge at [shore].
+ * patch, a little to one side. In a scene with water, it's kept back from the edge at [shore], and
+ * it's moved out of any of the [layout]'s pools to stand on the bank.
  */
 private fun placeLandmark(
     marks: SceneLandmarks,
@@ -2893,14 +3126,26 @@ private fun placeLandmark(
     walker: Offset,
     facing: Double,
     shore: Float?,
+    layout: Layout,
 ): PlacedLandmark {
     val random = SeededRandom(marks.seed xor (marks.index.toLong() * 7919L) xor 0x706C6163L)
     val side = (if (random.nextDouble() < 0.5) -1f else 1f) *
         (LANDMARK_SIDE_MIN + (LANDMARK_SIDE_MAX - LANDMARK_SIDE_MIN) * random.nextDouble().toFloat())
     val f = Math.toRadians(facing)
-    val east = walker.x + sin(f).toFloat() * LANDMARK_AHEAD + cos(f).toFloat() * side
+    var east = walker.x + sin(f).toFloat() * LANDMARK_AHEAD + cos(f).toFloat() * side
     var north = walker.y + cos(f).toFloat() * LANDMARK_AHEAD - sin(f).toFloat() * side
     if (shore != null) north = minOf(north, shore - SHORE_STOP - 3f)
+    for (pool in layout.pools) {
+        val dx = layout.world.wrapped(east - pool.east)
+        val dy = layout.world.wrapped(north - pool.north)
+        val clear = pool.reach + LANDMARK_POOL_CLEAR
+        val away = hypot(dx, dy)
+        if (away < clear) {
+            val angle = if (away < 0.01f) 0f else atan2(dx, dy)
+            east = east - dx + sin(angle) * clear
+            north = north - dy + cos(angle) * clear
+        }
+    }
     val landmark = landmarkAt(scene, marks.seed, marks.index)
     return PlacedLandmark(
         landmark,

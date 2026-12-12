@@ -64,6 +64,8 @@ private val SECOND_LURES: List<Pair<String, Lure>> = listOf(
     "ogua" to Lure.RAW_MEAT,
     // State crews kept a baited trap out for it for months, as for any crocodilian.
     "caiman" to Lure.RAW_MEAT,
+    // Said to have taken farmers' mules and cows.
+    "two-toed-tom" to Lure.RAW_MEAT,
 )
 
 /**
@@ -85,6 +87,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "goatman",
         "lake-worth-monster",
         "billiwhack-monster",
+        "skunk-ape",
     )
     add(
         Lure.RAW_MEAT,
@@ -107,6 +110,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "bear-lake-monster", "blacktail-monster", "cadborosaurus", "champ", "flathead-lake-monster",
         "iliamna-lake-monster", "kraken", "sea-serpent", "pacific-sea-serpent", "smetty", "south-bay-bessie",
         "tahoe-tessie", "lake-chelan-monster", "caiman", "wimpus", "ogua", "lizard-man", "loveland-frog",
+        "two-toed-tom", "pinky", "giant-penguin",
         "river-otters",
     )
     add(

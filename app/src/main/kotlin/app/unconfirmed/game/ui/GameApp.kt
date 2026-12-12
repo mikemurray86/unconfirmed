@@ -133,42 +133,64 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
             // About and requests open from Options, and going back from them returns there.
             showingAbout -> AboutScreen { showingAbout = false }
             showingRequest -> RequestCryptidScreen { showingRequest = false }
-            showingOptions -> OptionsScreen(
-                travelerMode = state.travelerMode,
-                visitingState = state.visitingState,
-                homeState = state.homeState,
-                onChangeHome = if (state.homeStatePicked) pickHome else null,
-                // Playing without location, the player can still turn it on from here.
-                onUseLocation = when {
-                    hasLocation -> null
-                    promptBlocked -> ({ context.openAppSettings() })
-                    else -> ({ requestLocation.launch(arrayOf(FINE_LOCATION, COARSE_LOCATION)) })
-                },
-                onTravelerMode = viewModel::setTravelerMode,
-                onChooseTravel = { mapFor = MapPurpose.TRAVEL },
-                onOpenAbout = { showingAbout = true },
-                onShowTips = if (state.knownTips.isNotEmpty()) viewModel::resetTips else null,
-                jumpScares = state.jumpScares,
-                onJumpScares = viewModel::setJumpScares,
-                falseReports = state.falseReports,
-                onFalseReports = viewModel::setFalseReports,
-                // Requests go to the game's contact, so there's nowhere to send one without it.
-                onOpenRequest = if (BuildConfig.GAME_CONTACT.isNotBlank()) ({ showingRequest = true }) else null,
-                debugWalkButton = if (BuildConfig.DEBUG) {
-                    state.debugWalkButton to viewModel::setDebugWalkButton
-                } else {
-                    null
-                },
-                debugFameLevel = if (BuildConfig.DEBUG) state.debugFameLevel to viewModel::setDebugFameLevel else null,
-                debugAllStates = if (BuildConfig.DEBUG) state.debugAllStates to viewModel::setDebugAllStates else null,
-                onBack = { showingOptions = false },
-            )
             showingJournal -> JournalScreen(
                 entries = state.journal,
                 areaState = state.areaState,
                 fame = state.fame,
-                onOpenOptions = { showingOptions = true },
-                onBack = { showingJournal = false },
+                optionsOpen = showingOptions,
+                onOptions = { showingOptions = it },
+                optionsPage = { side ->
+                    OptionsPage(
+                        side = side,
+                        travelerMode = state.travelerMode,
+                        visitingState = state.visitingState,
+                        homeState = state.homeState,
+                        onChangeHome = if (state.homeStatePicked) pickHome else null,
+                        // Playing without location, the player can still turn it on from here.
+                        onUseLocation = when {
+                            hasLocation -> null
+                            promptBlocked -> ({ context.openAppSettings() })
+                            else -> ({ requestLocation.launch(arrayOf(FINE_LOCATION, COARSE_LOCATION)) })
+                        },
+                        onTravelerMode = viewModel::setTravelerMode,
+                        onChooseTravel = { mapFor = MapPurpose.TRAVEL },
+                        onOpenAbout = { showingAbout = true },
+                        onShowTips = if (state.knownTips.isNotEmpty()) viewModel::resetTips else null,
+                        jumpScares = state.jumpScares,
+                        onJumpScares = viewModel::setJumpScares,
+                        falseReports = state.falseReports,
+                        onFalseReports = viewModel::setFalseReports,
+                        // Requests go to the game's contact, so there's nowhere to send one without it.
+                        onOpenRequest = if (BuildConfig.GAME_CONTACT.isNotBlank()) {
+                            (
+                                {
+                                    showingRequest = true
+                                }
+                                )
+                        } else {
+                            null
+                        },
+                        debugWalkButton = if (BuildConfig.DEBUG) {
+                            state.debugWalkButton to viewModel::setDebugWalkButton
+                        } else {
+                            null
+                        },
+                        debugFameLevel = if (BuildConfig.DEBUG) {
+                            state.debugFameLevel to viewModel::setDebugFameLevel
+                        } else {
+                            null
+                        },
+                        debugAllStates = if (BuildConfig.DEBUG) {
+                            state.debugAllStates to viewModel::setDebugAllStates
+                        } else {
+                            null
+                        },
+                    )
+                },
+                onBack = {
+                    showingOptions = false
+                    showingJournal = false
+                },
             )
             // Without location, the player can still pick their state and play by scouting.
             !hasLocation && !state.homeStatePicked -> LocationNeededScreen(
@@ -188,6 +210,8 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                     region = case.region ?: definition.region,
                     point = state.fix?.point,
                     onFinished = viewModel::finishEncounter,
+                    taken = case.photos,
+                    onPhoto = viewModel::keepPhoto,
                 )
                 CasePhase.NAMING -> DeductionScreen(
                     case = case,

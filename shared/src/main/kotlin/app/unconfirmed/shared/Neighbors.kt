@@ -63,14 +63,6 @@ const val MAX_WIRE_PAPERS = 4
 /** The creatures the player has a journal entry for, however well they did. */
 fun metCreatures(journal: List<JournalEntry>): Set<String> = journal.map { it.creatureId }.toSet()
 
-/**
- * The creatures the player has an entry for from each state's own papers, by state. A case counts
- * for the state that reported it, not where the player was standing when they took it, so a story
- * that came in over the wire counts for the paper that ran it (see [storyState]).
- */
-fun loggedByState(journal: List<JournalEntry>): Map<String, Set<String>> =
-    journal.groupBy(::storyState, { it.creatureId }).mapValues { (_, creatures) -> creatures.toSet() }
-
 /** How many borders each state is from [home], by land, or by the links to Alaska and Hawaii. */
 fun bordersFrom(home: String?): Map<String, Int> {
     if (home == null || home !in STATE_NEIGHBORS) return emptyMap()
@@ -96,50 +88,40 @@ fun paperCases(state: String?, falseReports: Boolean): List<CaseDefinition> =
     casesIn(state) + if (falseReports) falseReportsIn(state) else emptyList()
 
 /**
- * The [open] states (see [openStates]) that still have stories to send [home]'s player: creatures
- * they haven't followed up there yet. Nearest first, then by name.
+ * The [open] states (see [openStates]) whose papers have stories to send [home]'s player. Every
+ * creature a state reports is sent, whether or not the player has met it there or anywhere else:
+ * a creature in another state is another case, in that state's own setting. Nearest first, then by name.
  */
-fun sendingStates(
-    home: String?,
-    open: List<String>,
-    journal: List<JournalEntry>,
-    falseReports: Boolean = false,
-): List<String> {
-    val logged = loggedByState(journal)
+fun sendingStates(home: String?, open: List<String>, falseReports: Boolean = false): List<String> {
     val distance = bordersFrom(home)
     return open
-        .filter { unsent(it, logged, falseReports).isNotEmpty() }
+        .filter { paperCases(it, falseReports).isNotEmpty() }
         .sortedWith(compareBy({ distance[it] ?: Int.MAX_VALUE }, { stateName(it) }))
 }
 
-/** [state]'s own paper for [edition], as it comes over the wire: what's left to follow up there. */
+/**
+ * [state]'s own paper for [edition], as it comes over the wire. Stories the player followed up from
+ * it on [day] go to the back, as they do at home (see [runToday]), and creatures in [skip] are left out.
+ */
 fun wireFrom(
     state: String,
     journal: List<JournalEntry>,
     edition: Long,
+    day: Long,
     falseReports: Boolean = false,
-): List<CaseDefinition> = paperFrom(state, loggedByState(journal), edition, falseReports)
-
-private fun unsent(state: String, logged: Map<String, Set<String>>, falseReports: Boolean): List<CaseDefinition> {
-    val here = logged[state].orEmpty()
-    return paperCases(state, falseReports).filter { it.answerId !in here }
-}
-
-/** [state]'s paper, less what's been followed up there, with the next in the draw filling in. */
-private fun paperFrom(
-    state: String,
-    logged: Map<String, Set<String>>,
-    edition: Long,
-    falseReports: Boolean,
-): List<CaseDefinition> =
-    runToday(paperCases(state, falseReports), edition xor state.hashCode().toLong(), skip = logged[state].orEmpty())
+    skip: Set<String> = emptySet(),
+): List<CaseDefinition> = runToday(
+    paperCases(state, falseReports),
+    edition xor state.hashCode().toLong(),
+    skip = skip,
+    solved = solvedOn(journal, state, day),
+)
 
 /**
- * The stories from the [open] states' papers that reach [home]'s player: cases about creatures
- * they haven't yet followed up in that state, one per creature, grouped by state with the nearest
- * states first. A creature met elsewhere still runs in a state's paper, as that state's own story.
- * Each state's stories are its own paper's run for [edition] (see [runToday]), and among states the
- * same distance away, which come first changes with each [edition], so coming back another day
+ * The stories from the [open] states' papers that reach [home]'s player, grouped by state with the
+ * nearest states first. Each state's stories are its own paper's run for [edition] (see [wireFrom]),
+ * so every creature it reports comes round in time, including ones the player has met. Among states
+ * the same distance away, which come first changes with each [edition], so coming back another day
  * turns up different ones. At most [limit] states' papers are run. With [falseReports] on, each
  * paper can carry its state's false reports, as the player's own does.
  */
@@ -148,16 +130,17 @@ fun wireCases(
     open: List<String>,
     journal: List<JournalEntry>,
     edition: Long,
+    day: Long,
     limit: Int = MAX_WIRE_PAPERS,
     falseReports: Boolean = false,
+    skip: Set<String> = emptySet(),
 ): List<CaseDefinition> {
-    val logged = loggedByState(journal)
     val distance = bordersFrom(home)
     val random = SeededRandom(edition xor 0x77697265L)
     return open
         .map { state -> Triple(state, distance[state] ?: Int.MAX_VALUE, random.nextLong()) }
         .sortedWith(compareBy({ it.second }, { it.third }))
-        .map { (state, _, _) -> paperFrom(state, logged, edition, falseReports) }
+        .map { (state, _, _) -> wireFrom(state, journal, edition, day, falseReports, skip) }
         .filter { it.isNotEmpty() }
         .take(limit)
         .flatten()

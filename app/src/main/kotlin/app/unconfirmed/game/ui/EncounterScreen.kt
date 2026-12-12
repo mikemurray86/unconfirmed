@@ -23,10 +23,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,13 +75,24 @@ fun EncounterScreen(
     region: Region,
     point: GeoPoint?,
     onFinished: (List<Photo>) -> Unit,
+    taken: List<Photo> = emptyList(),
+    onPhoto: (Photo) -> Unit = {},
 ) {
     val setup = remember(guessedRight, cluesFound) { EncounterSetup.forSighting(guessedRight, cluesFound) }
+    // Photos already taken before the game was closed mid-encounter still use up their film, so
+    // closing it isn't a way to start again with a full roll. Read once: the ones taken from here
+    // on are the scene's to count.
+    val before = remember { taken }
+    val film = (setup.shots - before.size).coerceAtLeast(0)
+    if (film == 0) {
+        LaunchedEffect(Unit) { onFinished(before) }
+        return
+    }
     var started by remember { mutableStateOf(false) }
     val canTurn = rememberHasRotationSensor()
 
     if (!started) {
-        val shots = if (setup.shots == 1) "one shot" else "${setup.shots} shots"
+        val shots = if (film == 1) "one shot" else "$film shots"
         val follow = if (canTurn) {
             "Hold your phone up and turn to follow it."
         } else {
@@ -97,7 +108,7 @@ fun EncounterScreen(
         return
     }
 
-    EncounterScene(creatureId, setup, scene, region, point, onFinished)
+    EncounterScene(creatureId, setup, scene, region, point, before, onPhoto, onFinished)
 }
 
 @Composable
@@ -107,11 +118,13 @@ private fun EncounterScene(
     scene: Scene,
     region: Region,
     point: GeoPoint?,
+    taken: List<Photo>,
+    onPhoto: (Photo) -> Unit,
     onFinished: (List<Photo>) -> Unit,
 ) {
     var seconds by remember { mutableDoubleStateOf(0.0) }
-    var shotsLeft by remember { mutableIntStateOf(setup.shots) }
-    val photos = remember { mutableStateListOf<Photo>() }
+    var shotsLeft by remember { mutableIntStateOf(setup.shots - taken.size) }
+    val photos = remember { taken.toMutableStateList() }
     var lastScore by remember { mutableStateOf<Int?>(null) }
     // The size the scene is drawn at, in dp, so each photo can be drawn again the same way.
     var frame by remember { mutableStateOf(DpSize.Zero) }
@@ -240,7 +253,7 @@ private fun EncounterScene(
                     visibility = spot.visibility,
                 )
                 lastScore = score
-                photos += Photo(
+                val photo = Photo(
                     score = score,
                     headingDegrees = aim,
                     creatureBearing = creatureBearing,
@@ -256,6 +269,8 @@ private fun EncounterScene(
                     takenAtMillis = System.currentTimeMillis(),
                     waterBearing = waterBearing,
                 )
+                photos += photo
+                onPhoto(photo)
                 shotsLeft -= 1
                 if (shotsLeft == 0) finished = true
             },
@@ -372,6 +387,11 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "loveland-frog" -> CreatureFrames.lovelandFrog
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
     "barking-spider" -> CreatureFrames.barkingSpider
+    // Florida's own.
+    "skunk-ape" -> CreatureFrames.skunkApe
+    "two-toed-tom" -> CreatureFrames.twoToedTom
+    "pinky" -> CreatureFrames.pinky
+    "giant-penguin" -> CreatureFrames.giantPenguin
     // The ordinary animals behind false reports. A black bear is drawn as itself, not as Bigfoot.
     "black-bear" -> CreatureFrames.blackBear
     "mangy-coyote" -> CreatureFrames.mangyCoyote
@@ -656,6 +676,25 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     )
     // The Wimpus stays in the water: its crawl plays as a paddle, riding low with the gills up.
     "wimpus" -> CreatureProfile(CreatureMotion.SWIMS, 0.3f, pace = 2.0, fill = 0.29f, nearness = 0.25)
+    // Florida's. The Skunk Ape is stooped to about 1.7 m, 72 units of art, so a unit is 2.4 cm. Its
+    // planted foot slides 0.81 times as far per cycle as Bigfoot's, which covers 70 units, so it
+    // covers 57 units, 1.34 m. Tom is 1.1 m to the top of his scutes, 26 units, so his 97 units of
+    // length come to 4.1 m, near fourteen feet; each foot steps 12 units with a duty of 0.72, so a
+    // cycle covers 16.7 units, 0.71 m. Long and low like the caiman, he comes in closer than most.
+    // Pinky rears out of the river at its posts, like the kraken, with its head 3 m up. The penguin
+    // is as tall as a man, 1.9 m over 83 units, and waddles 7 units a step with a duty of 0.6:
+    // 11.7 units, 0.27 m, a cycle.
+    "skunk-ape" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 1.34, fill = 0.72f, footprint = 0.22f)
+    "two-toed-tom" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.1f,
+        strideMeters = 0.71,
+        fill = 0.26f,
+        footprint = 0.48f,
+        nearness = 0.6,
+    )
+    "pinky" -> CreatureProfile(CreatureMotion.STANDS, 3.0f, fill = 0.70f, footprint = 0.4f)
+    "giant-penguin" -> CreatureProfile(CreatureMotion.WALKS, 1.9f, strideMeters = 0.27, fill = 0.83f, footprint = 0.2f)
     // The barking spider is the size of a fist: about 9 cm to the tops of its knees, which stand
     // 38 units off the ground in its art, so a unit is 2.4 mm. Each foot steps 7 units with a duty
     // of 0.6, so a cycle covers 11.7 units, 2.8 cm. Its feet spread 45 units either side of the

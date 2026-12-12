@@ -2,6 +2,18 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.4.4
+
+- More cryptids in the south.
+- A more realistic marshland awaits!
+
+## 0.4.3
+
+- Your paper stays full all day. Solved stories go to the back of the pile and come round again with a new story about the same cryptid.
+- Papers from other states send every cryptid they report, including ones you've already met, each with its own local story.
+- When you pick a state to follow up, its paper is on top of the pile, with yours a swipe away.
+- The journal is a book now: page through the Cryptipedia as drawings and histories unlock, with tabs for your Case Log and Options.
+
 ## 0.4.2
 
 - More cryptids to track down.

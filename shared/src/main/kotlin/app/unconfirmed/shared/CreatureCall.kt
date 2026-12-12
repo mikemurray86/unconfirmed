@@ -20,6 +20,7 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_KNOCK -> ::knock
         CALL_WEEP -> ::weeping
         CALL_BARK -> ::bark
+        CALL_UNCLEAR -> ::unclear
         else -> ::rustle
     }
     private val length = when (kind) {
@@ -30,6 +31,7 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_KNOCK -> 1.6f
         CALL_WEEP -> 2.4f
         CALL_BARK -> 1.0f
+        CALL_UNCLEAR -> 2.2f
         else -> 1.8f
     }
     private var sample = 0
@@ -162,6 +164,18 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         val swell = sin(PI.toFloat() * t / length).coerceAtLeast(0f)
         val crackle = 0.6f + 0.4f * sin(2 * PI.toFloat() * 7f * t + sin(2 * PI.toFloat() * 3f * t))
         return (high - low) * swell * crackle * 3.6f
+    }
+
+    /**
+     * Something calling from too far off to make out: a low, breathy swell, twice, with no pitch or
+     * beat to it, so it sounds like nothing in particular and gives no creature away.
+     */
+    private fun unclear(t: Float): Float {
+        low += (noise() - low) * 0.03f
+        high += (low - high) * 0.2f
+        val swells = sin(PI.toFloat() * (t / length) * 2).let { it * it }
+        val fade = ((length - t) / 0.4f).coerceIn(0f, 1f)
+        return high * swells * fade * 9f
     }
 
     private companion object {

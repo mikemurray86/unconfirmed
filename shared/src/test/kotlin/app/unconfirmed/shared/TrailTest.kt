@@ -87,4 +87,35 @@ class TrailTest {
         val d = ((to - from) % 360.0 + 540.0) % 360.0 - 180.0
         return d
     }
+
+    @Test
+    fun theTrailAndFarCallsKeepQuietUntilTheirCluesTurnUp() {
+        val definition = ALL_CASES.first { case ->
+            case.clues.map { it.type }.containsAll(listOf(ClueType.TRAIL_CAM, ClueType.FOOTPRINTS, ClueType.AUDIO)) &&
+                case.answer.traits[ClueType.FOOTPRINTS] != null &&
+                case.answer.traits[ClueType.AUDIO] != null
+        }
+        val start = ActiveCase(
+            caseId = definition.id,
+            state = definition.state,
+            slot = 0,
+            bearings = listOf(0.0, 90.0, 180.0),
+            phase = CasePhase.INVESTIGATING,
+            clueTypes = listOf(ClueType.TRAIL_CAM, ClueType.FOOTPRINTS, ClueType.AUDIO),
+        )
+        assertNull(trailPrints(start, definition), "smudged before any clue")
+        assertEquals(CALL_UNCLEAR, farCallKind(start, definition))
+        val oneClue = start.copy(cluesFound = 1)
+        assertNull(trailPrints(oneClue, definition), "a trail-cam clue says nothing of the prints")
+        assertEquals(CALL_UNCLEAR, farCallKind(oneClue, definition))
+        val prints = start.copy(cluesFound = 2)
+        assertEquals(definition.answer.traits[ClueType.FOOTPRINTS], trailPrints(prints, definition))
+        assertEquals(CALL_UNCLEAR, farCallKind(prints, definition), "the call waits for its own clue")
+        val all = start.copy(cluesFound = 3)
+        assertEquals(definition.answer.traits[ClueType.AUDIO], farCallKind(all, definition))
+        val everyCall = (ALL_CASES + FALSE_REPORT_CASES).flatMap {
+            it.suspects
+        }.mapNotNull { it.traits[ClueType.AUDIO] }
+        assertTrue(CALL_UNCLEAR !in everyCall, "an unclear call is no creature's own")
+    }
 }

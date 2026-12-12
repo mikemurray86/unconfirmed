@@ -1,5 +1,7 @@
 package app.unconfirmed.shared
 
+import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.serialization.Serializable
 
 /**
@@ -106,6 +108,12 @@ data class CreaturePage(
     /** True for an ordinary animal from a false report, which has a page only once it's been met. */
     val ordinary: Boolean = false,
 ) {
+    /**
+     * The states the player has investigated it in, newest first. Only states with a report on
+     * file, so the journal never gives away where else a creature is said to be.
+     */
+    val investigatedIn: List<String> get() = entries.map { it.state }.distinct()
+
     /** Whether the player has seen through a false report about it: named it right at least once. */
     val debunked: Boolean get() = ordinary && entries.any { it.correct }
 }
@@ -153,4 +161,90 @@ fun journalPages(
             )
         }
         .sortedWith(compareBy<CreaturePage> { it.best == null }.thenByDescending { it.best })
+}
+
+/** Which of the journal's creatures the contents show. */
+enum class JournalFilter { ALL, SEEN, RUMORED, DEBUNKED }
+
+private fun JournalFilter.keeps(page: CreaturePage): Boolean = when (this) {
+    JournalFilter.ALL -> true
+    JournalFilter.SEEN -> page.best != null
+    JournalFilter.RUMORED -> page.best == null
+    JournalFilter.DEBUNKED -> page.debunked
+}
+
+/** What a heading in the contents groups: one state's creatures, those met farther off, or animals. */
+enum class SectionKind { STATE, ELSEWHERE, ORDINARY }
+
+/** A heading in the journal's contents, with the creature pages under it. [state] is set for [SectionKind.STATE]. */
+data class JournalSection(val kind: SectionKind, val state: String?, val pages: List<CreaturePage>)
+
+/**
+ * The contents of the journal, grouped: the [home] state's creatures, then each of the [open]
+ * states' in the order fame reached them, then creatures met elsewhere, then the ordinary animals
+ * from false reports. Only pages [filter] keeps are listed, and a heading left empty is dropped.
+ */
+fun journalSections(
+    pages: List<CreaturePage>,
+    home: String?,
+    open: List<String> = emptyList(),
+    filter: JournalFilter = JournalFilter.ALL,
+): List<JournalSection> {
+    val kept = pages.filter { filter.keeps(it) }
+    val (animals, creatures) = kept.partition { it.ordinary }
+    val reached = (listOfNotNull(home) + open).distinct()
+    val byState = reached.map { state ->
+        JournalSection(SectionKind.STATE, state, creatures.filter { it.state == state })
+    }
+    val elsewhere = JournalSection(SectionKind.ELSEWHERE, null, creatures.filter { it.state !in reached })
+    val ordinary = JournalSection(SectionKind.ORDINARY, null, animals)
+    return (byState + elsewhere + ordinary).filter { it.pages.isNotEmpty() }
+}
+
+/**
+ * What a creature's page shows of its [CreatureLore]: the paragraphs its best rank has unlocked, and
+ * how many are still to find.
+ */
+data class LoreView(val unlocked: List<String>, val locked: Int)
+
+/**
+ * The lore a page has earned. A rumour gets none, a sighting the first paragraph, a documented
+ * creature all but the last, and a confirmed one all of it. An ordinary animal seen through is
+ * written up in full. Null when no lore has been written for the creature.
+ */
+fun loreFor(page: CreaturePage, lore: Map<String, CreatureLore> = CREATURE_LORE): LoreView? {
+    val all = lore[page.creatureId]?.paragraphs ?: return null
+    val shown = when {
+        page.debunked -> all.size
+        else -> when (page.best) {
+            null, JournalRank.RUMORED -> 0
+            JournalRank.SIGHTED -> 1
+            JournalRank.DOCUMENTED -> all.size - 1
+            JournalRank.CONFIRMED -> all.size
+        }
+    }.coerceIn(0, all.size)
+    return LoreView(all.take(shown), all.size - shown)
+}
+
+/** One month of the case log: [month] is 1 to 12. */
+data class ReportMonth(val year: Int, val month: Int, val entries: List<JournalEntry>)
+
+/**
+ * Every report in the journal, or only those on [creatureId], newest first and grouped by the month
+ * they were filed in [zone]. (Calendar rather than java.time, which older phones the app runs on lack.)
+ */
+fun reportLog(
+    entries: List<JournalEntry>,
+    creatureId: String? = null,
+    zone: TimeZone = TimeZone.getDefault(),
+): List<ReportMonth> {
+    val calendar = Calendar.getInstance(zone)
+    return entries
+        .filter { creatureId == null || it.creatureId == creatureId }
+        .sortedByDescending { it.finishedAtMillis }
+        .groupBy {
+            calendar.timeInMillis = it.finishedAtMillis
+            calendar.get(Calendar.YEAR) to calendar.get(Calendar.MONTH) + 1
+        }
+        .map { (at, filed) -> ReportMonth(at.first, at.second, filed) }
 }

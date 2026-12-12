@@ -100,6 +100,11 @@ class SoundPlayer(private val context: Context) {
         if (enabled && wanted) soundscape.cue(cue)
     }
 
+    /** A footstep, in a voice of its own. See [Soundscape.footstep]. */
+    fun footstep(cue: FieldCue) {
+        if (enabled && wanted) soundscape.footstep(cue)
+    }
+
     /** On screen and switched on. */
     private fun audible() = enabled && wanted
 

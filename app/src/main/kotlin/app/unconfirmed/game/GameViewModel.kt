@@ -279,6 +279,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // Whether the last fix was outside every US state, with no pick of the player's own to use.
     private var outsideStates = false
 
+    // The day the paper on show was printed for, so a fix after midnight prints the next one.
+    private var printedDay: Long? = null
+
     // How far the player has gone since bait turned up on the ground ahead.
     private var baitPassedMeters = 0.0
 
@@ -332,11 +335,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val onFoot = precise && _state.value.wantsPreciseLocation
         val walked = if (onFoot) tracker.update(fix) else 0.0
         if (!onFoot) tracker.reset()
-        _state.update { it.copy(fix = fix, tooFast = onFoot && tracker.isTooFast) }
+        val tooFast = onFoot && tracker.isTooFast
+        // Nothing happens at driving speed: a creature already showing slips away unseen.
+        _state.update { it.copy(fix = fix, tooFast = tooFast, sighting = it.sighting && !tooFast) }
         updateState(fix)
         val case = _state.value.activeCase
         when {
-            case == null -> offerCases()
+            // Once the paper's printed, it's only printed again for a new day: a new cell or state
+            // reprints it from updateState, and every other change from wherever it's made.
+            case == null -> if (_state.value.status !is WorldStatus.ChoosingCase || today() != printedDay) offerCases()
             case.phase == CasePhase.INVESTIGATING && walked > 0 ->
                 saveCase(walkOn(case.copy(walkedMeters = case.walkedMeters + walked), walked))
         }
@@ -634,6 +641,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun engageSighting() {
         val case = _state.value.activeCase ?: return
         if (!_state.value.sighting || case.phase != CasePhase.INVESTIGATING) return
+        // On foot at driving speed the encounter waits; scouting is fine, as a passenger might be.
+        if (_state.value.tooFast && !_state.value.scouting) return
         _state.update { it.copy(sighting = false) }
         learn(Tip.SIGHTING)
         saveCase(case.copy(phase = CasePhase.ENCOUNTER, sightingMeters = 0.0))
@@ -671,20 +680,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 // nor is another story about the same creature.
                 val paused = current.pausedCases.map { it.caseId }.toSet()
                 val pausedCreatures = paused.mapNotNull { caseById(it)?.answerId }.toSet()
-                val day = dayWindow(System.currentTimeMillis())
+                val day = today()
+                printedDay = day
                 val edition = editionSeed(day, prefs.getInt(KEY_SLOT, 0))
-                // The day's paper holds steady. A creature followed up from it today, or set aside,
-                // gives its place to the next in the day's draw.
+                // The day's paper holds steady. A creature set aside gives its place to the next in
+                // the day's draw. One followed up from it today goes to the back of the draw, so it
+                // comes round again once the rest have run and a small state's paper stays full.
                 val papers = paperSeed(day)
                 // With false reports on, every paper can carry them: the player's own and the wire's.
                 val local = runToday(
                     paperCases(currentState, current.falseReports),
                     papers xor currentState.hashCode().toLong(),
-                    skip = pausedCreatures + solvedOn(current.journal, currentState, day),
+                    skip = pausedCreatures,
+                    solved = solvedOn(current.journal, currentState, day),
                 )
                 // Past what the wire can carry, the player picks one state's paper for the day. A pick
-                // of a state with nothing left to send is asked again.
-                val sending = sendingStates(currentState, fame.open, current.journal, current.falseReports)
+                // of a state with nothing to send is asked again. Other states send every creature
+                // they report, met or not, and refill the same way the home paper does.
+                val sending = sendingStates(currentState, fame.open, current.falseReports)
                 val choosing = sending.size > MAX_WIRE_PAPERS
                 val pick = if (choosing) wirePickFor(day)?.takeIf { it.isEmpty() || it in sending } else null
                 val wire = when {
@@ -693,11 +706,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         fame.open,
                         current.journal,
                         papers,
+                        day,
                         falseReports = current.falseReports,
+                        skip = pausedCreatures,
                     )
                     pick.isNullOrEmpty() -> emptyList()
-                    else -> wireFrom(pick, current.journal, papers, current.falseReports)
-                }.filter { it.answerId !in pausedCreatures }
+                    else -> wireFrom(pick, current.journal, papers, day, current.falseReports, pausedCreatures)
+                }
                 val elsewhere = if (BuildConfig.DEBUG && current.debugAllStates) {
                     (ALL_CASES + if (current.falseReports) FALSE_REPORT_CASES else emptyList())
                         .filter { it !in local && it !in wire && it.id !in paused }
@@ -724,6 +739,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (status != current.status) _state.update { it.copy(status = status) }
     }
+
+    /** The day it is by the phone's own clock and time zone. See [dayWindow]. */
+    private fun today(): Long = dayWindow(System.currentTimeMillis())
 
     /** The state picked to hear from on [day], "" for the player's own paper only, or null if none yet. */
     private fun wirePickFor(day: Long): String? = prefs.getString(KEY_WIRE_PICK, null)
@@ -787,7 +805,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Hears from [state]'s paper for the rest of the day, or only the player's own for null. */
     fun pickWireState(state: String?) {
-        val day = dayWindow(System.currentTimeMillis())
+        val day = today()
         prefs.edit { putString(KEY_WIRE_PICK, "$day:${state.orEmpty()}") }
         offerCases()
     }
@@ -803,7 +821,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val seed = caseSeed(cell, weekWindow(System.currentTimeMillis()), slot)
         // Kept as the paper printed it, even if the day has turned over since the page was drawn.
         val headline = (current.status as? WorldStatus.ChoosingCase)?.headlines?.get(caseId)
-            ?: pickHeadline(definition, editionSeed(dayWindow(System.currentTimeMillis()), slot))
+            ?: pickHeadline(definition, editionSeed(today(), slot))
         saveCase(
             ActiveCase(
                 caseId = definition.id,
@@ -912,6 +930,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (case.phase != CasePhase.ENCOUNTER) return
         val shot = case.copy(photoScore = photos.maxOfOrNull { it.score } ?: 0, photos = photos)
         if (shot.deductionId != null) file(shot) else saveCase(shot.copy(phase = CasePhase.NAMING))
+    }
+
+    /**
+     * Keeps a photo the moment it's taken, so an encounter closed partway through comes back with
+     * that film already used rather than a fresh roll.
+     */
+    fun keepPhoto(photo: Photo) {
+        val case = _state.value.activeCase ?: return
+        if (case.phase != CasePhase.ENCOUNTER) return
+        saveCase(case.copy(photos = case.photos + photo))
     }
 
     /** Names the creature the player photographed, and files the case in the journal. */

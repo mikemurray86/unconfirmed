@@ -326,6 +326,8 @@ dl.traits dt{color:var(--soft)}
 dl.traits dd{margin:0}
 .empty{color:var(--soft);padding:24px 0}
 g[hidden]{display:none}
+/* Cards are flex boxes, which would otherwise override the hidden attribute the filters set. */
+[hidden]{display:none !important}
 @media (prefers-reduced-motion: reduce){.card.flash{outline-width:2px}}
 </style>
 </head>

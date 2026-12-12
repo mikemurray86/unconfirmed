@@ -36,6 +36,12 @@ internal const val CALL_WEEP = "weep"
 /** A short, gruff bark from down low, like a small dog's: the barking spider. */
 internal const val CALL_BARK = "bark"
 
+/**
+ * Not any creature's trait: a call heard from too far off to make out, played before the player
+ * has found the audio clue that says what the creature sounds like. See [farCallKind].
+ */
+const val CALL_UNCLEAR = "unclear"
+
 internal const val CAM_LOW = "low"
 internal const val CAM_UPRIGHT = "upright"
 internal const val CAM_SHADOW = "shadow"
@@ -67,6 +73,9 @@ internal const val SKETCH_FROG = "frog"
 
 /** A round, hairy body on eight jointed legs: the barking spider. */
 internal const val SKETCH_SPIDER = "spider"
+
+/** A fat, upright bird with flippers for wings: Florida's giant penguin. */
+internal const val SKETCH_PENGUIN = "penguin"
 
 internal const val SAMPLE_HAIR = "hair"
 internal const val SAMPLE_SLIME = "slime"

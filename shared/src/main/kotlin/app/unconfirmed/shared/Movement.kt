@@ -31,6 +31,9 @@ class MovementTracker {
     private var firstFastMillis = 0L
     private var lastFastMillis = 0L
 
+    // Where the last speed measured from positions started: see measuredSpeed.
+    private var speedBase: LocationFix? = null
+
     var isTooFast = false
         private set
 
@@ -38,7 +41,7 @@ class MovementTracker {
     fun update(fix: LocationFix): Double {
         val last = previous
         if (last != null && fix.timeMillis <= last.timeMillis) return 0.0
-        updateSpeedBlock(fix, last)
+        updateSpeedBlock(fix)
         previous = fix
         if (fix.accuracyMeters > MAX_USABLE_ACCURACY_METERS) return 0.0
 
@@ -87,20 +90,12 @@ class MovementTracker {
         smoothed = null
         anchor = null
         fastReadings = 0
+        speedBase = null
         isTooFast = false
     }
 
-    private fun updateSpeedBlock(fix: LocationFix, last: LocationFix?) {
-        val measured = if (last !=
-            null
-        ) {
-            distanceMeters(last.point, fix.point) / ((fix.timeMillis - last.timeMillis) / 1000.0)
-        } else {
-            0.0
-        }
-        val reliableMeasured = fix.accuracyMeters <= MAX_USABLE_ACCURACY_METERS &&
-            (last?.accuracyMeters ?: Double.MAX_VALUE) <= MAX_USABLE_ACCURACY_METERS
-        val speed = fix.speedMetersPerSecond ?: if (reliableMeasured) measured else 0.0
+    private fun updateSpeedBlock(fix: LocationFix) {
+        val speed = fix.speedMetersPerSecond ?: measuredSpeed(fix) ?: return
 
         if (speed > MAX_PLAY_SPEED) {
             if (fastReadings == 0) firstFastMillis = fix.timeMillis
@@ -112,6 +107,26 @@ class MovementTracker {
             fastReadings = 0
             if (isTooFast && fix.timeMillis - lastFastMillis >= SLOW_DOWN_MILLIS) isTooFast = false
         }
+    }
+
+    /**
+     * The speed between positions, for a phone whose fixes carry none, or null between
+     * measurements. Positions wander by their accuracy from one second to the next, which would
+     * read as a sprint, so it's measured over at least [SPEED_MEASURE_SECONDS] and only from what
+     * the move clears of both fixes' error. An unusable fix reads as standing still.
+     */
+    private fun measuredSpeed(fix: LocationFix): Double? {
+        if (fix.accuracyMeters > MAX_USABLE_ACCURACY_METERS) return 0.0
+        val base = speedBase
+        if (base == null) {
+            speedBase = fix
+            return null
+        }
+        val seconds = (fix.timeMillis - base.timeMillis) / 1000.0
+        if (seconds < SPEED_MEASURE_SECONDS) return null
+        speedBase = fix
+        val moved = distanceMeters(base.point, fix.point) - base.accuracyMeters - fix.accuracyMeters
+        return moved.coerceAtLeast(0.0) / seconds
     }
 
     private fun LocationFix.hasTrustedSpeed(): Boolean {
@@ -129,6 +144,7 @@ class MovementTracker {
         const val MAX_SPEED_GAP_SECONDS = 10.0 // Longer gaps fall back to the distance moved.
         const val CONFIRM_FAST_MILLIS = 3_000L
         const val SLOW_DOWN_MILLIS = 15_000L
+        const val SPEED_MEASURE_SECONDS = 10.0
     }
 }
 

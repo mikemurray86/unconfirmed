@@ -19,3 +19,9 @@ dependencies {
     api(libs.kotlinx.serialization.json)
     testImplementation(kotlin("test-junit"))
 }
+
+// The paper's day follows the phone's time zone (see dayWindow), so the tests pin one: a machine's
+// own zone must never decide whether they pass.
+tasks.test {
+    systemProperty("user.timezone", "UTC")
+}

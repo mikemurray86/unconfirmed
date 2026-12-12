@@ -91,7 +91,9 @@ import app.unconfirmed.shared.Weather
 import app.unconfirmed.shared.WitnessFigure
 import app.unconfirmed.shared.camMetersLeft
 import app.unconfirmed.shared.canPause
+import app.unconfirmed.shared.clueFound
 import app.unconfirmed.shared.compassPoint
+import app.unconfirmed.shared.farCallKind
 import app.unconfirmed.shared.farCallLevel
 import app.unconfirmed.shared.farCallSeconds
 import app.unconfirmed.shared.foundClues
@@ -99,6 +101,7 @@ import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
 import app.unconfirmed.shared.nextHint
 import app.unconfirmed.shared.recorderMetersLeft
+import app.unconfirmed.shared.trailPrints
 import app.unconfirmed.shared.traitOf
 import app.unconfirmed.shared.walkingTension
 import java.util.Locale
@@ -348,7 +351,8 @@ fun InvestigationScreen(
     }
     // Now and then, once the case has warmed up, the creature calls from far off: more often and
     // nearer the closer it feels. Close enough, and the phone gives a heartbeat with it.
-    val callKind = definition.answer.traits[ClueType.AUDIO] ?: "silent"
+    // Too faint to place until the audio clue has turned up, so it never says more than the clues.
+    val callKind = farCallKind(case, definition)
     val latestFelt by rememberUpdatedState(felt)
     val busy by rememberUpdatedState(state.sighting || state.recording || shownSign != null || state.scare)
     LaunchedEffect(investigating) {
@@ -457,7 +461,9 @@ fun InvestigationScreen(
                 trail = hint?.let {
                     SceneTrail(
                         bearing = it,
-                        prints = definition.answer.traits[ClueType.FOOTPRINTS],
+                        // Smudged until the footprints clue turns up, so the trail gives nothing away.
+                        prints = trailPrints(case, definition),
+                        smudged = !clueFound(case, definition, ClueType.FOOTPRINTS),
                         freshness = (heatOf(case, definition) / MAX_HEAT).toFloat(),
                         seed = (definition.id.hashCode().toLong() shl 8) + case.cluesFound,
                     )

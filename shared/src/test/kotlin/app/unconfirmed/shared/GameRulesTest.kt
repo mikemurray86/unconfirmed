@@ -1,5 +1,6 @@
 package app.unconfirmed.shared
 
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,6 +109,14 @@ class GameRulesTest {
         tracker.update(fix(0.0, 0))
         tracker.update(fix(400.0, 3))
         tracker.update(fix(400.0, 6))
+        assertFalse(tracker.isTooFast)
+    }
+
+    @Test
+    fun gpsWanderWithoutASpeedIsNotDriving() {
+        // A phone that reports no speed, standing still, its fix jumping 20 m each second.
+        val tracker = MovementTracker()
+        repeat(40) { second -> tracker.update(fix(if (second % 2 == 0) 0.0 else 20.0, second, accuracy = 15.0)) }
         assertFalse(tracker.isTooFast)
     }
 
@@ -285,13 +294,66 @@ class GameRulesTest {
         val paper = runToday(cases, day)
         assertEquals(PAPER_STORIES, paper.size)
         val solved = paper[1].answerId
-        val after = runToday(cases, day, skip = setOf(solved))
+        val after = runToday(cases, day, solved = listOf(paper[1].id))
         assertEquals(PAPER_STORIES, after.size, "the paper stays full")
-        assertFalse(after.any { it.answerId == solved }, "the solved creature is gone")
+        assertFalse(after.any { it.answerId == solved }, "the solved creature waits behind the rest")
         assertEquals(paper - paper[1], after.take(PAPER_STORIES - 1), "the rest stay as they were")
         val fill = after.last()
         assertTrue(fill.answerId !in paper.map { it.answerId }, "a creature that didn't run fills in")
         assertEquals(fill, runToday(cases, day, limit = PAPER_STORIES + 1).last(), "it's the next in the day's draw")
+    }
+
+    @Test
+    fun aSmallStatesPaperStaysFullAsStoriesAreSolved() {
+        val (state, cases) = ALL_CASES.groupBy { it.state }
+            .entries.first { (_, cases) -> cases.map { it.answerId }.distinct().size in 2..PAPER_STORIES }
+        val day = paperSeed(9L)
+        val paper = runToday(cases, day)
+        val first = paper[0]
+        val second = paper[1]
+        val after = runToday(cases, day, solved = listOf(first.id, second.id))
+        assertEquals(paper.size, after.size, "$state's paper stays full")
+        assertEquals(
+            listOf(first.answerId, second.answerId),
+            after.takeLast(2).map { it.answerId },
+            "solved ones go to the back, oldest first",
+        )
+        assertEquals(paper.drop(2), after.dropLast(2), "the rest move up")
+        // Every creature has a second story in its state, so a solved one comes back with a new one.
+        assertTrue(after.none { it.id == first.id || it.id == second.id }, "solved stories come back as new ones")
+        val paused = runToday(cases, day, skip = setOf(first.answerId), solved = listOf(second.id))
+        assertFalse(paused.any { it.answerId == first.answerId }, "a paused creature stays off the paper")
+        assertEquals(second.answerId, paused.last().answerId)
+    }
+
+    @Test
+    fun aCreatureWithEveryStorySolvedRunsTheOldestAgain() {
+        val cases = casesIn("WV")
+        val day = paperSeed(9L)
+        val creature = runToday(cases, day).first().answerId
+        val stories = cases.filter { it.answerId == creature }.map { it.id }
+        val after = runToday(cases, day, limit = Int.MAX_VALUE, solved = stories)
+        assertEquals(stories.first(), after.last().id, "the story followed up longest ago comes round first")
+        val again = runToday(cases, day, limit = Int.MAX_VALUE, solved = stories.drop(1) + stories.first())
+        assertEquals(stories[1], again.last().id)
+        // Followed up A, then B, then A again: B was followed up longest ago, so it's B's turn.
+        val twice = runToday(cases, day, limit = Int.MAX_VALUE, solved = stories + stories.first())
+        assertEquals(stories[1], twice.last().id, "a story followed up again today goes to the back")
+    }
+
+    @Test
+    fun thePapersDayTurnsOverAtLocalMidnight() {
+        val pacific = TimeZone.getTimeZone("America/Los_Angeles")
+        // 11 December 2026: 9 am and 8 pm in Los Angeles, the second already the 12th in Greenwich.
+        val morning = 1_797_008_400_000L
+        val evening = morning + 11 * 3_600_000L
+        assertEquals(dayWindow(morning, pacific), dayWindow(evening, pacific), "one day all day long")
+        assertTrue(dayWindow(evening, TimeZone.getTimeZone("UTC")) > dayWindow(morning, TimeZone.getTimeZone("UTC")))
+        assertEquals(
+            dayWindow(morning, pacific) + 1,
+            dayWindow(evening + 4 * 3_600_000L, pacific),
+            "new after midnight",
+        )
     }
 
     @Test
@@ -318,8 +380,9 @@ class GameRulesTest {
             finishedAtMillis = at,
         )
         val journal = listOf(entry(wv, noon), entry(wv, noon - 86_400_000), entry(pa, noon))
-        assertEquals(setOf(wv.answerId), solvedOn(journal, "WV", day))
-        assertTrue(solvedOn(journal, "WV", day + 1).isEmpty(), "yesterday's paper is yesterday's")
+        val utc = TimeZone.getTimeZone("UTC")
+        assertEquals(listOf(wv.id), solvedOn(journal, "WV", day, utc))
+        assertTrue(solvedOn(journal, "WV", day + 1, utc).isEmpty(), "yesterday's paper is yesterday's")
     }
 
     @Test

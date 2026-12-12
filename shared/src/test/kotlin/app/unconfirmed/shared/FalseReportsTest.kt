@@ -82,12 +82,12 @@ class FalseReportsTest {
         val state = FALSE_REPORT_CASES.first().state
         val hoaxes = falseReportsIn(state).map { it.id }.toSet()
         val editions = 0L until 40L
-        val off = editions.flatMap { wireFrom(state, emptyList(), it) }
+        val off = editions.flatMap { wireFrom(state, emptyList(), it, it) }
         assertTrue(off.none { it.isFalseReport }, "a false report came over the wire with the setting off")
-        val on = editions.flatMap { wireFrom(state, emptyList(), it, falseReports = true) }
+        val on = editions.flatMap { wireFrom(state, emptyList(), it, it, falseReports = true) }
         assertTrue(on.any { it.id in hoaxes }, "no false report ever came over the wire")
         assertTrue(on.filter { it.isFalseReport }.all { it.state == state }, "a state sent another's false report")
-        val wired = editions.flatMap { wireCases(null, listOf(state), emptyList(), it, falseReports = true) }
+        val wired = editions.flatMap { wireCases(null, listOf(state), emptyList(), it, it, falseReports = true) }
         assertTrue(wired.any { it.isFalseReport })
     }
 }

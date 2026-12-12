@@ -30,6 +30,9 @@ enum class FieldCue {
 
     /** The creature lunging at the player: a hard hit and a clashing shriek, far louder than the rest. */
     SCARE,
+
+    /** The player wading through a bog pool, a stride at a time. */
+    SLOSH,
 }
 
 /** The cue a sign makes as it catches the player's ear. */
@@ -60,11 +63,13 @@ internal class FieldCueSound(private val cue: FieldCue, private val rate: Float,
         FieldCue.HOOVES -> 1.6f
         FieldCue.CHITTER -> 1.1f
         FieldCue.SCARE -> 1.6f
+        FieldCue.SLOSH -> 0.9f
     }
     private var sample = 0
     private var phase = 0f
     private var low = 0f
     private var high = 0f
+    private var deep = 0f
 
     val done: Boolean get() = sample / rate >= length
 
@@ -80,6 +85,7 @@ internal class FieldCueSound(private val cue: FieldCue, private val rate: Float,
             FieldCue.HOOVES -> hooves(t)
             FieldCue.CHITTER -> chitter(t)
             FieldCue.SCARE -> scare(t)
+            FieldCue.SLOSH -> slosh(t)
         }
         return sound * CUE_LEVEL
     }
@@ -166,6 +172,36 @@ internal class FieldCueSound(private val cue: FieldCue, private val rate: Float,
     }
 
     /**
+     * One stride through shallow water, a foot at a time: each goes in with a wet slap, the water
+     * washes round the leg as it pulls out, and a few bubbles plop up behind it.
+     */
+    private fun slosh(t: Float): Float {
+        val n = noise()
+        high += (n - high) * 0.5f
+        low += (high - low) * 0.12f
+        deep += (n - deep) * 0.05f
+        var out = 0f
+        // Plain indexed loops over arrays: this runs for every sample, so it mustn't allocate.
+        for (step in SLOSH_STEP_AT.indices) {
+            val level = SLOSH_STEP_LEVEL[step]
+            val u = t - SLOSH_STEP_AT[step]
+            if (u < 0f || u > SLOSH_STEP_LENGTH) continue
+            val slap = (high - low) * (u / 0.012f).coerceAtMost(1f) * exp(-u * 11f) * 3.2f
+            val wash = deep * sin(PI.toFloat() * u / SLOSH_STEP_LENGTH) * 2.4f
+            var bubbles = 0f
+            for (k in SLOSH_BUBBLES.indices) {
+                val v = u - SLOSH_BUBBLES[k]
+                if (v < 0f || v > 0.05f) continue
+                // Each one's pitch rises as it bursts.
+                val from = 280f + 90f * k
+                bubbles += sin(2 * PI.toFloat() * from * (v + 15f * v * v)) * exp(-v * 70f) * 0.9f
+            }
+            out += (slap + wash + bubbles) * level
+        }
+        return out
+    }
+
+    /**
      * A sting: a heavy low thump and a burst of noise all at once, under two shrieks a little out
      * of tune with each other, swooping down as they die away.
      */
@@ -187,5 +223,15 @@ internal class FieldCueSound(private val cue: FieldCue, private val rate: Float,
         const val SCARE_GAIN = 1.5f
 
         const val CUE_LEVEL = 0.32f
+
+        /** When each foot of a wading stride goes in, in seconds, and how hard. */
+        val SLOSH_STEP_AT = floatArrayOf(0.02f, 0.46f)
+        val SLOSH_STEP_LEVEL = floatArrayOf(1f, 0.8f)
+
+        /** When each bubble plops up after a foot goes in, in seconds. */
+        val SLOSH_BUBBLES = floatArrayOf(0.07f, 0.15f, 0.24f)
+
+        /** How long each foot's slosh lasts, in seconds. */
+        const val SLOSH_STEP_LENGTH = 0.42f
     }
 }

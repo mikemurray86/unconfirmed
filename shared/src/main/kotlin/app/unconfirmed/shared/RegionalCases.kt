@@ -30,8 +30,8 @@ private val UPPER_SOUTH = setOf("VA", "NC", "TN", "KY", "WV")
 
 /**
  * MT, WA, CA, WY and TX have their own Bigfoot. AZ and NM have the Mogollon Monster, the
- * Southwest's Bigfoot, with the same traits. Alaska has its reports too, from the Yukon–Kuskokwim
- * Delta to the North Slope.
+ * Southwest's Bigfoot, with the same traits. Florida has Bigfoot reports as well as its own Skunk
+ * Ape. Alaska has its reports too, from the Yukon–Kuskokwim Delta to the North Slope.
  */
 internal val WIDE_BIGFOOT = RegionalCreature(
     Suspect(

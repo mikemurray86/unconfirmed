@@ -1,14 +1,15 @@
 package app.unconfirmed.game.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -16,12 +17,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.unconfirmed.game.LocalSound
@@ -30,11 +30,13 @@ import app.unconfirmed.shared.fameTitle
 import app.unconfirmed.shared.stateName
 
 /**
- * The game's settings, on a page at the back of the field journal: sound, traveler mode and where
- * the traveler is reading the paper from, and the way to About and to requesting a cryptid.
+ * The game's settings, on the page at the back of the journal, behind the Options bookmark: sound,
+ * traveler mode and where the traveler is reading the paper from, and the way to About and to
+ * requesting a cryptid.
  */
 @Composable
-fun OptionsScreen(
+fun OptionsPage(
+    side: PageSide,
     travelerMode: Boolean,
     visitingState: String?,
     homeState: String?,
@@ -60,64 +62,58 @@ fun OptionsScreen(
     debugFameLevel: Pair<Int?, (Int?) -> Unit>? = null,
     /** Debug builds only: whether every state's papers are printed, and how to flip it. */
     debugAllStates: Pair<Boolean, (Boolean) -> Unit>? = null,
-    onBack: () -> Unit,
 ) {
-    BackHandler(onBack = onBack)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .desk()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .readable()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        InkButton("← Back to the journal", onBack, fill = Paper)
-        PaperSheet(seed = 44, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .ruledLines(margin = 32.dp)
-                    .padding(start = 40.dp, end = 16.dp, top = 16.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text("Options", fontFamily = HandFont, fontSize = 32.sp, lineHeight = 36.sp)
+    BookPage(side, CRYPTIPEDIA, "Options", folio = null) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = PAGE_END),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                SmallCaps("Options", size = 22, spacing = 3f, bold = true, textAlign = TextAlign.Center)
+                BookItalic(
+                    "Being the author's arrangements for the work",
+                    size = 13,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
 
-                LocalSound.current?.let { sound ->
-                    Setting("Sound", "The sounds of the night, and a chime when a clue turns up.", sound.enabled) {
-                        sound.turnOn(it)
-                    }
+            RubricHeading("In the Field")
+            LocalSound.current?.let { sound ->
+                Setting("Sound", "The sounds of the night, and a chime when a clue turns up.", sound.enabled) {
+                    sound.turnOn(it)
                 }
+            }
+            Setting(
+                "Jump scares",
+                "Once in a long while, something lunges out at you. Turn this off if you'd rather " +
+                    "not be startled while you walk.",
+                jumpScares,
+                onJumpScares,
+            )
+            Setting(
+                "False reports",
+                "Some stories in the papers, yours and the wire's, turn out to be an ordinary animal: " +
+                    "a bear, a coyote, a crane. The field guide lists them too, and naming the wrong one " +
+                    "costs you, either way.",
+                falseReports,
+                onFalseReports,
+            )
 
-                onChangeHome?.let { HomePicker(homeState, it) }
-                onUseLocation?.let { PencilLink("Use my location instead", it) }
+            RubricHeading("Whereabouts")
+            onChangeHome?.let { HomePicker(homeState, it) }
+            onUseLocation?.let { CrossReference("Use my location instead →", it) }
+            Setting(
+                "Traveler mode",
+                "Read another state's paper and take its cases as if you were there. Clues still " +
+                    "turn up by walking wherever you really are.",
+                travelerMode,
+                onTravelerMode,
+            )
+            if (travelerMode) TravelPicker(visitingState, homeState, onChooseTravel)
 
-                Setting(
-                    "Traveler mode",
-                    "Read another state's paper and take its cases as if you were there. Clues still " +
-                        "turn up by walking wherever you really are.",
-                    travelerMode,
-                    onTravelerMode,
-                )
-                if (travelerMode) TravelPicker(visitingState, homeState, onChooseTravel)
-
-                Setting(
-                    "Jump scares",
-                    "Once in a long while, something lunges out at you. Turn this off if you'd rather " +
-                        "not be startled while you walk.",
-                    jumpScares,
-                    onJumpScares,
-                )
-
-                Setting(
-                    "False reports",
-                    "Some stories in the papers, yours and the wire's, turn out to be an ordinary animal: " +
-                        "a bear, a coyote, a crane. The field guide lists them too, and naming the wrong one " +
-                        "costs you, either way.",
-                    falseReports,
-                    onFalseReports,
-                )
-
+            if (debugWalkButton != null || debugAllStates != null || debugFameLevel != null) {
+                RubricHeading("For the Printer")
                 debugWalkButton?.let { (shown, setShown) ->
                     Setting("Debug: +25m button", "Counts as walking 25 m, to play sitting down.", shown, setShown)
                 }
@@ -130,10 +126,13 @@ fun OptionsScreen(
                     )
                 }
                 debugFameLevel?.let { (level, setLevel) -> DebugFamePicker(level, setLevel) }
+            }
 
-                onShowTips?.let { PencilLink("Show the field tips again", it) }
-                onOpenRequest?.let { PencilLink("Request a cryptid", it) }
-                PencilLink("About Unconfirmed", onOpenAbout)
+            RubricHeading("See Also")
+            Column {
+                onShowTips?.let { CrossReference("Show the field tips again →", it) }
+                onOpenRequest?.let { CrossReference("Request a cryptid →", it) }
+                CrossReference("About Unconfirmed →", onOpenAbout)
             }
         }
     }
@@ -148,17 +147,11 @@ private fun DebugFamePicker(level: Int?, onChange: (Int?) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Debug: fame", fontFamily = HandFont, fontSize = 22.sp)
-            Text(
-                level?.let { "Level $it, ${fameTitle(it)}" } ?: "From the journal",
-                fontFamily = HandFont,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                color = BluePencil,
-            )
+            SettingName("Debug: fame")
+            BookItalic(level?.let { "Level $it, ${fameTitle(it)}" } ?: "From the journal", size = 13)
         }
-        InkButton("−", { onChange(level?.let { if (it == 0) null else it - 1 }) }, fill = Paper)
-        InkButton("+", { onChange(((level ?: -1) + 1).coerceAtMost(TOP_FAME_LEVEL)) }, fill = Paper)
+        PrintedButton("−") { onChange(level?.let { if (it == 0) null else it - 1 }) }
+        PrintedButton("+") { onChange(((level ?: -1) + 1).coerceAtMost(TOP_FAME_LEVEL)) }
     }
 }
 
@@ -173,19 +166,20 @@ private fun Setting(name: String, note: String, on: Boolean, onChange: (Boolean)
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(name, fontFamily = HandFont, fontSize = 22.sp)
-            Text(note, fontFamily = HandFont, fontSize = 16.sp, lineHeight = 20.sp, color = BluePencil)
+            SettingName(name)
+            BookItalic(note, size = 13, color = Ink.copy(alpha = 0.7f))
         }
         Switch(
             checked = on,
             // The whole row toggles it, so the switch itself is only a picture of the setting.
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Paper,
-                checkedTrackColor = BluePencil,
-                uncheckedThumbColor = Ink.copy(alpha = 0.6f),
-                uncheckedTrackColor = Paper,
-                uncheckedBorderColor = Ink.copy(alpha = 0.6f),
+                checkedThumbColor = BookPaper,
+                checkedTrackColor = Rubric,
+                checkedBorderColor = Rubric,
+                uncheckedThumbColor = Ink.copy(alpha = 0.5f),
+                uncheckedTrackColor = BookPaper,
+                uncheckedBorderColor = Ink.copy(alpha = 0.5f),
             ),
         )
     }
@@ -194,16 +188,14 @@ private fun Setting(name: String, note: String, on: Boolean, onChange: (Boolean)
 /** The home state the player picked, with no location to find it from, and the way to change it. */
 @Composable
 private fun HomePicker(home: String?, onChange: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("You're in", fontFamily = HandFont, fontSize = 22.sp)
-        Text(
+    Column {
+        SettingName("Home")
+        BookItalic(
             "You picked this. Once your location can show your state, that takes over.",
-            fontFamily = HandFont,
-            fontSize = 16.sp,
-            lineHeight = 20.sp,
-            color = BluePencil,
+            size = 13,
+            color = Ink.copy(alpha = 0.7f),
         )
-        InkButton("${home?.let(::stateName) ?: "Outside the United States"}  · change", onChange, fill = Card)
+        CrossReference("${home?.let(::stateName) ?: "Outside the United States"} · change →", onChange)
     }
 }
 
@@ -211,23 +203,29 @@ private fun HomePicker(home: String?, onChange: () -> Unit) {
 @Composable
 private fun TravelPicker(visiting: String?, home: String?, onChoose: () -> Unit) {
     val homeLabel = home?.let { "Home (${stateName(it)})" } ?: "Home"
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Reading the paper from", fontFamily = HandFont, fontSize = 18.sp)
-        InkButton("${visiting?.let(::stateName) ?: homeLabel}  · change", onChoose, fill = Card)
+    Column {
+        BookItalic("Reading the paper from", size = 13, color = Ink.copy(alpha = 0.7f))
+        CrossReference("${visiting?.let(::stateName) ?: homeLabel} · change →", onChoose)
     }
 }
 
-/** A page of the journal to turn to, written as an underlined note. */
+/** A setting's name, printed in the book face. */
 @Composable
-private fun PencilLink(text: String, onClick: () -> Unit) {
-    Text(
-        "$text →",
-        fontFamily = HandFont,
-        fontSize = 20.sp,
-        color = RedPencil,
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier
+private fun SettingName(name: String) {
+    Text(name, fontFamily = BookFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
+}
+
+/** A small printed box to press, for stepping a number up or down. */
+@Composable
+private fun PrintedButton(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
-    )
+            .padding(6.dp)
+            .border(0.8.dp, Ink.copy(alpha = 0.6f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, fontFamily = BookFont, fontSize = 18.sp, color = Ink)
+    }
 }

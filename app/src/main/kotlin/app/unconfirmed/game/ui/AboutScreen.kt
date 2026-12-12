@@ -50,6 +50,11 @@ private val FONTS = listOf(
         "licenses/patrick-hand-ofl-1.1.txt",
         "Open Font License for Patrick Hand",
     ),
+    FontCredit(
+        "Libre Baskerville by Impallari Type, licensed under the SIL Open Font License, Version 1.1.",
+        "licenses/libre-baskerville-ofl-1.1.txt",
+        "Open Font License for Libre Baskerville",
+    ),
 )
 
 /** Version, data credits and open-source licences. MET Norway's licence requires the weather credit. */

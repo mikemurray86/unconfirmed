@@ -1,5 +1,6 @@
 package app.unconfirmed.shared
 
+import java.util.TimeZone
 import kotlin.math.floor
 import kotlinx.serialization.Serializable
 
@@ -22,7 +23,12 @@ data class Cell(val x: Int, val y: Int) {
 
 private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
 
-fun dayWindow(epochMillis: Long): Long = Math.floorDiv(epochMillis, MILLIS_PER_DAY)
+/**
+ * The day [epochMillis] falls on by the phone's own clock in [zone], counted from 1 January 1970, so
+ * the paper turns over at the player's midnight rather than at midnight in Greenwich.
+ */
+fun dayWindow(epochMillis: Long, zone: TimeZone = TimeZone.getDefault()): Long =
+    Math.floorDiv(epochMillis + zone.getOffset(epochMillis), MILLIS_PER_DAY)
 
 /** Seeds the front page's headlines: a new edition every day, and again after each case taken. */
 fun editionSeed(day: Long, slot: Int): Long = SeededRandom(paperSeed(day) xor slot.toLong()).nextLong()

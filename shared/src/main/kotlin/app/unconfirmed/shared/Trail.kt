@@ -27,6 +27,29 @@ fun suggestedBearings(seed: Long, count: Int): List<Double> {
 /** The direction hint for the next clue, or null once every clue is found. */
 fun nextHint(case: ActiveCase): Double? = case.bearings.getOrNull(case.cluesFound)
 
+/** Whether [case] has turned up its clue of [type] yet. */
+fun clueFound(case: ActiveCase, definition: CaseDefinition, type: ClueType): Boolean =
+    foundClues(case, definition).any { it.type == type }
+
+/**
+ * What the prints in the trail ahead look like on [case]: the creature's own, as its footprints
+ * clue gives them, once that clue has turned up, or null until then, while they're only smudges.
+ * The trail shows the way, and must never give away a clue the player hasn't found.
+ */
+fun trailPrints(case: ActiveCase, definition: CaseDefinition): String? =
+    if (clueFound(case, definition, ClueType.FOOTPRINTS)) definition.answer.traits[ClueType.FOOTPRINTS] else null
+
+/**
+ * The call the player hears from far off on [case], and on the recorder: the creature's own once
+ * its audio clue has turned up, and until then [CALL_UNCLEAR], too faint to say what made it.
+ */
+fun farCallKind(case: ActiveCase, definition: CaseDefinition): String =
+    if (clueFound(case, definition, ClueType.AUDIO)) {
+        definition.answer.traits[ClueType.AUDIO] ?: CALL_NONE
+    } else {
+        CALL_UNCLEAR
+    }
+
 /** How far apart one foot's print is from the next, in metres, along a creature's trail. */
 const val TRAIL_STRIDE = 1.4
 

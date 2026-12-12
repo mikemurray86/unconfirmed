@@ -1,5 +1,6 @@
 package app.unconfirmed.shared
 
+import java.util.TimeZone
 import kotlinx.serialization.Serializable
 
 enum class ClueType(val title: String) {
@@ -145,24 +146,52 @@ const val PAPER_STORIES = 5
  * The stories a paper runs from [cases]: one for each creature, and at most [limit] of them. [day]
  * (see [paperSeed]) draws which creatures make the paper, the order they're printed in, and which
  * story runs when a creature has more than one, so the paper holds steady all day and is new the
- * next. A creature in [skip] gives up its place to the next one in the day's draw, so when the
- * player solves a story, one that didn't make the paper fills the gap.
+ * next. A creature in [skip] is left out altogether.
+ *
+ * [solved] are the ids of the stories the player has followed up from this paper today, oldest
+ * first (see [solvedOn]). Their creatures go to the back of the day's draw, the most recently solved
+ * last, so a creature that didn't make the paper fills the gap first. Once those run out the solved
+ * ones come round again, so a state with few creatures keeps its paper full, and each comes back
+ * with a story the player hasn't followed up today if it has one, or else the one followed up longest ago.
  */
 fun runToday(
     cases: List<CaseDefinition>,
     day: Long,
     skip: Set<String> = emptySet(),
     limit: Int = PAPER_STORIES,
-): List<CaseDefinition> = cases.groupBy { it.answerId }.map { (creature, stories) ->
-    val random = SeededRandom(day xor creature.hashCode().toLong() xor 0x72756EL)
-    stories[random.nextInt(stories.size)] to random.nextLong()
-}.sortedBy { it.second }.map { it.first }.filter { it.answerId !in skip }.take(limit)
+    solved: List<String> = emptyList(),
+): List<CaseDefinition> {
+    val drawn = cases.groupBy { it.answerId }.filterKeys { it !in skip }.map { (creature, stories) ->
+        val random = SeededRandom(day xor creature.hashCode().toLong() xor 0x72756EL)
+        val story = stories[random.nextInt(stories.size)]
+        val order = random.nextLong()
+        val fresh = stories.filter { it.id !in solved }
+        val runs = when {
+            story.id !in solved -> story
+            fresh.isEmpty() -> stories.minBy { solved.lastIndexOf(it.id) }
+            else -> fresh[SeededRandom(day xor creature.hashCode().toLong() xor 0x6E6577L).nextInt(fresh.size)]
+        }
+        runs to order
+    }.sortedBy { it.second }.map { it.first }
+    val byId = cases.associateBy { it.id }
+    val backOrder = solved.mapNotNull { byId[it]?.answerId }.asReversed().distinct().asReversed()
+    val back = backOrder.mapNotNull { creature -> drawn.firstOrNull { it.answerId == creature } }
+    return (drawn - back.toSet() + back).take(limit)
+}
 
-/** The creatures [journal] shows were followed up from [state]'s paper on [day] (see [dayWindow]). */
-fun solvedOn(journal: List<JournalEntry>, state: String?, day: Long): Set<String> = journal
-    .filter { storyState(it) == state && dayWindow(it.finishedAtMillis) == day }
-    .map { it.creatureId }
-    .toSet()
+/**
+ * The ids of the stories [journal] shows were followed up from [state]'s paper on [day] (see
+ * [dayWindow]), oldest first.
+ */
+fun solvedOn(
+    journal: List<JournalEntry>,
+    state: String?,
+    day: Long,
+    zone: TimeZone = TimeZone.getDefault(),
+): List<String> = journal
+    .filter { storyState(it) == state && dayWindow(it.finishedAtMillis, zone) == day }
+    .sortedBy { it.finishedAtMillis }
+    .map { it.caseId }
 
 private fun <T> combinations(items: List<T>, size: Int): List<List<T>> = when {
     size == 0 -> listOf(emptyList())
