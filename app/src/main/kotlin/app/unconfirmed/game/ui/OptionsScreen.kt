@@ -87,7 +87,7 @@ fun OptionsPage(
             Setting(
                 "Jump scares",
                 "Once in a long while, something lunges out at you. Turn this off if you'd rather " +
-                    "not be startled while you walk.",
+                    "not be startled while you explore.",
                 jumpScares,
                 onJumpScares,
             )
@@ -106,7 +106,7 @@ fun OptionsPage(
             Setting(
                 "Traveler mode",
                 "Read another state's paper and take its cases as if you were there. Clues still " +
-                    "turn up by walking wherever you really are.",
+                    "turn up as you scout or walk, wherever you really are.",
                 travelerMode,
                 onTravelerMode,
             )

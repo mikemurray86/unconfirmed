@@ -394,9 +394,9 @@ private fun LocationNeededScreen(
     onOpenSettings: () -> Unit,
     onPickState: () -> Unit,
 ) {
-    val why = "Unconfirmed uses your location while it's open to measure how far you've " +
-        "walked, which is what turns up clues, and to find which state you're in, so " +
-        "you get local cases. It never tracks you in the background or keeps a record " +
+    val why = "Unconfirmed uses your location while it's open to find which state you're in, so " +
+        "you get local cases, and to measure how far you've walked when you play on foot, " +
+        "which is what turns up clues. It never tracks you in the background or keeps a record " +
         "of where you've been. It works out your state on your device, and only the " +
         "weather service sees roughly where you are."
     val approximate = "\n\nYou've allowed approximate location. That's too blurry to measure a walk, so " +
@@ -417,9 +417,10 @@ private fun LocationNeededScreen(
 private fun SafetyScreen(onAccept: () -> Unit) {
     MessageScreen(
         title = "Before you go looking",
-        body = "This game sends you outside, on foot.\n\n" +
+        body = "Scout from wherever you are with the on-screen stick, or take the hunt " +
+            "outside on foot. If you head out:\n\n" +
             "• Watch where you're going, not your screen.\n" +
-            "• The game never sends you anywhere. Clues turn up wherever you walk.\n" +
+            "• The game never sends you anywhere. Clues turn up wherever you go.\n" +
             "• Tracks only hint at a direction. Ignore them if that way isn't safe or open.\n" +
             "• Stay on public paths and sidewalks, and respect private property.\n" +
             "• Cases never need you out at night. Go in daylight.\n\n" +

@@ -422,7 +422,7 @@ fun InvestigationScreen(
         onDeduce = onDeduce,
         onSetCam = {
             onSetCam()
-            notice = "You strap the trail cam to a tree and walk on. It'll send what it catches."
+            notice = "You strap the trail cam to a tree and move on. It'll send what it catches."
         },
         onRecord = onStartRecording,
         onBait = { choosingBait = true },
@@ -1010,7 +1010,7 @@ private fun fieldTools(
         when {
             camLeft == null -> onSetCam()
             camLeft > 0.0 -> onExplain(
-                "The trail cam is out. Walk on ${formatDistance(camLeft)} and it'll send what it catches.",
+                "The trail cam is out. Go another ${formatDistance(camLeft)} and it'll send what it catches.",
             )
             else -> onExplain("The trail cam's picture is on its way.")
         }
@@ -1034,7 +1034,9 @@ private fun fieldTools(
     ) {
         when {
             state.recording -> Unit
-            micLeft > 0.0 -> onExplain("The recorder needs a rest. Walk on ${formatDistance(micLeft)} to use it again.")
+            micLeft > 0.0 -> onExplain(
+                "The recorder needs a rest. Go another ${formatDistance(micLeft)} to use it again.",
+            )
             else -> onRecord()
         }
     }
@@ -1114,7 +1116,7 @@ private fun ClueRow(number: Int, clue: Clue?, searching: Boolean, onReread: () -
         Text(
             when {
                 clue != null -> clue.type.title
-                searching -> "Keep walking..."
+                searching -> "Keep looking..."
                 else -> "Still out there"
             },
             modifier = Modifier.weight(1f),

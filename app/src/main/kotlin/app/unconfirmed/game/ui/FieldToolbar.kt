@@ -210,7 +210,7 @@ fun CluePips(total: Int, found: Int, onReread: (Int) -> Unit, modifier: Modifier
                 .semantics {
                     contentDescription = when {
                         done -> "Clue $number found"
-                        searching -> "Clue $number, keep walking"
+                        searching -> "Clue $number, keep looking"
                         else -> "Clue $number, still out there"
                     }
                 }

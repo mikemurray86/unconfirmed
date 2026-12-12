@@ -1,6 +1,6 @@
 # Unconfirmed
 
-An Android game about investigating cryptids on foot. The player picks a sighting from their state's paper, then walks in any direction to turn up clues. While they walk, the screen shows a first-person cartoon scene of the place the case is set in. They name the creature, then photograph it in an encounter, and the result goes in their field journal.
+An Android game about investigating cryptids. The player picks a sighting from their state's paper, then explores to turn up clues, either walking in any direction or scouting with an on-screen stick. As they go, the screen shows a first-person cartoon scene of the place the case is set in. They name the creature, then photograph it in an encounter, and the result goes in their field journal.
 
 The app is fully offline: Kotlin with Jetpack Compose, no backend, no map data. The website and privacy policy are in `docs/`, served by GitHub Pages.
 

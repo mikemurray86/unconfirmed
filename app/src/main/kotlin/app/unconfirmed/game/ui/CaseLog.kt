@@ -213,7 +213,7 @@ internal fun ReportSlip(entry: JournalEntry) {
                 )
                 Text(
                     "Clues ${entry.cluesFound} of ${entry.cluesTotal} · photo ${entry.photoScore} of 100 · " +
-                        formatDistance(entry.walkedMeters) + " walked" +
+                        formatDistance(entry.walkedMeters) + " covered" +
                         (minutes?.let { " in $it min" } ?: ""),
                     fontFamily = FieldFont,
                     fontSize = 13.sp,

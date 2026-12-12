@@ -8,13 +8,13 @@ description: "What Unconfirmed does with information about you: location, weathe
 
 Effective 3 December 2026
 
-Unconfirmed is a game about investigating cryptids on foot. This policy explains what the game does with information about you. In short: it uses your location to run the game, sends a rough area (about 1 km across) to a weather service so the scene can match the sky, and shows a banner ad from Google AdMob on the newspaper's front page. Everything else stays on your phone. There are no accounts and no analytics, and the developer runs no servers. The developer only hears from you if you choose to email a cryptid request.
+Unconfirmed is a game about investigating cryptids. This policy explains what the game does with information about you. In short: it uses your location to run the game, sends a rough area (about 1 km across) to a weather service so the scene can match the sky, and shows a banner ad from Google AdMob on the newspaper's front page. Everything else stays on your phone. There are no accounts and no analytics, and the developer runs no servers. The developer only hears from you if you choose to email a cryptid request.
 
 ## What the game uses
 
 ### Your location
 
-The game needs your location to work. It measures how far you walk and in which direction, so that clues turn up as you investigate, and it offers cases set in the US state you're in.
+The game uses your location to offer cases set in the US state you're in, and, when you play on foot, to measure how far you walk and in which direction, so that clues turn up as you investigate.
 
 - **Precise location** (GPS) is used only on your phone, to track your walking. It is never sent anywhere, including to the ad service.
 - **Which US state you're in** is worked out on your phone, from a map of state borders that comes with the game. It is never looked up online.
@@ -22,7 +22,7 @@ The game needs your location to work. It measures how far you walk and in which 
 
 The game only uses your location while it is open on screen. It never uses your location in the background.
 
-You can refuse or withdraw location permission at any time in your phone's settings. Without it, you can still pick your state on a map and play, but walking won't turn up clues.
+You can refuse or withdraw location permission at any time in your phone's settings. Without it, you can still pick your state on a map and play by scouting with the on-screen stick, but walking on foot won't turn up clues.
 
 ### Where your approximate location goes
 

@@ -47,7 +47,7 @@ fun ResultScreen(
     val minutes = case.startedAtMillis?.let { start ->
         case.finishedAtMillis?.let { end -> ((end - start) / 60_000).coerceAtLeast(1) }
     }
-    val walk = "You walked ${formatDistance(case.walkedMeters)}" +
+    val walk = "You covered ${formatDistance(case.walkedMeters)}" +
         (minutes?.let { " in $it min" } ?: "") + "."
     // The report this case filed, to say what it did for the player's name.
     val entry = journal.lastOrNull { it.caseId == case.caseId && it.finishedAtMillis == case.finishedAtMillis }
