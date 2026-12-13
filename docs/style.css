@@ -174,10 +174,6 @@ footer nav { display: flex; gap: 1.4rem; flex-wrap: wrap; }
   .bar nav a.hide-sm { display: none; }
 }
 
-/* Before launch: the same button, but not a link. */
-.btn.soon { cursor: default; background: transparent; color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); }
-.btn.soon:hover { background: transparent; }
-
 /* ---------- Privacy policy: a typed sheet on the night background ---------- */
 .policy-page { padding-block: clamp(2rem, 6vw, 4rem); }
 .policy {
