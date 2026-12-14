@@ -86,6 +86,9 @@ internal const val SAMPLE_SCALE = "scale"
 /** A strand of spider silk, far thicker than any web's: the barking spider. */
 internal const val SAMPLE_SILK = "silk"
 
+/** A long, stiff grey quill, longer than any porcupine's: the Pukwudgie. */
+internal const val SAMPLE_QUILL = "quill"
+
 internal fun traits(prints: String, call: String, cam: String, sketch: String, sample: String) = mapOf(
     ClueType.FOOTPRINTS to prints,
     ClueType.AUDIO to call,

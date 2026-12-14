@@ -162,6 +162,10 @@ gps lat lon:
     adb shell cmd location providers set-test-provider-enabled gps true
     adb shell cmd location providers set-test-provider-location gps --location {{lat}},{{lon}} --accuracy 5
 
+# Undo `just gps`: remove the stand-in GPS so the emulator's own, and its location panel, work again
+gps-off:
+    -adb shell cmd location providers remove-test-provider gps
+
 # Delete build output
 clean:
     ./gradlew clean

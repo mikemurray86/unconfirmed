@@ -29,6 +29,7 @@ Run `just` to list every task. The common ones:
 | `just install` | Install the debug build |
 | `just reinstall` | Uninstall, then install the debug build. Use it when a release build is in the way. Wipes saved progress. |
 | `just gps 47.608 -122.335` | Set the emulator's GPS position |
+| `just gps-off` | Undo `just gps`, so the emulator's own GPS and location panel work again |
 | `just fire` | Start a Fire-tablet stand-in emulator (no Google services, no geocoder) |
 
 ## Project layout

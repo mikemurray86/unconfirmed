@@ -84,6 +84,7 @@ private const val FEATHER = "feather"
 private const val SLIME = "slime"
 private const val SCALE = "scale"
 private const val SILK = "silk"
+private const val QUILL = "quill"
 
 private val HairDark = Color(0xFF2E2119)
 private val HairMid = Color(0xFF4B3526)
@@ -140,6 +141,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SLIME -> "A swab of clear slime in an evidence bag"
         SCALE -> "A single large scale in an evidence bag"
         SILK -> "A coil of thick, pale silk thread in an evidence bag"
+        QUILL -> "A long grey quill with a dark, needle-sharp tip in an evidence bag"
         else -> "An empty evidence bag"
     }
     ClueType.FOOTPRINTS -> when (trait) {
@@ -342,6 +344,7 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
         SLIME -> drawSlime()
         SCALE -> drawScale()
         SILK -> drawSilk()
+        QUILL -> drawQuill()
         else -> Unit
     }
     // The plastic itself: a sheen down one side and the seal across the top.
@@ -385,13 +388,14 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
             SLIME -> "slime"
             SCALE -> "scale"
             SILK -> "silk"
+            QUILL -> "quill"
             else -> "none found"
         },
         Offset(tag.left + w * 0.02f, tag.top + h * 0.085f),
         TextStyle(fontFamily = HandFont, fontSize = 15.sp, color = BluePencil),
     )
 
-    if (trait != HAIR && trait != FEATHER && trait != SLIME && trait != SCALE && trait != SILK) {
+    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL)) {
         rotate(-12f, Offset(w * 0.58f, h * 0.42f)) {
             val stamp = text.measure(
                 "NOTHING FOUND",
@@ -607,6 +611,87 @@ private fun DrawScope.drawSilk() {
             strokeWidth = 0.8.dp.toPx(),
             cap = StrokeCap.Round,
         )
+    }
+}
+
+/**
+ * A single long quill laid across the bag on a slant: smoky grey, thickest a third of the way
+ * along, banded faintly, with a dark, needle-sharp tip and a pale root where it pulled free.
+ */
+private fun DrawScope.drawQuill() {
+    val w = size.width
+    val h = size.height
+    val root = Offset(w * 0.20f, h * 0.78f)
+    val bend = Offset(w * 0.45f, h * 0.52f)
+    val tip = Offset(w * 0.74f, h * 0.22f)
+    fun along(t: Float): Offset {
+        val u = 1 - t
+        return Offset(
+            u * u * root.x + 2 * u * t * bend.x + t * t * tip.x,
+            u * u * root.y + 2 * u * t * bend.y + t * t * tip.y,
+        )
+    }
+    fun normal(t: Float): Offset {
+        val a = along((t - 0.01f).coerceAtLeast(0f))
+        val b = along((t + 0.01f).coerceAtMost(1f))
+        val len = hypot(b.x - a.x, b.y - a.y)
+        return Offset(-(b.y - a.y) / len, (b.x - a.x) / len)
+    }
+    val widest = w * 0.022f
+
+    // Thickest a third of the way along, rounded at the root and drawn out to a point.
+    fun halfWidth(t: Float): Float =
+        widest * if (t < 0.33f) 0.55f + 0.45f * sin(t / 0.33f * PI.toFloat() / 2) else ((1 - t) / 0.67f).pow(0.8f)
+    val steps = 48
+    val ts = (0..steps).map { it / steps.toFloat() }
+    val body = Path().apply {
+        ts.forEachIndexed { k, t ->
+            val p = along(t) + normal(t) * halfWidth(t)
+            if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+        ts.reversed().forEach { t ->
+            val p = along(t) - normal(t) * halfWidth(t)
+            lineTo(p.x, p.y)
+        }
+        close()
+    }
+    drawPath(
+        body,
+        Brush.linearGradient(
+            listOf(Color(0xFFD9D4CA), Color(0xFF8E8A84), Color(0xFF6A6661), Color(0xFF221E1B)),
+            start = root,
+            end = tip,
+        ),
+    )
+    clipPath(body) {
+        // Faint bands round the shaft.
+        for (k in 1..7) {
+            val t = 0.2f + 0.08f * k
+            drawLine(
+                Ink.copy(alpha = 0.18f),
+                along(t) + normal(t) * widest * 1.2f,
+                along(t) - normal(t) * widest * 1.2f,
+                strokeWidth = 1.2.dp.toPx(),
+            )
+        }
+        // A shine along the upper edge.
+        val shine = Path().apply {
+            ts.filter { it in 0.08f..0.8f }.forEachIndexed { k, t ->
+                val p = along(t) + normal(t) * halfWidth(t) * 0.45f
+                if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+            }
+        }
+        drawPath(shine, Color.White.copy(alpha = 0.45f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+    }
+    drawPath(body, Ink, style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
+    // Tiny backward barbs near the point, the way a porcupine's catch.
+    for (k in 0 until 5) {
+        val t = 0.84f + 0.025f * k
+        for (side in listOf(1f, -1f)) {
+            val from = along(t) + normal(t) * (halfWidth(t) * side)
+            val to = from + normal(t) * (w * 0.008f * side) - (along(t + 0.02f) - along(t)) * 0.8f
+            drawLine(Ink.copy(alpha = 0.8f), from, to, strokeWidth = 0.7.dp.toPx(), cap = StrokeCap.Round)
+        }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -172,6 +173,9 @@ private fun UsMap(
 ) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
+    // The tap detector below is set up once, so it reads the newest onTap through this. Calling the
+    // first one would act on the picks as they stood when the map opened, allowing only one pick.
+    val currentOnTap by rememberUpdatedState(onTap)
     // Built once, a unit wide, and scaled to the box when drawn.
     val paths = remember {
         StateMap.outlines.map { state ->
@@ -232,7 +236,7 @@ private fun UsMap(
                             val width = size.width.toFloat()
                             // A finger's width, measured on the map as it's zoomed now.
                             val slop = 14.dp.toPx() / zoom / width
-                            StateMap.stateAt(tap.x / width, tap.y / width, slop)?.let(onTap)
+                            StateMap.stateAt(tap.x / width, tap.y / width, slop)?.let(currentOnTap)
                         },
                     )
                 },

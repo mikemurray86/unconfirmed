@@ -4,7 +4,7 @@ What's new for players in each release, newest first. `just release-notes` print
 
 ## 0.4.4
 
-- More cryptids in the south.
+- More cryptids.
 - A more realistic marshland awaits!
 
 ## 0.4.3

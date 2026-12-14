@@ -1942,6 +1942,24 @@ private val HOPKINSVILLE_GOBLIN = Suspect(
 private val KENTUCKY_SUSPECTS = fieldGuide("KY", listOf(HOPKINSVILLE_GOBLIN), REGIONAL_CREATURES)
 
 /*
+ * Massachusetts: the Pukwudgie, with Bigfoot, the Atlantic sea serpent, the black panther and the
+ * Hidebehind. Research notes and sources are in build/potential_cryptids.md. The Pukwudgie is the
+ * only one that glows on camera or leaves a quill.
+ */
+private val PUKWUDGIE = Suspect(
+    "pukwudgie",
+    "Pukwudgie",
+    "The little people of southeastern Massachusetts, told of around Hockomock Swamp and the " +
+        "Freetown-Fall River State Forest. Two or three feet tall and grey, with a big nose, big ears " +
+        "and long fingers, and seen from behind, more like a porcupine than a man. They lead walkers " +
+        "astray with lights in the woods, and come and go without a sound. Small, light prints, and " +
+        "now and then a long grey quill.",
+    traits(PRINTS_SHALLOW, CALL_NONE, CAM_GLOW, SKETCH_MAN, SAMPLE_QUILL),
+)
+
+private val MASSACHUSETTS_SUSPECTS = fieldGuide("MA", listOf(PUKWUDGIE), REGIONAL_CREATURES)
+
+/*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
@@ -2079,6 +2097,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "PA" to PENNSYLVANIA_SUSPECTS,
         "OH" to OHIO_SUSPECTS,
         "KY" to KENTUCKY_SUSPECTS,
+        "MA" to MASSACHUSETTS_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -5143,6 +5162,127 @@ private val THE_CAMPGROUND_AT_PENNYRILE = CaseDefinition(
     solvedNote = "Small, silver and silent, with eyes that glowed. Hopkinsville's goblins came to the forest.",
 )
 
+private val LIGHTS_IN_THE_HOCKOMOCK = CaseDefinition(
+    id = "lights-in-the-hockomock",
+    state = "MA",
+    scene = Scene.PINE_BARRENS,
+    place = "The edge of Hockomock Swamp",
+    headlines = listOf(
+        "Lights Lead Birder Off the Boardwalk",
+        "Something Small in the Swamp",
+        "\"The Lights Were Knee-High\"",
+        "Lost an Hour in Hockomock",
+        "The Triangle Has a New Story",
+    ),
+    teasers = listOf(
+        "A birder out at dusk saw small lights bobbing in the swamp, low to the ground.",
+        "She followed them off the boardwalk. She says she only meant to go a few steps.",
+        "When she looked up, the lights were gone, and so was the path.",
+        "It took her an hour to find her way out of a swamp she's walked for twenty years.",
+        "The old-timers around Bridgewater weren't surprised.",
+    ),
+    lead = "A birder waiting for owls at the edge of Hockomock Swamp saw small lights bobbing between the " +
+        "trees, no higher than her knee. She followed them off the boardwalk, and when they went out she " +
+        "was somewhere she didn't know. For a moment, she says, something small stood watching her, then " +
+        "it simply wasn't there.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft mud off the boardwalk: small, shallow prints, too light to sink in, leading " +
+                "off between the hummocks.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "She had her recorder running for owls. Peepers, a far-off train, her own steps in the " +
+                "muck, and from whatever she followed, not a sound.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera on the boardwalk rail: small pale lights hanging low over the water, " +
+                "glowing brighter than anything around them.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing of what watched her: a little figure shaped like a man, knee-high, with a " +
+                "big nose, big ears and long thin fingers.",
+            Witness(WitnessFigure.WOMAN, "The birder"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the boardwalk planks where it stood: a long grey quill, longer and stiffer " +
+                "than any porcupine's.",
+        ),
+    ),
+    suspects = MASSACHUSETTS_SUSPECTS,
+    answerId = PUKWUDGIE.id,
+    solvedNote = "Knee-high, silent, and a quill left behind. The Pukwudgies of Hockomock led one more " +
+        "walker astray.",
+)
+
+private val PUKWUDGIE_CROSSING = CaseDefinition(
+    id = "pukwudgie-crossing",
+    state = "MA",
+    scene = Scene.TIMBER,
+    place = "A fire road in Freetown-Fall River State Forest",
+    headlines = listOf(
+        "Campers Report Little Grey Visitor",
+        "Something Crossed the Fire Road",
+        "\"It Looked Like a Porcupine, Then It Stood Up\"",
+        "Freetown Forest Keeps Its Reputation",
+        "Police Sign Was a Joke. Campers Aren't Laughing.",
+    ),
+    teasers = listOf(
+        "Two campers in the Freetown-Fall River State Forest saw something small cross the fire road.",
+        "From behind they took it for a porcupine. Then it stood up on two legs.",
+        "It turned and looked at them, and then it was gone.",
+        "Later that night, small lights moved round the edge of their campsite.",
+        "In 2017 the Freetown police put up a \"Pukwudgie Xing\" sign. It was April Fools' Day.",
+    ),
+    lead = "Two campers walking back to their site at dusk saw something small and grey cross the fire road " +
+        "ahead of them. From behind it looked like a porcupine, until it stood up on two legs and turned " +
+        "to look at them. Then it was gone. After dark, small lights moved round the edge of the campsite.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the sand of the fire road: a short line of small, shallow prints, barely pressed in, " +
+                "that stop in the middle of the road.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One of them left a phone recording in the tent all night. Wind, an owl and a car on the " +
+                "highway, and nothing from whatever walked round the campsite.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the trail into the site: small pale lights glowing low in the brush, " +
+                "close to the ground.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Their drawing of it standing up: small and shaped like a man, with a big nose, big ears " +
+                "and long fingers.",
+            Witness(WitnessFigure.WOMAN, "One of the campers"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the fire road where it stood up: a long grey quill, far too long for a porcupine's.",
+        ),
+    ),
+    suspects = MASSACHUSETTS_SUSPECTS,
+    answerId = PUKWUDGIE.id,
+    solvedNote = "A porcupine that stood up and walked off. Freetown's sign was a joke. The Pukwudgie isn't.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -5686,6 +5826,8 @@ val ALL_CASES = listOf(
     THE_FISHING_PIER,
     AT_THE_WINDOWS,
     THE_CAMPGROUND_AT_PENNYRILE,
+    LIGHTS_IN_THE_HOCKOMOCK,
+    PUKWUDGIE_CROSSING,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

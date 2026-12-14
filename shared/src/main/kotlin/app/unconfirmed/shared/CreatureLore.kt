@@ -499,6 +499,19 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "festival every August.",
         ),
     ),
+    "pukwudgie" to CreatureLore(
+        listOf(
+            "The name is Ojibwe. Henry Schoolcraft wrote down the Puck-wudj-ininee, \"the little wild " +
+                "man of the woods that vanishes\", in 1839, and Longfellow put the Puk-Wudjies into " +
+                "The Song of Hiawatha in 1855.",
+            "On Cape Cod the story is told about Maushop, the Wampanoag giant. The little people grew " +
+                "jealous of the love people had for him and turned to mischief, and Maushop drove them " +
+                "off. Elizabeth Reynard wrote down that version in The Narrow Land in 1934.",
+            "Today the stories gather in the Bridgewater Triangle, in Hockomock Swamp and the " +
+                "Freetown-Fall River State Forest. On April 1, 2017, the Freetown police put up a " +
+                "\"Pukwudgie Xing\" sign, and said mating season began and ended that same day.",
+        ),
+    ),
     "goatman" to CreatureLore(
         listOf(
             "In Maryland the story was collected by a University of Maryland folklore student in May " +

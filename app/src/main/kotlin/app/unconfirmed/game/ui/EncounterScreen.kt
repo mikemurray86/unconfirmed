@@ -386,6 +386,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "squonk" -> CreatureFrames.squonk
     "loveland-frog" -> CreatureFrames.lovelandFrog
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
+    "pukwudgie" -> CreatureFrames.pukwudgie
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
     "skunk-ape" -> CreatureFrames.skunkApe
@@ -671,6 +672,16 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         0.9f,
         strideMeters = 0.51,
         fill = 0.52f,
+        footprint = 0.15f,
+        nearness = 0.5,
+    )
+    // The Pukwudgie is about 0.75 m, 43.5 units of art, so a unit is 1.7 cm. Its legs are the
+    // Tommyknocker's at 0.89 of the length with the same swing, so a cycle covers 26 units.
+    "pukwudgie" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.75f,
+        strideMeters = 0.45,
+        fill = 0.44f,
         footprint = 0.15f,
         nearness = 0.5,
     )

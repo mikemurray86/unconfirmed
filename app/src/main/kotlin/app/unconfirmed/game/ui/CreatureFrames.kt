@@ -707,6 +707,24 @@ internal object CreatureFrames {
         R.drawable.cryptid_pinky_stand_14,
         R.drawable.cryptid_pinky_stand_15,
     )
+    val pukwudgie = listOf(
+        R.drawable.cryptid_pukwudgie_walk_00,
+        R.drawable.cryptid_pukwudgie_walk_01,
+        R.drawable.cryptid_pukwudgie_walk_02,
+        R.drawable.cryptid_pukwudgie_walk_03,
+        R.drawable.cryptid_pukwudgie_walk_04,
+        R.drawable.cryptid_pukwudgie_walk_05,
+        R.drawable.cryptid_pukwudgie_walk_06,
+        R.drawable.cryptid_pukwudgie_walk_07,
+        R.drawable.cryptid_pukwudgie_walk_08,
+        R.drawable.cryptid_pukwudgie_walk_09,
+        R.drawable.cryptid_pukwudgie_walk_10,
+        R.drawable.cryptid_pukwudgie_walk_11,
+        R.drawable.cryptid_pukwudgie_walk_12,
+        R.drawable.cryptid_pukwudgie_walk_13,
+        R.drawable.cryptid_pukwudgie_walk_14,
+        R.drawable.cryptid_pukwudgie_walk_15,
+    )
     val giantPenguin = listOf(
         R.drawable.cryptid_giant_penguin_walk_00,
         R.drawable.cryptid_giant_penguin_walk_01,

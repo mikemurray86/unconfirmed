@@ -122,6 +122,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "fresno-nightcrawler",
         "flatwoods-monster",
         "hopkinsville-goblin",
+        "pukwudgie",
     )
     add(
         Lure.WHISTLE,

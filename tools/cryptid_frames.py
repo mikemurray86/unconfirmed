@@ -2786,6 +2786,177 @@ def tommyknocker(phase):
     return art
 
 
+# ---- Pukwudgie ----------------------------------------------------------------------------------
+# The little people of southeastern Massachusetts: two or three feet tall, grey-skinned, with a big
+# hooked nose, big pointed ears and long thin fingers, and seen from behind, more like a porcupine
+# than a man, so a ridge of long quills runs from the crown down the back. It walks with a forward
+# stoop, the quills lifting and settling with each step, and a small pale light, the kind they lead
+# walkers astray with, drifts low ahead of it.
+
+PUK = "#7E7B73"
+PUK_FAR = "#605E58"
+PUK_SHADE = "#69665F"
+PUK_DETAIL = "#4C4A45"
+PUK_QUILL = "#B3AE9F"
+PUK_QUILL_FAR = "#8C887C"
+PUK_QUILL_TIP = "#2E2C29"
+PUK_MOON = "#C9C4B6"
+PUK_EYE = "#D9C27A"
+PUK_WISP = "#DDEBD2"
+
+
+def puk_spine(root, angle, length, width):
+    """One quill: a needle tapering from a round base to a point, and the length of its dark tip."""
+    tip = ray(root, angle, length)
+    side = ray((0, 0), angle + 90, width / 2)
+    base = poly([(root[0] + side[0], root[1] + side[1]), tip, (root[0] - side[0], root[1] - side[1])])
+    dark_from = ray(root, angle, length * 0.72)
+    w2 = width * 0.14
+    side2 = ray((0, 0), angle + 90, w2)
+    dark = poly([(dark_from[0] + side2[0], dark_from[1] + side2[1]), tip,
+                 (dark_from[0] - side2[0], dark_from[1] - side2[1])])
+    return base, dark
+
+
+def pukwudgie(phase):
+    thigh, shin = 8.0, 7.5
+    near_leg = biped_leg((0, 0), phase, thigh, shin, 26, 12, 50, lean=5)
+    far_leg = biped_leg((0, 0), phase + math.pi, thigh, shin, 26, 12, 50, lean=5)
+    feet = [biped_foot(l[3], l[4], 1.5, 4.6, 2.0) for l in (near_leg, far_leg)]
+    drop = GROUND - lowest(feet[0] + feet[1])
+    hip = (54.0, drop)
+
+    def place(p):
+        return (p[0] + hip[0], p[1] + hip[1])
+
+    rock = 2.0 * math.sin(2 * phase)
+    lean = 18 + rock
+    torso = Frame(hip, lean)
+    shoulder = torso(-2.5, -12.5)
+    head = Frame(torso(-4.5, -15.5), 4 + 2.5 * math.sin(2 * phase + 0.8))
+    bristle = 3.0 * math.sin(2 * phase + 1.6)  # the quills lift and settle with each step
+    art = Art()
+
+    # The light it leads walkers with, drifting low out ahead.
+    wisp = (16 + 1.5 * math.sin(phase), 74 + 2.2 * math.sin(2 * phase + 0.5))
+    art.fill(PUK_WISP, circle(wisp, 6.0), 0.12)
+    art.fill(PUK_WISP, circle(wisp, 3.0), 0.3)
+    art.fill(PUK_WISP, circle(wisp, 1.4), 0.9)
+
+    def leg_parts(leg, foot, color, near):
+        _, knee, _, ankle, _ = leg
+        k, a = place(knee), place(ankle)
+        h = place((0, 0))
+        # Thin, knobbly legs: a bony knee, a stick of a shin, and a long, splay-toed foot.
+        art.fill(color, capsule(h, k, 3.0, 1.9) + capsule(k, a, 1.7, 1.2) + circle(k, 2.0))
+        fp = [place(p) for p in foot]
+        heel, toe = fp[0], fp[3]
+        art.fill(color, capsule(a, heel, 1.3, 1.1) + capsule(heel, toe, 1.2, 0.7))
+        toes = "".join(segment(toe, (toe[0] - 1.8, toe[1] + dy), 0, 1) for dy in (-0.6, 0.4))
+        art.stroke(color, toes, 0.7)
+        if near:
+            art.stroke(PUK_DETAIL, side_stroke(k, a, 1.7, 0.2, 0.8, 1, 0.5), 0.4, 0.6)
+
+    def arm(swing, color, r, near):
+        elbow = ray(shoulder, swing * 0.7 - 4, 7.5)
+        wrist = ray(elbow, swing * 1.1 + 12, 7.5)
+        art.fill(color, capsule(shoulder, elbow, r, r * 0.65) + circle(elbow, r * 0.75)
+                 + capsule(elbow, wrist, r * 0.65, r * 0.5))
+        # Four long, jointed fingers, hanging slack and curling at the ends.
+        a = swing * 1.1 + 12
+        fingers = ""
+        for s in (-18, -6, 6, 18):
+            j = ray(wrist, a + s, 3.4)
+            fingers += segment(wrist, j, 0, 1) + segment(j, ray(j, a + s - 30, 2.6), 0, 1)
+        art.stroke(color, fingers, 0.75 if near else 0.65)
+        if near:
+            # A line down the back of the arm so it reads against the body.
+            art.stroke(PUK_DETAIL, side_stroke(shoulder, elbow, r, 0.25, 1.0, -1, 0.3)
+                       + side_stroke(elbow, wrist, r * 0.65, 0.0, 0.85, -1, 0.25), 0.45, 0.8)
+
+    swing = 22 * math.sin(phase)
+    arm(-swing, PUK_FAR, 1.8, False)
+    leg_parts(far_leg, feet[1], PUK_FAR, False)
+
+    # The quills, in two layers: a darker far row behind, then the near row, raked back from the
+    # crown down to the rump, longest over the shoulders.
+    def quill_row(count, offset, shade, scale, width):
+        bases, tips = "", ""
+        for i in range(count):
+            t = (i + offset) / count
+            if t < 0.18:
+                root = head(3.0 - 2 * t, -10.5 + 30 * t)
+            else:
+                u = (t - 0.18) / 0.82
+                root = torso(5.2 - 1.5 * u, -15.5 + 16.5 * u)
+            angle = -(88 - 50 * t) - bristle * (1 - 0.5 * t) + lean
+            length = (8.0 + 6.5 * math.sin(math.pi * min(1.0, t * 1.4 + 0.1))) * scale
+            length *= 1.0 if i % 3 else 0.8
+            b, d = puk_spine(root, angle, length, width)
+            bases += b
+            tips += d
+        art.fill(shade, bases)
+        art.fill(PUK_QUILL_TIP, tips)
+
+    quill_row(15, 0.5, PUK_QUILL_FAR, 0.92, 1.3)
+
+    body = shape(torso, [
+        ("M", 4.5, 2), ("C", 7.5, -3, 7.5, -10, 5, -14.5), ("C", 2.5, -17.5, -3, -17.5, -6, -14),
+        ("C", -9, -10, -9.5, -4, -6.5, 2), ("Z",),
+    ])
+    belly = shape(torso, [("M", -6.5, 1.5), ("C", -9.4, -3.5, -9, -8, -7.2, -11), ("C", -5.5, -7, -4.5, -2, -3, 1.8), ("Z",)])
+    art.fill(PUK, body)
+    art.fill(PUK_SHADE, belly)
+    # Loose, wrinkled skin at the neck and belly.
+    art.stroke(PUK_DETAIL, "".join([
+        shape(torso, [("M", -6.8, -12.8), ("C", -5, -12, -3.5, -12.4, -2.2, -13.6)]),
+    ]), 0.45, 0.7)
+
+    quill_row(13, 0.0, PUK_QUILL, 1.0, 1.5)
+
+    # The head: a high, bald, wrinkled dome, a heavy brow, a long nose hooked down over a wide thin
+    # mouth, and a small pointed chin.
+    skull = shape(head, [
+        ("M", 4.5, 1), ("C", 7, -3.5, 6.5, -10.5, 1.5, -12.5), ("C", -3, -14, -7.5, -11, -8.2, -7.5),
+        ("C", -9.4, -6.6, -11.6, -5.6, -13.2, -3.6),         # bridge of the nose, running out
+        ("C", -14.6, -1.8, -14.2, 0.8, -12.8, 1.6),          # hooked down at the tip
+        ("C", -12, 2, -11.2, 1.2, -11, 0.2),
+        ("C", -10.6, -0.6, -10, -0.8, -9.6, -0.6),
+        ("L", -9.2, -0.6), ("C", -9, 0.6, -8.8, 1.4, -8.2, 2.2),  # upper lip
+        ("C", -8.6, 3, -8.4, 4.2, -7, 4.4),                  # the chin
+        ("C", -4, 4.6, 0.5, 3.6, 4.5, 1), ("Z",),
+    ])
+    ear = shape(head, [("M", 0.2, -6.8), ("C", 3, -10.5, 9, -12, 14, -11.2), ("L", 12.4, -9.8),
+                       ("C", 10.5, -7, 6.5, -3.5, 2.2, -2.4), ("Z",)])
+    inner = shape(head, [("M", 2.4, -6), ("C", 5, -8.6, 8.5, -9.8, 11.6, -10.2), ("C", 8.6, -7.6, 5.4, -5, 2.8, -4), ("Z",)])
+    art.fill(PUK, skull)
+    art.fill(PUK, ear)
+    art.fill(PUK_DETAIL, inner, 0.7)
+    art.fill(PUK_SHADE, shape(head, [("M", -7.6, -7.4), ("C", -6.4, -8.6, -3.6, -8.8, -2.4, -7.2),
+                                     ("C", -3.6, -6.2, -6, -6, -7.6, -7.4), ("Z",)]))
+    art.stroke(PUK_DETAIL, "".join([
+        shape(head, [("M", -8, -7.9), ("C", -6.5, -9, -3.8, -9.2, -2.2, -7.6)]),       # brow ridge
+        shape(head, [("M", -12, -0.6), ("C", -11.4, -0.2, -11, -0.4, -10.8, -1)]),       # nostril
+        shape(head, [("M", -8.6, 1.6), ("C", -6.4, 2.2, -3.8, 2, -1.8, 0.8)]),         # mouth
+        shape(head, [("M", -1.8, 0.8), ("C", -1.2, 1.6, -1.4, 2.6, -2.2, 3.2)]),        # jowl
+        shape(head, [("M", -2.8, -4.6), ("C", -1.6, -3.8, -1.4, -2.4, -2, -1.4)]),      # cheek
+    ]), 0.45, 0.85)
+
+    art.stroke(PUK_DETAIL, "".join([
+        shape(head, [("M", -5.6, -11.2), ("C", -3.6, -11.9, -1.6, -12, 0.2, -11.6)]),
+        shape(head, [("M", -6.2, -10), ("C", -4.6, -10.6, -3, -10.7, -1.4, -10.4)]),
+    ]), 0.35, 0.45)
+
+    leg_parts(near_leg, feet[0], PUK, True)
+    arm(swing, PUK, 2.0, True)
+    art.stroke(PUK_MOON, "".join([
+        shape(head, [("M", -8, -8.4), ("C", -6, -12, -1.5, -13.4, 2, -12.2)]),
+        shape(head, [("M", -11.6, -5), ("C", -13, -3.6, -13.6, -2, -13.4, -0.6)]),
+        shape(torso, [("M", -6.4, -13.2), ("C", -8.6, -9.5, -9, -4, -6.8, 1)]),
+    ]), 0.55, 0.5)
+    eyes(art, PUK_EYE, [head(-5.2, -5.6)], 1.2, 0.5)
+    return art
+
 # ---- Caiman -------------------------------------------------------------------------------------
 # A small crocodilian doing the "high walk" it uses on land: belly carried clear of the ground on
 # legs tucked under it, a long flat snout with the teeth showing along the jaw line, eyes raised on
@@ -3447,61 +3618,71 @@ def flatwoods_monster(phase):
     art = Art()
     bob = -(1.4 + 1.2 * math.sin(phase))
     glow = 0.5 + 0.5 * math.sin(phase * 2)
+    stir_p = phase * 2
 
-    # A faint mist on the ground under it, thinner as it rises.
-    art.fill("#9FB8A0", path([("M", 30, GROUND), ("C", 36, GROUND - 2.2, 64, GROUND - 2.2, 70, GROUND),
-                              ("C", 64, GROUND + 0.8, 36, GROUND + 0.8, 30, GROUND), ("Z",)]), round(0.14 + 0.06 * (1 + bob / 2.6), 3))
+    # A faint mist on the ground under it, thinner as it rises, drifting a little.
+    drift = 1.5 * math.sin(phase)
+    art.fill("#9FB8A0", path([("M", 28 + drift, GROUND), ("C", 35, GROUND - 2.8, 65, GROUND - 2.8, 72 + drift, GROUND),
+                              ("C", 64, GROUND + 0.9, 36, GROUND + 0.9, 28 + drift, GROUND), ("Z",)]), round(0.2 + 0.08 * (1 + bob / 2.6), 3))
 
-    # The hood: the ace of spades, its point high above the head and its two lobes behind the shoulders.
-    hood = path([("M", 50, 5), ("C", 47.5, 12, 36, 18, 34.5, 28), ("C", 33.8, 35, 38.5, 40.5, 44, 40),
-                 ("C", 47, 39.6, 49, 38, 50, 36.5), ("C", 51, 38, 53, 39.6, 56, 40), ("C", 61.5, 40.5, 66.2, 35, 65.5, 28),
-                 ("C", 64, 18, 52.5, 12, 50, 5), ("Z",)], 0, bob)
-    art.fill(INK, hood)
-    art.stroke(DETAIL, path([("M", 50, 9), ("C", 48, 15, 40, 20, 39, 28), ("M", 50, 9), ("C", 52, 15, 60, 20, 61, 28)], 0, bob), 0.8, 0.9)
-
-    # The body, falling from narrow shoulders and flaring like a skirt to a stirring hem.
+    # The body, falling from under the hood and flaring like a stiff skirt to a pleated hem.
     left, right = [], []
     for k in range(12):
-        y = 38 + 54 * k / 11
         t = k / 11
-        half = 8.5 + 7 * t ** 1.2
-        stir = 0.9 * t * t * math.sin(phase * 2 - t * 3)
+        y = 36 + 56 * t
+        half = 9 + 7 * t ** 1.2
+        stir = 0.9 * t * t * math.sin(stir_p - t * 3)
         left.append((50 - half + stir, y + bob))
         right.append((50 + half + stir, y + bob))
-    hem = [(left[-1][0] + (right[-1][0] - left[-1][0]) * k / 6, 92 + bob + 0.8 * math.sin(phase * 2 + k * 1.4) * (k % 2))
-           for k in range(1, 6)]
+    n = 8
+    hem_x = [left[-1][0] + (right[-1][0] - left[-1][0]) * i / n for i in range(n + 1)]
+    # Stiff folds end in points, so the hem zigzags a little, each point stirring on its own.
+    hem = [(hem_x[i], 92 + bob + (0.9 if i % 2 else 0) + 0.5 * math.sin(stir_p + i * 1.3)) for i in range(1, n)]
     art.fill(FLATWOODS_BODY, poly(left + hem + list(reversed(right))))
-    # The stiff pleats, fanning out to the hem.
-    pleats = ""
-    for k in (-2, -1, 0, 1, 2):
-        top_ = (50 + k * 2.6, 42 + bob)
-        foot = (50 + k * 5.6 + 0.9 * math.sin(phase * 2 - 3), 91 + bob)
-        pleats += f"M{f(top_[0])},{f(top_[1])}L{f(foot[0])},{f(foot[1])}"
-    art.stroke(FLATWOODS_PLEAT, pleats, 0.9, 0.9)
-    art.stroke(MOON, "M" + "L".join(f"{f(x + 0.7)},{f(y)}" for x, y in left[:9]), 0.8, 0.4)
+    # The pleats as panels that catch a little light, fanning from the chest to the hem points.
+    top_x = [50 - 7 + 14 * i / n for i in range(n + 1)]
+    for i in range(1, n, 2):
+        b0 = (hem_x[i], hem[i - 1][1] - 0.2)
+        b1 = (hem_x[i + 1], (hem[i][1] if i + 1 < n else 92 + bob) - 0.2)
+        art.fill(FLATWOODS_PLEAT, poly([(top_x[i], 41 + bob), (top_x[i + 1], 41 + bob), b1, b0]), 0.75)
+    art.stroke(MOON, "M" + "L".join(f"{f(x + 0.6)},{f(y)}" for x, y in left[1:9]), 0.7, 0.35)
 
-    # Small arms held out from the sides, long claws flexing.
+    # Small arms from under the hood, held out from the sides, long claws flexing.
     flex = math.sin(phase * 2 + 0.8)
     for side in (-1, 1):
-        sh = (50 + side * 8, 44 + bob)
-        el = (50 + side * 13, 52 + bob)
-        wr = (50 + side * 15, 58 + bob + flex * 0.6)
-        art.fill(FLATWOODS_BODY, capsule(sh, el, 2.4, 1.9) + capsule(el, wr, 1.9, 1.4))
+        sh = (50 + side * 9, 43 + bob)
+        el = (50 + side * 14, 51 + bob)
+        wr = (50 + side * 16, 57 + bob + flex * 0.6)
+        art.fill(FLATWOODS_BODY, capsule(sh, el, 2.5, 2.0) + capsule(el, wr, 2.0, 1.5))
+        art.stroke(MOON, path([("M", sh[0] - side * 1.6 + 0.4, sh[1] + 1), ("L", el[0] - side * 1.4 + 0.4, el[1])]), 0.6, 0.3)
         claws = ""
         for k in (-1, 0, 1):
             a = side * (-6 + k * 16) - 10 * side * flex
-            mid = ray(wr, a, 3.2)
-            tip = ray(mid, a + side * (14 + 8 * flex), 3.2)
+            mid = ray(wr, a, 3.4)
+            tip = ray(mid, a + side * (14 + 8 * flex), 3.4)
             claws += f"M{f(wr[0])},{f(wr[1])}Q{f(mid[0])},{f(mid[1])} {f(tip[0])},{f(tip[1])}"
-        art.stroke(INK, claws, 0.7)
+        art.stroke(INK, claws, 0.8)
 
-    # The face in the opening of the hood: a pulsing orange-red glow, and two brighter eyes.
-    art.fill(FLATWOODS_FACE, circle((50, 27 + bob), 10 + 2 * glow), round(0.12 + 0.1 * glow, 3))
-    art.fill(FLATWOODS_FACE, path([("M", 50, 20.5), ("C", 54.5, 20.5, 56, 24, 55.5, 28), ("C", 55, 32, 53, 34.5, 50, 34.5),
-                                   ("C", 47, 34.5, 45, 32, 44.5, 28), ("C", 44, 24, 45.5, 20.5, 50, 20.5), ("Z",)], 0, bob))
-    art.stroke("#8E3A22", path([("M", 46, 31), ("Q", 50, 32.6, 54, 31)], 0, bob), 0.6, 0.8)
-    eyes(art, FLATWOODS_EYES, [(47.6, 26.2 + bob), (52.4, 26.2 + bob)], 2.0 + 0.6 * glow, 1.1)
-    art.stroke(MOON, path([("M", 49.5, 6.5), ("C", 47, 13, 37, 19, 35.5, 28)], 0, bob), 0.8, 0.45)
+    # The hood: the ace of spades, its point high above the head and its two lobes over the shoulders.
+    hood = path([("M", 50, 4), ("C", 47, 12, 32.5, 17, 31.2, 29), ("C", 30.4, 37, 34, 43.4, 40, 43.6),
+                 ("C", 44, 43.8, 47.6, 41.6, 50, 39), ("C", 52.4, 41.6, 56, 43.8, 60, 43.6), ("C", 66, 43.4, 69.6, 37, 68.8, 29),
+                 ("C", 67.5, 17, 53, 12, 50, 4), ("Z",)], 0, bob)
+    art.fill(INK, hood)
+    # Its stiff ribs, running from the point out to each lobe.
+    art.stroke(DETAIL, path([("M", 50, 8), ("C", 47.5, 14, 37.5, 19, 36, 29), ("C", 35.5, 35, 37.5, 39, 41, 40.5),
+                             ("M", 50, 8), ("C", 52.5, 14, 62.5, 19, 64, 29), ("C", 64.5, 35, 62.5, 39, 59, 40.5)], 0, bob), 0.8, 0.9)
+    # The opening of the hood, lit from inside.
+    art.fill("#2A1410", path([("M", 50, 15), ("C", 56.5, 15, 60, 21, 60, 27.5), ("C", 60, 34, 55.5, 38, 50, 38),
+                              ("C", 44.5, 38, 40, 34, 40, 27.5), ("C", 40, 21, 43.5, 15, 50, 15), ("Z",)], 0, bob))
+
+    # The face: a pulsing orange-red glow, a stern brow and two bright round eyes. No mouth was reported.
+    art.fill(FLATWOODS_FACE, circle((50, 27 + bob), 9 + 2.5 * glow), round(0.14 + 0.12 * glow, 3))
+    art.fill(FLATWOODS_FACE, path([("M", 50, 19.5), ("C", 54.8, 19.5, 56.5, 23.5, 56, 28), ("C", 55.5, 32.5, 53, 35.5, 50, 35.5),
+                                   ("C", 47, 35.5, 44.5, 32.5, 44, 28), ("C", 43.5, 23.5, 45.2, 19.5, 50, 19.5), ("Z",)], 0, bob))
+    art.fill("#8E3A22", path([("M", 44.4, 23.2), ("L", 50, 25.2), ("L", 55.6, 23.2), ("L", 55.6, 24.4), ("L", 50, 26.6),
+                               ("L", 44.4, 24.4), ("Z",)], 0, bob), 0.85)
+    eyes(art, FLATWOODS_EYES, [(47.5, 27.4 + bob), (52.5, 27.4 + bob)], 2.2 + 0.6 * glow, 1.3)
+    art.stroke(MOON, path([("M", 49.5, 5.5), ("C", 46.5, 13, 34, 18, 32.6, 29)], 0, bob), 0.8, 0.45)
     return art
 
 
@@ -6531,6 +6712,7 @@ CREATURES = {
     "skunk_ape": (skunk_ape, "walk", "The Skunk Ape: an orangutan-like swamp ape, stooped on short bowed legs, a high domed crown and dark face, very long arms, and ropes of shaggy rust-red hair, with a haze of stink over it."),
     "two_toed_tom": (two_toed_tom, "walk", "Two-Toed Tom: a huge old bull alligator in the high walk, a broad blunt snout with teeth showing, a plated back, and only two toes on its near forefoot."),
     "pinky": (pinky, "stand", "Pinky: a shrimp-pink river monster rearing out of the water on a long neck, a dinosaur's head with snail-like horns and slanting eyes, two humps rolling behind."),
+    "pukwudgie": (pukwudgie, "walk", "A Pukwudgie: knee-high and grey, a big hooked nose and pointed ears, long fingers, a ridge of dark-tipped quills down its back, a small pale light drifting ahead."),
     "giant_penguin": (giant_penguin, "walk", "The giant penguin of Clearwater: a man-tall penguin waddling side-on, dark back and pale front, flippers swinging, broad three-toed feet."),
 }
 

@@ -133,12 +133,15 @@ private fun article(title: String): String = when {
  */
 @Composable
 fun OpenStateMap(home: String?, fame: FameStanding, onPick: (List<String>) -> Unit) {
-    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Picks can come in rounds: a pick's neighbors only join the frontier once it has opened. So a
+    // new round (more states open) starts empty, or last round's picks would fill it and lock the map.
+    var picks by rememberSaveable(fame.open) { mutableStateOf(emptyList<String>()) }
+    val chosen = picks.filter { it in fame.frontier }
     val full = chosen.size >= fame.toPick
     StateMapScreen(
         title = "Where should word spread?",
         note = "Pick states next to ones you know. Their papers will start sending you reports.",
-        summary = { FameReach(home, fame, chosen, onTakeBack = { chosen = chosen - it }) },
+        summary = { FameReach(home, fame, chosen, onTakeBack = { picks = chosen - it }) },
         // Picks never open up their own neighbors: those wait until the picks have opened.
         pickable = (if (full) chosen else fame.frontier).toSet(),
         current = null,
@@ -159,7 +162,7 @@ fun OpenStateMap(home: String?, fame: FameStanding, onPick: (List<String>) -> Un
         home = home,
         open = fame.open.toSet(),
         picks = chosen.toSet(),
-        onToggle = { chosen = if (it in chosen) chosen - it else chosen + it },
+        onToggle = { picks = if (it in chosen) chosen - it else chosen + it },
         actions = {
             if (full && chosen.isNotEmpty()) {
                 val label = chosen.singleOrNull()?.let { "Open the ${stateName(it)} paper" }
