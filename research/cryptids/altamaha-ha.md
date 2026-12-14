@@ -2,8 +2,7 @@
 id: altamaha-ha
 name: Altamaha-ha
 states: [GA]
-status: candidate
-fit: strong
+status: added
 aliases: [Altie]
 ---
 

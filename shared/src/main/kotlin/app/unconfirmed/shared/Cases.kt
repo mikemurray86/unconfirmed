@@ -2008,6 +2008,67 @@ private val ROUGAROU = Suspect(
 private val LOUISIANA_SUSPECTS = fieldGuide("LA", listOf(ROUGAROU), REGIONAL_CREATURES)
 
 /*
+ * Georgia: the Altamaha-ha, with Bigfoot, the Chupacabra, the black panther, the hoop snake and the
+ * barking spider. Research notes are in research/cryptids/altamaha-ha.md. It's a river serpent of the
+ * same kind as Montana's Flathead monster, so it shares that art. It's the only one in the guide that
+ * splashes, shows as a shadow, is drawn in humps or leaves slime. Its closest are the hoop snake and
+ * the barking spider, which also leave no tracks, and it differs from each on the other four.
+ */
+private val ALTAMAHA_HA = Suspect(
+    "altamaha-ha",
+    "Altamaha-ha",
+    "The river serpent of the Altamaha's mouth and the marshes around Darien, on the Georgia coast. A " +
+        "schooner captain told a Darien paper about a serpent in the sounds in 1830, and shrimpers and " +
+        "fishermen have seen it since, most of all from the late 1960s on. Long and eel-like, in humps, " +
+        "with a head like a porpoise's and two front flippers. It keeps to the water, so it leaves no " +
+        "tracks, only a heavy splash, a dark shape under the surface and slime on the hulls.",
+    traits(PRINTS_NONE, CALL_SPLASH, CAM_SHADOW, SKETCH_HUMPS, SAMPLE_SLIME),
+)
+
+private val GEORGIA_SUSPECTS = fieldGuide("GA", listOf(ALTAMAHA_HA), REGIONAL_CREATURES)
+
+/*
+ * Arkansas: the White River Monster, with Bigfoot, the Chupacabra, the black panther, the hoop snake
+ * and the barking spider. Research notes are in research/cryptids/white-river-monster.md. A river
+ * monster in humps, with its own rig for the 1971 horn and spiny ridge. Its prints are clawed like the
+ * Chupacabra's, its bellow is a howl like Bigfoot's (and Two-Toed Tom's), and it sheds scales like the
+ * hoop snake, but it differs from each of them on the other four. It's the only one in the guide drawn
+ * in humps.
+ */
+private val WHITE_RIVER_MONSTER = Suspect(
+    "white-river-monster",
+    "White River Monster",
+    "The monster of the White River near Newport, reported since 1915. In 1937 a planter saw a grey " +
+        "thing \"as wide as a car and three cars long\" surface in an eddy, and crowds lined the bank. " +
+        "In 1971 it was back, some said with a horn on its forehead and a spiny ridge down its back. It " +
+        "comes ashore on the sandbars, leaving big three-toed, clawed prints, shows as a great grey shadow " +
+        "under the water, bellows like a cow and a horse at once, and sheds flakes of crusty grey hide.",
+    traits(PRINTS_CLAWED, CALL_HOWL, CAM_SHADOW, SKETCH_HUMPS, SAMPLE_SCALE),
+)
+
+private val ARKANSAS_SUSPECTS = fieldGuide("AR", listOf(WHITE_RIVER_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * Rhode Island: the Carbuncle, with Bigfoot, the black panther, the Hidebehind, the Atlantic sea
+ * serpent and the barking spider. Research notes are in research/cryptids/carbuncle.md. It's the only
+ * one in the guide that glows on camera. It's drawn in humps like the sea serpent but is silent and
+ * sheds scales where the serpent splashes and leaves slime, and it's silent and leaves no tracks like
+ * the Hidebehind but glows, is drawn and sheds scales. Each pair still differs on three.
+ */
+private val CARBUNCLE = Suspect(
+    "carbuncle",
+    "Carbuncle",
+    "A great serpent of the wild country round Coventry, near the Connecticut line, with a red gem in " +
+        "the middle of its forehead that shines bright enough to light the dark woods. Told since at least " +
+        "the 1890s, and Carbuncle Hill and Carbuncle Pond are named for it. It slides rather than walks, so " +
+        "it leaves no tracks, it makes no sound, and it sheds its scales. A camera catches only the glow of " +
+        "the stone.",
+    traits(PRINTS_NONE, CALL_NONE, CAM_GLOW, SKETCH_HUMPS, SAMPLE_SCALE),
+)
+
+private val RHODE_ISLAND_SUSPECTS = fieldGuide("RI", listOf(CARBUNCLE), REGIONAL_CREATURES)
+
+/*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
@@ -2147,6 +2208,9 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "MA" to MASSACHUSETTS_SUSPECTS,
         "ME" to MAINE_SUSPECTS,
         "LA" to LOUISIANA_SUSPECTS,
+        "GA" to GEORGIA_SUSPECTS,
+        "AR" to ARKANSAS_SUSPECTS,
+        "RI" to RHODE_ISLAND_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -5698,6 +5762,354 @@ private val THE_CAMP_ON_THE_BAYOU = CaseDefinition(
     solvedNote = "A dog's head, a man's height and eyes that shine red. The old story on the bayou was true.",
 )
 
+private val DOBOY_SOUND = CaseDefinition(
+    id = "doboy-sound",
+    state = "GA",
+    scene = Scene.RIVER_TOWN,
+    place = "The waterfront at Darien",
+    headlines = listOf(
+        "Shrimper Sees Humps in Doboy Sound",
+        "Altie Back off the Darien Waterfront?",
+        "Something Followed the Boat Home",
+        "\"It Had Flippers,\" Says Shrimp Boat Crew",
+        "Long Shape Passes the Shrimp Docks",
+    ),
+    teasers = listOf(
+        "A shrimp boat coming in through Doboy Sound says something followed it up the river.",
+        "Three humps, the crew says, keeping pace off the stern.",
+        "The striker swears he saw a flipper come up and go down.",
+        "It turned off into the marsh at the mouth of the Altamaha.",
+        "A schooner captain told a Darien paper about the same thing in 1830.",
+    ),
+    lead = "A shrimp boat coming home through Doboy Sound at the end of the day says something long followed it " +
+        "up the river toward the Darien docks: three humps in a line off the stern, keeping pace, and once " +
+        "a flipper that came up and went down. Off the mouth of the Altamaha it turned away into the marsh.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The mudbanks along the waterfront walked at low tide. Fiddler crabs and a heron, and nothing " +
+                "else: whatever it was never came out.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The deckhand's phone, filming the gulls behind the boat: the engine, the gulls, then a splash " +
+                "so heavy that every gull lifts at once.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the shrimp dock: a long, dark shadow under the brown water, sliding past the " +
+                "pilings and gone.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The captain's drawing on the back of a fuel receipt: three humps in a row on the water.",
+            Witness(WitnessFigure.DECKHAND, "The shrimp boat's captain"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Down the hull where it came alongside: a smear of thick, fishy slime.",
+        ),
+    ),
+    suspects = GEORGIA_SUSPECTS,
+    answerId = ALTAMAHA_HA.id,
+    solvedNote = "Humps in the sound, a splash and slime on the hull. Altie still follows the boats home.",
+)
+
+private val THE_RICE_CANALS = CaseDefinition(
+    id = "the-rice-canals",
+    state = "GA",
+    scene = Scene.PINE_BARRENS,
+    place = "The old rice fields on the Altamaha delta",
+    headlines = listOf(
+        "Kayakers Turn Back in the Old Rice Canals",
+        "\"Something Rolled Under Us\"",
+        "Birders See More Than Birds on the Delta",
+        "Marsh Paddle Ends in a Hurry",
+        "What Swims in the Rice Canals?",
+    ),
+    teasers = listOf(
+        "Two kayakers birding the old rice canals on the delta say something passed under them.",
+        "The water bulged, they say, and both boats rocked in a flat calm.",
+        "Then a row of humps came up between them and the bank.",
+        "They paddled for the landing without a word.",
+        "Darien has had stories like this since the 1830s.",
+    ),
+    lead = "Two kayakers birding the old rice canals on the Altamaha delta, below Darien, say the water bulged " +
+        "under them in a flat calm and rocked both boats. Then a row of humps came up between them and the " +
+        "bank, long and dark, and went down again.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The canal banks and dikes walked for a mile. Not one mark in the mud bigger than an otter's.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One kayaker's camera was recording the rails calling. Under them: a deep, heavy splash, and " +
+                "the water slapping the boats.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera on a dike above the canal: a dark shadow sliding along under the surface, " +
+                "as long as the canal is wide.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing from the landing: a row of humps standing up out of the canal, dark and smooth.",
+            Witness(WitnessFigure.WOMAN, "The kayaker in front"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On her paddle blade, where it touched something: a film of slime that smells of fish.",
+        ),
+    ),
+    suspects = GEORGIA_SUSPECTS,
+    answerId = ALTAMAHA_HA.id,
+    solvedNote = "Humps in the canal and slime on the paddle. The Altamaha-ha keeps to its marshes.",
+)
+
+private val THE_EDDY_BELOW_NEWPORT = CaseDefinition(
+    id = "the-eddy-below-newport",
+    state = "AR",
+    scene = Scene.RIVER_TOWN,
+    place = "The White River at Newport",
+    headlines = listOf(
+        "\"As Wide as a Car\"",
+        "Grey Back Rises in the Eddy Again",
+        "Newport Crowds Line the Riverbank",
+        "Bridge Walkers Hear Something Bellow",
+        "Whitey Is Back, Say Fishermen",
+    ),
+    teasers = listOf(
+        "Two men fishing the big eddy below the Newport bridge say something grey came up beside their boat.",
+        "As wide as a car, they say, and more of it kept coming up.",
+        "It rolled, and went down with a sound they still can't describe.",
+        "By evening there were cars parked all along the levee.",
+        "A planter saw the same thing in this eddy in 1937.",
+    ),
+    lead = "Two men fishing the big eddy below the Newport bridge say the water swelled beside their boat and " +
+        "something grey came up: a back as wide as a car, with more of it behind. It rolled, made a sound " +
+        "like nothing they'd heard, and went down.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On the sandbar across from the eddy: three-toed prints longer than a man's foot, claws dug in " +
+                "at the front of each, going down into the water.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A man on the bridge was filming. Over the traffic: a long, low bellow, somewhere between a " +
+                "cow's moo and a horse's neigh.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on a boat ramp downstream: a huge grey shadow under the water, longer than the ramp, " +
+                "moving upstream.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The older fisherman's drawing: a long back in humps, the water piling up in front of it.",
+            Witness(WitnessFigure.DECKHAND, "The older fisherman"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the boat's bow line: a flake of thick, grey hide, hard as a scale.",
+        ),
+    ),
+    suspects = ARKANSAS_SUSPECTS,
+    answerId = WHITE_RIVER_MONSTER.id,
+    solvedNote = "A grey back, a bellow and three-toed prints. Whitey still comes up in the eddy below Newport.",
+)
+
+private val TOWHEAD_ISLAND = CaseDefinition(
+    id = "towhead-island",
+    state = "AR",
+    scene = Scene.LAKE_SHORE,
+    place = "A sandbar by Towhead Island, on the White River",
+    headlines = listOf(
+        "Something Came Ashore by Towhead Island",
+        "Brush Flattened, Tracks Lead to the River",
+        "Three Toes and Fourteen Inches",
+        "Deputy Takes Plaster Casts on the Sandbar",
+        "Campers Pack Up Before Dark",
+    ),
+    teasers = listOf(
+        "Campers on a White River sandbar woke to something heavy pushing through the willows.",
+        "In the morning the brush was flattened in a path down to the water.",
+        "The tracks had three toes and were longer than a boot.",
+        "A deputy came out with plaster to cast them.",
+        "A sheriff found tracks like them on Towhead Island in July 1971.",
+    ),
+    lead = "Campers on a sandbar near Towhead Island, on the White River, woke in the night to something heavy " +
+        "pushing through the willows. By morning the brush was flattened in a path wide enough for a truck, " +
+        "running from the willows down into the river.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Pressed into the wet sand along the flattened path: three-toed prints fourteen inches long, " +
+                "each with deep claw marks at the toes.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One camper left a phone recording to catch the owls. At three in the morning: a bellow from " +
+                "the water, half a cow's moo and half a horse's neigh.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A hunter's camera across the channel: a great grey shadow under the water off the sandbar, " +
+                "longer than the boat tied there.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The camper who saw it go in drew three humps, going down into the river one after another.",
+            Witness(WitnessFigure.HIKER, "The camper who saw it go"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Snagged in the flattened willows: flakes of grey, crusty hide, hard as fish scales.",
+        ),
+    ),
+    suspects = ARKANSAS_SUSPECTS,
+    answerId = WHITE_RIVER_MONSTER.id,
+    solvedNote = "Three toes, a bellow and grey hide on the willows. The White River Monster came ashore again.",
+)
+
+private val CARBUNCLE_POND = CaseDefinition(
+    id = "carbuncle-pond",
+    state = "RI",
+    scene = Scene.LAKE_SHORE,
+    place = "Carbuncle Pond, in Coventry",
+    headlines = listOf(
+        "Red Light on Carbuncle Pond",
+        "\"Like a Coal Floating on the Water\"",
+        "Night Anglers Leave Their Rods Behind",
+        "Something Rose Out of the Kettle Pond",
+        "The Old Coventry Story, Back Again",
+    ),
+    teasers = listOf(
+        "Two night anglers on Carbuncle Pond say a red light came up out of the middle of the water.",
+        "It rose higher than a man, on something long and dark.",
+        "Then it turned toward them, and they saw the light was set in a head.",
+        "They left their rods on the bank and went back for them in daylight.",
+        "The pond is named for a story like this one, told since the 1890s.",
+    ),
+    lead = "Two friends fishing Carbuncle Pond after dark saw a red light come up out of the middle of the water " +
+        "and rise higher than a man on something long and dark. It turned toward them, and the light, they " +
+        "say, was set in a head. They left their rods on the bank.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The muddy shore walked all the way round the pond. Not one footprint, though the sedge is " +
+                "pressed flat in a wide, smooth band down to the water.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One of them left a phone recording the frogs. When the light came up the frogs stopped, and " +
+                "after that there's nothing at all: no splash, no sound.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A trail camera on the path in from the road: the trees lit red from off to one side, and one " +
+                "bright point of light at the heart of it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The angler's drawing: a row of long, dark humps lying on the water.",
+            Witness(WitnessFigure.DECKHAND, "The angler who saw it turn"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the sedge where it was pressed flat: a shed scale, dark green and as big as a " +
+                "thumbnail.",
+        ),
+    ),
+    suspects = RHODE_ISLAND_SUSPECTS,
+    answerId = CARBUNCLE.id,
+    solvedNote = "A red light, no sound and a shed scale. The Carbuncle still keeps its pond.",
+)
+
+private val CARBUNCLE_HILL = CaseDefinition(
+    id = "carbuncle-hill",
+    state = "RI",
+    scene = Scene.TIMBER,
+    place = "The woods under Carbuncle Hill",
+    headlines = listOf(
+        "Hiker Sees Red Glow Moving Through the Woods",
+        "Something Lit Up the Trees on Carbuncle Hill",
+        "\"It Was Low to the Ground, and It Was Moving\"",
+        "Hiker Takes the Long Way Back to Her Car",
+        "Coventry's Oldest Story Comes Out of the Woods",
+    ),
+    teasers = listOf(
+        "A hiker coming down Carbuncle Hill at dusk saw a red glow among the trees.",
+        "It lit the trunks around it as it moved, low to the ground.",
+        "She took it for someone's lantern until it went over a stone wall without a sound.",
+        "She went the other way, fast.",
+        "The hill is named for a serpent with a glowing stone in its head.",
+    ),
+    lead = "A hiker coming down off Carbuncle Hill at dusk saw a red glow among the trees below the trail, " +
+        "lighting the trunks around it. It moved low to the ground, slow and steady, and went over an old " +
+        "stone wall without a sound. She took the long way back to her car.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The ground below the trail searched where the glow went: dead leaves pushed aside in a long, " +
+                "curving swath, and not one footprint.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "She was recording a voice note when she saw it. Behind her breathing the woods are perfectly " +
+                "quiet: not a step, not a rustle.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A hunter's camera on a stone wall below the hill: one frame, almost black, with a bright red " +
+                "glow in the middle of it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing of what went over the wall: a long body bent into humps, low over the stones.",
+            Witness(WitnessFigure.WOMAN, "The hiker on the hill"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Wedged in a crack in the wall where it crossed: a shed scale, dark and glossy.",
+        ),
+    ),
+    suspects = RHODE_ISLAND_SUSPECTS,
+    answerId = CARBUNCLE.id,
+    solvedNote = "A glow, no tracks and a shed scale. Whatever named Carbuncle Hill is still on it.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -6249,6 +6661,12 @@ val ALL_CASES = listOf(
     THE_TOTE_ROAD,
     GRINDING_SEASON,
     THE_CAMP_ON_THE_BAYOU,
+    DOBOY_SOUND,
+    THE_RICE_CANALS,
+    THE_EDDY_BELOW_NEWPORT,
+    TOWHEAD_ISLAND,
+    CARBUNCLE_POND,
+    CARBUNCLE_HILL,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

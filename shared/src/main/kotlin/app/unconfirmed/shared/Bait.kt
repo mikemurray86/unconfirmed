@@ -121,7 +121,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "bear-lake-monster", "blacktail-monster", "cadborosaurus", "champ", "flathead-lake-monster",
         "iliamna-lake-monster", "kraken", "sea-serpent", "pacific-sea-serpent", "smetty", "south-bay-bessie",
         "tahoe-tessie", "lake-chelan-monster", "caiman", "wimpus", "ogua", "lizard-man", "loveland-frog",
-        "two-toed-tom", "pinky", "giant-penguin",
+        "two-toed-tom", "pinky", "giant-penguin", "altamaha-ha", "white-river-monster",
+        "carbuncle",
         "river-otters",
     )
     add(

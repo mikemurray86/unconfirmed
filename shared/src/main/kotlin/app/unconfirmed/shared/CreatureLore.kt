@@ -669,6 +669,41 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "a basking shark or a tangle of kelp explains many of them.",
         ),
     ),
+    "altamaha-ha" to CreatureLore(
+        listOf(
+            "In 1830 Captain Delano of the schooner Eagle and others told a Darien newspaper about a sea " +
+                "serpent in the sounds off the Georgia coast. Some say Delano had seen it in Doboy Sound " +
+                "four years before.",
+            "A timberman saw it on the river in the 1920s, and in 1980 it was reported stranded on a " +
+                "sandbar near Catshead Creek, and again in Smith Lake. Most sightings come from the late " +
+                "1960s on, and Darien's visitor centre has a sculpture of it.",
+            "The usual suspects are sturgeon, alligator gar and manatees, all of which use the river. A " +
+                "carcass that washed up on Wolf Island in 2018 turned out to be a hoax.",
+        ),
+    ),
+    "white-river-monster" to CreatureLore(
+        listOf(
+            "On July 1, 1937, Bramlett Bateman reported something grey \"as wide as a car and three cars " +
+                "long\" surfacing in an eddy near his land below Newport. Crowds came, a diver went down, " +
+                "there was talk of a giant net, and it made Time magazine.",
+            "It came back in 1971. On July 5 a sheriff found three-toed tracks fourteen inches long on " +
+                "Towhead Island, and a path of flattened brush where something big had come ashore. One " +
+                "witness said it sounded like a cross between a cow's moo and a horse's neigh.",
+            "In 1973 the Arkansas legislature made a stretch of the river the White River Monster Refuge, " +
+                "where it's against the law to harm it.",
+        ),
+    ),
+    "carbuncle" to CreatureLore(
+        listOf(
+            "Carbuncle is an old name for a red gemstone. In older European lore a glowing carbuncle was " +
+                "said to be set in the forehead of a serpent or a dragon.",
+            "In Coventry the story is of a giant serpent in the wild country near the Connecticut line, with " +
+                "a red stone in its forehead that lit up the woods. It has been told since at least the 1890s, " +
+                "and in 1931 John Williams Haley wrote it up as The Legend of Carbuncle Pond.",
+            "Carbuncle Pond is a kettle pond in the Nicholas Farm Management Area. The Providence Journal once " +
+                "suggested the story grew up to explain the garnets that turn up in Rhode Island's rocks.",
+        ),
+    ),
     "rougarou" to CreatureLore(
         listOf(
             "Loup-garou is French for werewolf. French and Acadian settlers brought the belief to " +

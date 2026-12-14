@@ -66,6 +66,12 @@ private const val POST_SHOT_PAUSE_MILLIS = 1_200L
  */
 private const val MAX_STRIDES_PER_SECOND = 1.6
 
+/**
+ * The share of the box a swimming serpent fills. The scene sinks a swimmer by 0.4 of its height, and
+ * the serpents' rig draws the waterline at 70 of the 100 units, so 95 - 40 × fill = 70.
+ */
+private const val SERPENT_FILL = 0.625f
+
 @Composable
 fun EncounterScreen(
     creatureId: String,
@@ -327,15 +333,15 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "bigfoot" -> CreatureFrames.bigfoot
     "mothman" -> CreatureFrames.mothman
     "jersey-devil" -> CreatureFrames.jerseyDevil
-    "flathead-lake-monster" -> listOf(R.drawable.cryptid_flathead_lake_monster)
+    "flathead-lake-monster" -> CreatureFrames.flatheadLakeMonster
     "ringdocus" -> CreatureFrames.ringdocus
     "prairie-giant" -> CreatureFrames.prairieGiant
     "blacktail-monster" -> listOf(R.drawable.cryptid_blacktail_monster)
     "thunderbird" -> CreatureFrames.thunderbird
     // Washington's sea serpent and California's lake monster are the same kind of creature as
-    // Montana's: Caddy has the Flathead monster's humps and long neck, and Tessie is the
-    // Blacktail's dark back under the water.
-    "cadborosaurus" -> listOf(R.drawable.cryptid_flathead_lake_monster)
+    // Montana's: Caddy swims on the Flathead monster's rig with its own horse-like head, and Tessie is
+    // the Blacktail's dark back under the water.
+    "cadborosaurus" -> CreatureFrames.caddy
     "tahoe-tessie" -> listOf(R.drawable.cryptid_blacktail_monster)
     "batsquatch" -> CreatureFrames.batsquatch
     "lake-chelan-monster" -> CreatureFrames.lakeChelan
@@ -345,8 +351,8 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "billiwhack-monster" -> CreatureFrames.billiwhack
     "jackalope" -> CreatureFrames.jackalope
     "wimpus" -> CreatureFrames.wimpus
-    // Smetty is a lake serpent like the Flathead monster and Caddy.
-    "smetty" -> listOf(R.drawable.cryptid_flathead_lake_monster)
+    // Smetty is a lake serpent like the Flathead monster and Caddy, on the same rig with its mane.
+    "smetty" -> CreatureFrames.smetty
     "chupacabra" -> CreatureFrames.chupacabra
     "red-ghost" -> CreatureFrames.redGhost
     "winged-monster" -> CreatureFrames.wingedMonster
@@ -356,9 +362,13 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "lake-worth-monster" -> CreatureFrames.billiwhack
     // Creatures that range over a whole region. Goatman is the same kind of creature as the
     // Billiwhack, Champ, Bessie, the Bear Lake Monster and the Atlantic sea serpent are lake and sea
-    // serpents like the Flathead monster, and the rest are already in other states' guides.
+    // serpents like the Flathead monster, and the rest are already in other states' guides. Champ
+    // has its own slender neck and small head, from the Mansi photograph, and the Atlantic serpent's
+    // "head like a snake's or a horse's" is Caddy's.
     "goatman" -> CreatureFrames.billiwhack
-    "champ", "south-bay-bessie", "bear-lake-monster", "sea-serpent" -> listOf(R.drawable.cryptid_flathead_lake_monster)
+    "champ" -> CreatureFrames.champ
+    "south-bay-bessie", "bear-lake-monster" -> CreatureFrames.flatheadLakeMonster
+    "sea-serpent" -> CreatureFrames.caddy
     "black-panther" -> CreatureFrames.blackPanther
     "dogman" -> CreatureFrames.dogman
     "hoop-snake" -> CreatureFrames.hoopSnake
@@ -368,7 +378,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     // monster, Alaska's Caddy and the Pacific serpent are Flathead's kind, and Hawaii's big cat is
     // the same kind of creature as the black panther.
     "iliamna-lake-monster" -> listOf(R.drawable.cryptid_blacktail_monster)
-    "pacific-sea-serpent" -> listOf(R.drawable.cryptid_flathead_lake_monster)
+    "pacific-sea-serpent" -> CreatureFrames.flatheadLakeMonster
     "island-big-cat" -> CreatureFrames.blackPanther
     "caiman" -> CreatureFrames.caiman
     "kraken" -> CreatureFrames.kraken
@@ -389,6 +399,11 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "pukwudgie" -> CreatureFrames.pukwudgie
     "specter-moose" -> CreatureFrames.specterMoose
     "rougarou" -> CreatureFrames.rougarou
+    // Georgia's river serpent is the Flathead monster's kind, with a porpoise's head and flippers. Arkansas's and Rhode
+    // Island's rear out of the water like Pinky, one with a horn and a spiny ridge, one with a glowing gem.
+    "altamaha-ha" -> CreatureFrames.altamahaHa
+    "white-river-monster" -> CreatureFrames.whiteRiverMonster
+    "carbuncle" -> CreatureFrames.carbuncle
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -508,9 +523,12 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // 68 of the 100 units, with the raised wing above that not counted in its height.
     "jersey-devil" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 1.2, fill = 0.68f, footprint = 0.28f)
     "thunderbird" -> CreatureProfile(CreatureMotion.FLIES, 2.2f, pace = 0.65, footprint = 0.35f)
-    "flathead-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.2f)
+    // The lake and sea serpents swim on one rig, drawn with the waterline at 70 of the 100 units, so
+    // their fill is SERPENT_FILL. Their heights are the box's lower 62.5 units, of which the scene keeps
+    // the 37.5 above the water: a Flathead neck of 2.2 m shows about 1.3 m of itself.
+    "flathead-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.2f, fill = SERPENT_FILL)
     "blacktail-monster" -> CreatureProfile(CreatureMotion.SWIMS, 1.2f)
-    "cadborosaurus" -> CreatureProfile(CreatureMotion.SWIMS, 2.6f)
+    "cadborosaurus" -> CreatureProfile(CreatureMotion.SWIMS, 2.6f, fill = SERPENT_FILL)
     "tahoe-tessie" -> CreatureProfile(CreatureMotion.SWIMS, 1.6f)
     // Measured from the art: the Gumberoo's box is mostly empty above its back, the Nightcrawlers
     // are a pair and only the nearer one sets the height, and the Lake Chelan dragon is long and
@@ -555,7 +573,7 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         footprint = 0.25f,
         nearness = 0.35,
     )
-    "smetty" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f)
+    "smetty" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
     // Spine tips to toes is 52 units of the box (fill 0.52), so 0.9 m makes a unit 1.73 cm. Its walk
     // covers stride / duty = 20 / 0.64 = 31.3 units a cycle, about 0.54 m.
     "chupacabra" -> CreatureProfile(
@@ -570,8 +588,8 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // Seen side-on, long-bodied and the size of a small plane, so it's drawn bigger than the others.
     "winged-monster" -> CreatureProfile(CreatureMotion.FLIES, 4.0f, pace = 0.6, footprint = 0.45f)
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
-    "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f)
-    "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f)
+    "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
+    "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f, fill = SERPENT_FILL)
     // Measured from the art, like the others. The hoop snake's stride is one turn of the hoop.
     "black-panther" -> CreatureProfile(
         CreatureMotion.WALKS,
@@ -595,7 +613,7 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // The Hidebehind's box is mostly the dead snag it hides behind.
     "hidebehind" -> CreatureProfile(CreatureMotion.STANDS, 4.0f, fill = 0.94f, footprint = 0.16f)
     "iliamna-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f)
-    "pacific-sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.6f)
+    "pacific-sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.6f, fill = SERPENT_FILL)
     "island-big-cat" -> CreatureProfile(
         CreatureMotion.WALKS,
         0.8f,
@@ -722,6 +740,14 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // and with less swing: its planted foot slides 0.9 times as far as Bigfoot's, which covers 70
     // units, so a cycle covers 63 units, 1.45 m.
     "rougarou" -> CreatureProfile(CreatureMotion.WALKS, 2.1f, strideMeters = 1.45, fill = 0.915f, footprint = 0.2f)
+    // Altie swims on the serpents' rig and rides about as high as Champ.
+    "altamaha-ha" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
+    // Rearing in place like Pinky. Whitey's horn tip stands 59 units above the bottom of the art, and
+    // 2.0 m for that makes its near hump, 26 units across, about 0.9 m: with the far one and the neck
+    // the back above water runs about the length of a car. The Carbuncle's slender neck reaches 74
+    // units, about 3 m: a giant snake, but thinner than either river monster.
+    "white-river-monster" -> CreatureProfile(CreatureMotion.STANDS, 2.0f, fill = 0.59f, footprint = 0.4f)
+    "carbuncle" -> CreatureProfile(CreatureMotion.STANDS, 3.0f, fill = 0.74f, footprint = 0.35f)
     // The Wimpus stays in the water: its crawl plays as a paddle, riding low with the gills up.
     "wimpus" -> CreatureProfile(CreatureMotion.SWIMS, 0.3f, pace = 2.0, fill = 0.29f, nearness = 0.25)
     // Florida's. The Skunk Ape is stooped to about 1.7 m, 72 units of art, so a unit is 2.4 cm. Its

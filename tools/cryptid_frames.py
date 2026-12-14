@@ -6470,6 +6470,320 @@ def pinky(phase):
     return art
 
 
+# ---- Lake and river serpents ----------------------------------------------------------------------
+# One rig for the serpents seen in humps with a neck raised at one end, with parts that set each
+# apart. They swim: the neck leans forward over the bow wave and the humps roll from front to back as
+# it goes, with the waterline at SERPENT_WATER, where the scene cuts swimmers off. Two rear up in
+# place instead, like Pinky. The White River Monster is crusty grey, short in the neck, with a horn on
+# its forehead and a spiny ridge down its back, as the 1971 witnesses told it. The Carbuncle of
+# Coventry is a long, dark, slender snake with a red gem in its forehead that lights the water.
+#
+# The swimmers, all regional versions of one kind of creature:
+#   - Flathead: dark, a long neck and a reptile's head. Bessie, the Bear Lake Monster and the
+#     Pacific serpent share it.
+#   - Champ: the Mansi photograph, a slender neck held high with a small head.
+#   - Caddy: a horse-like head on a long neck. The Atlantic serpent, "a head like a snake's or a
+#     horse's", shares it.
+#   - Smetty: as thick as a tree trunk, the bay brown of the "wet bay mare" of 1924, with a bony
+#     ridge down its back like a horse's mane.
+#   - The Altamaha-ha: eel-like and low, a porpoise's head and two front flippers paddling.
+
+SERPENT_WATER = 70.0
+WAKE = "#C7CDD1"
+
+WHITEY = "#6B6A62"
+WHITEY_FAR = "#56554E"
+WHITEY_DETAIL = "#43423C"
+WHITEY_BELLY = "#8C897E"
+WHITEY_MOON = "#CFCBBE"
+WHITEY_HORN = "#B5AE9C"
+
+CARBUNCLE = "#3B4534"
+CARBUNCLE_FAR = "#2D3528"
+CARBUNCLE_DETAIL = "#252C20"
+CARBUNCLE_BELLY = "#6E7558"
+CARBUNCLE_MOON = "#AEB89E"
+CARBUNCLE_GEM = "#E0303A"
+CARBUNCLE_GLINT = "#FFD0C8"
+
+FLATHEAD = ("#403C35", "#312E29", "#2A2723", "#58544B", "#B3AD9F")
+CHAMP = ("#4B4339", "#3A342C", "#302A24", "#6A6152", "#BDB4A3")
+CADDY = ("#463F33", "#363027", "#2D2821", "#675D4C", "#B9B09D")
+SMETTY = ("#5A4231", "#463325", "#38291E", "#7A5E48", "#C9B39C")
+ALTIE = ("#545249", "#424038", "#36342E", "#7A776B", "#C4C0B2")
+
+
+def serpent_humps(art, phase, humps, water, coat, far, detail, moon, ridge=None, swim=False):
+    """
+    Humps rolling behind the neck, listed far first; the further ones a shade darker. A swimmer's
+    roll runs from front to back, each hump rising as the one in front of it falls.
+    """
+    for i, (x0, x1, h, lag) in enumerate(humps):
+        color = far if i < len(humps) - 1 else coat
+        if swim:
+            rise = h * (0.72 + 0.28 * math.sin(phase - lag))
+            slide = 1.2 * math.cos(phase - lag)
+        else:
+            rise = h + 2.2 * math.sin(phase - lag)
+            slide = 0.0
+        x0, x1 = x0 + slide, x1 + slide
+        top = [(x0 + (x1 - x0) * u, water + 1.0 - (rise + 1.0) * math.sin(math.pi * u) ** 0.75)
+               for u in (k / 16 for k in range(17))]
+        if ridge:
+            kind, size = ridge
+            marks = ""
+            for k in range(3, 14, 2):
+                (ax, ay), (bx, by) = top[k - 1], top[k + 1]
+                cx, cy = top[k]
+                d = math.hypot(bx - ax, by - ay) or 1
+                nx, ny = (by - ay) / d, -(bx - ax) / d
+                marks += ridge_mark(kind, (ax, ay + 0.4), (cx, cy), (bx, by + 0.4), (nx, ny), size)
+            art.fill(detail, marks)
+        art.fill(color, poly(top))
+        mid = (x0 + x1) / 2
+        art.stroke(detail, "".join(segment((x, water - rise * 0.55), (x + 1.2, water - rise * 0.25), 0, 1)
+                                   for x in (mid - (x1 - x0) * 0.25, mid, mid + (x1 - x0) * 0.25)), 0.6, 0.6)
+        art.stroke(moon, "M" + "L".join(f"{f(x)},{f(y + 0.5)}" for x, y in top[2:8]), 0.6, 0.45)
+
+
+def ridge_mark(kind, a, c, b, n, size):
+    """One mark of a ridge standing up from a back between a and b: a spike, or a blunt bony plate."""
+    nx, ny = n
+    if kind == "plates":
+        return poly([a, (a[0] + (c[0] - a[0]) * 0.4 + nx * size * 0.8, a[1] + (c[1] - a[1]) * 0.4 + ny * size * 0.8),
+                     (c[0] + nx * size, c[1] + ny * size),
+                     (b[0] + (c[0] - b[0]) * 0.4 + nx * size * 0.8, b[1] + (c[1] - b[1]) * 0.4 + ny * size * 0.8), b])
+    return poly([a, (c[0] + nx * size, c[1] + ny * size), b])
+
+
+def serpent_neck(art, phase, base, n, step, r0, r1, start, curl, look, coat, detail, belly, moon, ridge=None, scales=False):
+    """
+    A neck from the water up to the head: it leaves the water at `start` (a ray angle, 180 straight
+    up) and arches forward to the head, like a swan's. Returns its points and the angle at the top.
+    """
+    pts = [base]
+    angle = start
+    for k in range(n):
+        t = k / (n - 1)
+        angle -= curl * t ** 2 + 1.6 * look * t
+        pts.append(ray(pts[-1], angle, step))
+
+    def normal(k):
+        # The unit normal at point k, on the neck's back (+x) side while it rises.
+        (ax, ay), (bx, by) = pts[max(0, k - 1)], pts[min(n, k + 1)]
+        d = math.hypot(bx - ax, by - ay) or 1
+        return -(by - ay) / d, (bx - ax) / d
+
+    def radius(k):
+        return r0 + (r1 - r0) * k / n
+
+    if ridge:
+        kind, size = ridge
+        marks = ""
+        for k in range(1, n - 1):
+            nx, ny = normal(k)
+            r = radius(k)
+            (ax, ay), (bx, by) = pts[k - 1], pts[k + 1]
+            marks += ridge_mark(kind, (ax + nx * r * 0.8, ay + ny * r * 0.8), (pts[k][0] + nx * r, pts[k][1] + ny * r),
+                                (bx + nx * r * 0.8, by + ny * r * 0.8), (nx, ny), size)
+        art.fill(detail, marks)
+    art.fill(coat, taper(pts, r0, r1))
+    # The paler throat down the front of the neck, and scales or creases across it.
+    throat = []
+    for k in range(1, n - 1):
+        nx, ny = normal(k)
+        throat.append((pts[k][0] - nx * radius(k) * 0.55, pts[k][1] - ny * radius(k) * 0.55))
+    art.stroke(belly, "M" + "L".join(f"{f(x)},{f(y)}" for x, y in throat), 1.6 if scales else 2.0, 0.6)
+    marks = ""
+    for k in range(2, n - 1, 1 if scales else 2):
+        nx, ny = normal(k)
+        r = radius(k)
+        if scales:
+            # A snake's scales: little chevrons down the back of the neck.
+            p = (pts[k][0] + nx * r * 0.45, pts[k][1] + ny * r * 0.45)
+            q0, q1 = pts[k - 1], pts[min(n, k + 1)]
+            ux, uy = (q1[0] - q0[0]) / 2, (q1[1] - q0[1]) / 2
+            m = math.hypot(ux, uy) or 1
+            ux, uy = ux / m * 1.1, uy / m * 1.1
+            marks += f"M{f(p[0] - ux + nx * 0.9)},{f(p[1] - uy + ny * 0.9)}L{f(p[0])},{f(p[1])}L{f(p[0] - ux - nx * 0.9)},{f(p[1] - uy - ny * 0.9)}"
+        else:
+            marks += segment((pts[k][0] + nx * r * 0.75, pts[k][1] + ny * r * 0.75), (pts[k][0] - nx * r * 0.15, pts[k][1] - ny * r * 0.15), 0, 1)
+    art.stroke(detail, marks, 0.6, 0.6)
+    # Moonlight along the top of the arch.
+    art.stroke(moon, "M" + "L".join(f"{f(p[0] + normal(k)[0] * radius(k) * 0.8)},{f(p[1] + normal(k)[1] * radius(k) * 0.8)}"
+                                    for k, p in enumerate(pts[n // 2:n], n // 2)), 0.6, 0.4)
+    return pts, angle
+
+
+# Head outlines in the head's own frame: facing -x, the back of the skull at the top of the neck.
+HEADS = {
+    # A reptile's: a flat crown and a long, blunt snout.
+    "reptile": [("M", 3, -2.6), ("C", 1, -4.8, -3, -5.2, -6, -4.8), ("C", -9, -4.2, -12, -3, -13.4, -1.4),
+                ("C", -14.2, -0.4, -13.8, 0.8, -12.8, 1.4), ("C", -10, 2.6, -6, 3.4, -2, 3.6), ("C", 1, 3.6, 3.4, 2, 3.6, 0), ("Z",)],
+    # A horse's: a long face sloping down from the brow to a deep, rounded muzzle.
+    "horse": [("M", 3, -3.4), ("C", 1, -5.8, -3, -6, -5.4, -5.2), ("C", -8.6, -4, -12.4, -2.2, -14.6, 0.2),
+              ("C", -15.8, 1.6, -15.2, 3.4, -13.4, 3.8), ("C", -10.6, 4.2, -7.4, 3.6, -4.4, 3.8),
+              ("C", -1.6, 4.4, 2.6, 3.2, 3.6, 0.4), ("Z",)],
+    # A porpoise's: a round, bulging forehead dropping to a short beak.
+    "porpoise": [("M", 3, -2.8), ("C", 2, -6.2, -5.4, -7, -8.6, -4.6), ("C", -10.4, -3.2, -11.4, -1.8, -14.4, -1.3),
+                 ("C", -15.4, -0.8, -15.2, 0.6, -14, 0.9), ("C", -10, 2.4, -5, 3.4, -1, 3.4), ("C", 1.5, 3.4, 3.4, 2, 3.6, 0), ("Z",)],
+}
+# Where each head's mouth line runs, and its eye sits.
+MOUTHS = {"reptile": [("M", -12.4, 1.2), ("C", -9, 2.2, -5, 2.8, -1.4, 3.0)],
+          "horse": [("M", -14.6, 2.0), ("C", -12.4, 2.6, -10.4, 2.6, -8.6, 2.4)],
+          "porpoise": [("M", -14.2, 0.3), ("C", -11, 1.4, -7, 1.8, -4.6, 1.6)]}
+HEAD_EYES = {"reptile": (-8.6, -2.0), "horse": (-4.2, -3.0), "porpoise": (-7.6, -2.2)}
+
+
+def serpent_head(art, tip, angle, look, kind, scale, stretch, coat, detail, moon, eye, horn=False, gem=False, phase=0.0,
+                 water=None):
+    """The head on the top of the neck, carried on from it, nose a little down, nodding as it looks about."""
+    head_frame = Frame(tip, 90 - angle + 10 + 3 * look)
+
+    def hd(x, y):
+        return head_frame(x * scale * stretch if x < 0 else x * scale, y * scale)
+
+    if horn:
+        # One horn on the forehead, thick at the root and curving up and forward.
+        art.fill(WHITEY_HORN, shape(hd, [("M", -4.0, -4.4), ("C", -4.8, -7.5, -6.6, -10.2, -9.4, -11.6),
+                                         ("C", -8.4, -9.6, -7.4, -7.0, -7.0, -4.6), ("Z",)]))
+        art.stroke(WHITEY_DETAIL, shape(hd, [("M", -5.0, -6.4), ("L", -6.2, -6.0), ("M", -6.0, -8.4), ("L", -7.0, -8.0)]), 0.5, 0.6)
+    if kind == "horse":
+        # Small pricked ears behind the brow.
+        art.fill(detail, shape(hd, [("M", 0.4, -5.2), ("L", 1.4, -8.6), ("L", 2.6, -4.8), ("Z",)]))
+    art.fill(coat, shape(hd, HEADS[kind]))
+    nostril = {"reptile": [("M", -12.6, -1.8), ("L", -11.8, -1.4)], "horse": [("M", -14.0, -0.2), ("L", -13.0, 0.2)],
+               "porpoise": [("M", -6.6, -5.8), ("L", -5.6, -5.4)]}[kind]
+    art.stroke(detail, shape(hd, MOUTHS[kind] + nostril), 0.6, 0.9)
+    brow = {"reptile": [("M", 1.6, -4.2), ("C", -2, -5.2, -7, -4.8, -12.4, -2.4)],
+            "horse": [("M", 1.6, -5.0), ("C", -2, -5.8, -7, -4.4, -13.4, -0.6)],
+            "porpoise": [("M", 1.6, -4.6), ("C", -1, -6.4, -6, -6.4, -9, -4.2)]}[kind]
+    art.stroke(moon, shape(hd, brow), 0.6, 0.5)
+    if gem:
+        # The carbuncle in its forehead, glowing and pulsing, lighting the water below.
+        pulse = 0.5 + 0.5 * math.sin(phase * 2)
+        g = hd(-5.0, -4.0)
+        r = 1.15 * scale
+        art.fill(CARBUNCLE_GEM, circle(g, r * 5.5), 0.08 + 0.05 * pulse)
+        art.fill(CARBUNCLE_GEM, circle(g, r * 2.8), 0.18 + 0.1 * pulse)
+        art.fill(CARBUNCLE_GEM, poly([hd(-6.3, -4.0), hd(-5.0, -5.1), hd(-3.7, -4.0), hd(-5.0, -3.0)]))
+        art.fill(CARBUNCLE_GLINT, circle(hd(-5.3, -4.4), 0.35 * scale), 0.9)
+        art.fill(CARBUNCLE_GEM, path([("M", g[0] - 10, water + 2.0), ("Q", g[0], water + 0.6, g[0] + 10, water + 2.0),
+                                      ("Q", g[0], water + 3.4, g[0] - 10, water + 2.0), ("Z",)]), 0.12 + 0.08 * pulse)
+    ex, ey = HEAD_EYES[kind]
+    eyes(art, eye, [hd(ex, ey)], 1.1, 0.55)
+
+
+def flipper(art, phase, root, color, detail, scale=1.0):
+    """A front flipper paddling at the waterline: back through the water, then forward clear of it."""
+    sweep = 35 * math.sin(phase)
+    fr = Frame(root, -60 + sweep)
+    art.fill(color, shape(fr, [("M", 0, -1.2 * scale), ("C", -3 * scale, -2.2 * scale, -7 * scale, -1.4 * scale, -9 * scale, 0.6 * scale),
+                               ("C", -6 * scale, 1.6 * scale, -2.5 * scale, 1.8 * scale, 0, 1.2 * scale), ("Z",)]))
+    art.stroke(detail, shape(fr, [("M", -1.5 * scale, 0), ("L", -7 * scale, 0.4 * scale)]), 0.5, 0.5)
+
+
+def wakes(art, phase, neck_x, r0, humps):
+    """The bow wave off the front of the neck, a curl where each hump cuts the water, and a trail behind."""
+    w = SERPENT_WATER - 0.2
+    reach = 9 + 1.5 * math.sin(phase)
+    bow = (f"M{f(neck_x - r0)},{f(w)}Q{f(neck_x - r0 - reach * 0.45)},{f(w - 1.6)} {f(neck_x - r0 - reach)},{f(w)}"
+           f"M{f(neck_x - r0 - 2)},{f(w + 0.2)}Q{f(neck_x - r0 - reach * 0.7)},{f(w - 0.8)} {f(neck_x - r0 - reach * 1.4)},{f(w + 0.2)}")
+    curls = "".join(f"M{f(x0 - 3)},{f(w)}Q{f(x0 - 1)},{f(w - 1.0)} {f(x0 + 0.5)},{f(w - 0.2)}"
+                    f"M{f(x1 - 0.5)},{f(w - 0.2)}Q{f(x1 + 1.5)},{f(w - 0.8)} {f(x1 + 4)},{f(w)}" for x0, x1, _, _ in humps)
+    tail = max(x1 for _, x1, _, _ in humps)
+    trail = "".join(f"M{f(min(96.0, tail + 2 + k * 1.5))},{f(w)}L{f(min(98.0, tail + 5 + k * 1.5 + 1.5 * math.sin(phase + k)))},{f(w)}" for k in range(2))
+    art.stroke(WAKE, bow + curls + trail, 0.5, 0.35)
+
+
+def swimming_serpent(phase, colors, humps, neck, head, ridge=None, flippers=False):
+    """
+    A lake or river serpent swimming. `neck` is (base x, steps, step length, base radius, tip radius,
+    lean, curl), where lean is its ray angle leaving the water; `head` is (kind, scale, stretch).
+    """
+    coat, far, detail, belly, moon = colors
+    art = Art()
+    water = SERPENT_WATER
+    look = math.sin(phase)
+    serpent_humps(art, phase, humps, water, coat, far, detail, moon, ridge=ridge, swim=True)
+    base_x, n, step, r0, r1, lean, curl = neck
+    # The neck dips and lifts with each roll, half a beat behind the front hump.
+    base = (base_x, water + 1.0)
+    if flippers:
+        flipper(art, phase + math.pi * 0.5, (base_x - r0 * 0.2, water - 0.6), far, detail)
+    pts, angle = serpent_neck(art, phase, base, n, step, r0, r1, lean + 3 * math.sin(phase - 0.6), curl, look * 0.6,
+                              coat, detail, belly, moon, ridge=ridge)
+    if flippers:
+        flipper(art, phase, (base_x - r0 * 0.7, water - 0.4), coat, detail)
+    kind, scale, stretch = head
+    serpent_head(art, pts[-1], angle, look * 0.6, kind, scale, stretch, coat, detail, moon, "#D9C36A")
+    wakes(art, phase, base_x, r0, humps)
+    return art
+
+
+def rearing_serpent(phase, coat, far, detail, belly, moon, humps, neck, head, ridge=None, horn=False, gem=False,
+                    eye="#D9C36A"):
+    """
+    A serpent rearing out of the water in place, like Pinky, with its humps rolling behind it.
+    `neck` is (base x, steps, step length, base radius, tip radius, curl); `head` is (scale, stretch).
+    """
+    art = Art()
+    water = GROUND - 5.0
+    heave = 0.9 * math.sin(phase)
+    look = math.sin(phase)
+    serpent_humps(art, phase, humps, water, coat, far, detail, moon, ridge=ridge)
+    base_x, n, step, r0, r1, curl = neck
+    pts, angle = serpent_neck(art, phase, (base_x + heave * 0.5, water + 1.0), n, step, r0, r1, 188.0, curl, look,
+                              coat, detail, belly, moon, ridge=ridge, scales=gem)
+    scale, stretch = head
+    serpent_head(art, pts[-1], angle, look, "reptile", scale, stretch, coat, detail, moon, eye, horn=horn, gem=gem,
+                 phase=phase, water=water)
+
+    # The water, over the bottom of the neck and humps, with ripples spreading round the neck.
+    art.fill(RIVER, path([("M", 0, water + 0.6), ("Q", 25, water - 0.4 - heave * 0.3, 50, water + 0.6), ("Q", 75, water + 1.6 + heave * 0.3, 100, water + 0.6),
+                          ("L", 100, GROUND), ("L", 0, GROUND), ("Z",)]))
+    ripples = "".join(path([("M", cx - w, water + 1.4), ("Q", cx, water + 0.2 - 0.6 * math.sin(phase + cx), cx + w, water + 1.4)])
+                      for cx, w in [(pts[0][0], 9), (pts[0][0], 14)] + [((x0 + x1) / 2, (x1 - x0) * 0.6) for x0, x1, _, _ in humps])
+    art.stroke(MOON, ripples, 0.6, 0.35)
+    return art
+
+
+def flathead_lake_monster(phase):
+    return swimming_serpent(phase, FLATHEAD, humps=[(79, 94, 6.0, 2.8), (63, 77, 8.0, 1.9), (45, 61, 9.5, 1.0)],
+                            neck=(31, 9, 3.6, 4.6, 2.8, 172, 14), head=("reptile", 0.95, 1.0))
+
+
+def champ(phase):
+    return swimming_serpent(phase, CHAMP, humps=[(70, 92, 7.0, 2.0), (50, 66, 8.5, 1.0)],
+                            neck=(33, 11, 3.6, 3.6, 2.0, 178, 12), head=("reptile", 0.72, 1.2))
+
+
+def caddy(phase):
+    return swimming_serpent(phase, CADDY, humps=[(81, 94, 5.0, 3.0), (66, 78, 6.5, 2.0), (50, 63, 7.5, 1.0)],
+                            neck=(33, 10, 3.6, 4.0, 2.8, 174, 13), head=("horse", 0.95, 1.0))
+
+
+def smetty(phase):
+    return swimming_serpent(phase, SMETTY, humps=[(74, 94, 8.0, 2.2), (52, 71, 10.0, 1.1)],
+                            neck=(30, 7, 3.8, 5.4, 3.8, 170, 18), head=("reptile", 1.1, 1.0), ridge=("plates", 2.2))
+
+
+def altamaha_ha(phase):
+    return swimming_serpent(phase, ALTIE, humps=[(83, 94, 4.0, 3.3), (70, 81, 5.0, 2.4), (55, 67, 6.0, 1.5)],
+                            neck=(30, 7, 3.6, 4.2, 3.2, 166, 16), head=("porpoise", 1.0, 1.0), flippers=True)
+
+
+def white_river_monster(phase):
+    return rearing_serpent(phase, WHITEY, WHITEY_FAR, WHITEY_DETAIL, WHITEY_BELLY, WHITEY_MOON,
+                           humps=[(74, 97, 9.0, 2.2), (46, 72, 12.5, 1.1)], neck=(30, 8, 4.4, 8.0, 5.2, 24.0),
+                           head=(1.55, 1.0), ridge=("spikes", 2.6), horn=True, eye="#C9B46A")
+
+
+def carbuncle(phase):
+    return rearing_serpent(phase, CARBUNCLE, CARBUNCLE_FAR, CARBUNCLE_DETAIL, CARBUNCLE_BELLY, CARBUNCLE_MOON,
+                           humps=[(80, 96, 5.0, 3.0), (62, 77, 6.5, 2.0), (45, 59, 7.5, 1.0)],
+                           neck=(34, 15, 4.0, 4.4, 2.6, 13.0), head=(1.05, 1.35), gem=True)
+
 # The giant penguin of Clearwater: a penguin standing as tall as a man, side-on and waddling, with
 # a little head and short bill, a fat body, flippers held out from its sides and swinging with the
 # rock of each step, and broad three-toed feet. A dark back, a pale front.
@@ -7355,6 +7669,13 @@ CREATURES = {
     "pukwudgie": (pukwudgie, "walk", "A Pukwudgie: knee-high and grey, a big hooked nose and pointed ears, long fingers, a ridge of dark-tipped quills down its back, a small pale light drifting ahead."),
     "specter_moose": (specter_moose, "walk", "The Specter Moose: a huge, gaunt grey-white bull moose giving off a faint light, a ragged pale coat and bell, long heavy muzzle and big ears, broad palmate antlers set with points, pale shining eyes, walking through a low ground mist."),
     "dover_demon": (dover_demon, "walk", "The Dover Demon: a thin, hairless, peach-skinned little figure walking upright on spindly legs, a huge watermelon-shaped head with no nose, mouth or ears, great round glowing orange eyes, and long tendril fingers."),
+    "flathead_lake_monster": (flathead_lake_monster, "swim", "The Flathead Lake Monster swimming: a long dark neck leaning over its bow wave, a reptile's head, and three humps rolling behind."),
+    "champ": (champ, "swim", "Champ swimming: a slender neck held high with a small head, as in the Mansi photograph, and two humps rolling behind."),
+    "caddy": (caddy, "swim", "Caddy swimming: a horse-like head with small pricked ears on a long neck, and three humps rolling behind."),
+    "smetty": (smetty, "swim", "Smetty swimming: bay brown and as thick as a tree trunk, a bony ridge like a horse's mane down its neck and back, two big humps rolling behind."),
+    "altamaha_ha": (altamaha_ha, "swim", "The Altamaha-ha swimming: low and eel-like, a porpoise's round head, two front flippers paddling, and three low humps rolling behind."),
+    "white_river_monster": (white_river_monster, "stand", "The White River Monster: a crusty grey river monster rearing a short, thick neck out of the water, a blunt head with one horn on its forehead, a spiny ridge down its neck and two wide humps rolling behind."),
+    "carbuncle": (carbuncle, "stand", "The Carbuncle: a long, dark, slender serpent rearing out of a pond, a red gem glowing in its forehead and lighting the water, three humps rolling behind."),
     "giant_penguin": (giant_penguin, "walk", "The giant penguin of Clearwater: a man-tall penguin waddling side-on, dark back and pale front, flippers swinging, broad three-toed feet."),
 }
 

@@ -2,8 +2,7 @@
 id: white-river-monster
 name: White River Monster
 states: [AR]
-status: candidate
-fit: strong
+status: added
 aliases: [Whitey]
 ---
 
@@ -23,5 +22,5 @@ A river monster of the White River near Newport, Jackson County, reported now an
 ## Notes for the game
 
 - Arkansas has no local creatures. Its guide is Bigfoot, the Chupacabra, the black panther, the hoop snake and the barking spider. The Fouke Monster ("Boggy Creek") would be Arkansas's own Bigfoot rather than its own creature, and the 1972 film is a modern work, so stay with the folklore if it's ever used.
-- Can share the lake-serpent art (Flathead monster) under the regional-version rule. The 1971 horn might be a reason to give it its own rig. If so, ask first.
+- Has its own rig in `tools/cryptid_frames.py` (`white_river_monster`): crusty grey, with the 1971 horn and spiny ridge.
 - Possible traits: clawed (three-toed) prints, a bellow (new, or reuse whatever Two-Toed Tom uses), a shadow on camera, humps in the sketch, scale or slime. The river-scene lake/shore setting fits.

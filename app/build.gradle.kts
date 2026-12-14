@@ -88,6 +88,9 @@ tasks.withType<Test>().configureEach {
     if (project.hasProperty("clueArt")) {
         filter.includeTestsMatching("*ClueArtExportTest*")
         systemProperty("clueArt.out", rootProject.file("app/build/clue-art").absolutePath)
+        // Robolectric's native graphics load through System.load, which newer JDKs warn about unless
+        // native access is allowed for the classpath.
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
     } else {
         exclude("**/ClueArtExportTest*")
     }

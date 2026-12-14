@@ -441,6 +441,18 @@ class GameRulesTest {
             local("LA"),
         )
         assertEquals(
+            setOf("Altamaha-ha", "Bigfoot", "Chupacabra", "Black Panther", "Hoop Snake"),
+            local("GA"),
+        )
+        assertEquals(
+            setOf("White River Monster", "Bigfoot", "Chupacabra", "Black Panther", "Hoop Snake"),
+            local("AR"),
+        )
+        assertEquals(
+            setOf("Carbuncle", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),
+            local("RI"),
+        )
+        assertEquals(
             setOf("Specter Moose", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),
             local("ME"),
         )
