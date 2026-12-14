@@ -515,11 +515,14 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // planted with foot_cycle (stride 22, duty 0.62), so the ground covers 22 / 0.62 ≈ 35.5 units a
     // cycle, about 0.78 m.
     "gumberoo" -> CreatureProfile(CreatureMotion.WALKS, 1.7f, strideMeters = 0.78, fill = 0.77f, footprint = 0.38f)
+    // The Billiwhack stands 83 art units tall (hoof to horn top), so one unit is 2.3 / 83 m. Its
+    // hooves are planted with foot_cycle (stride 24, duty 0.6), covering 24 / 0.6 = 40 units a cycle,
+    // about 1.11 m.
     "billiwhack-monster", "lake-worth-monster" -> CreatureProfile(
         CreatureMotion.WALKS,
         2.3f,
-        strideMeters = 1.24,
-        fill = 0.93f,
+        strideMeters = 1.11,
+        fill = 0.83f,
         footprint = 0.2f,
     )
     "fresno-nightcrawler" -> CreatureProfile(
@@ -550,11 +553,13 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         nearness = 0.35,
     )
     "smetty" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f)
+    // Spine tips to toes is 52 units of the box (fill 0.52), so 0.9 m makes a unit 1.73 cm. Its walk
+    // covers stride / duty = 20 / 0.64 = 31.3 units a cycle, about 0.54 m.
     "chupacabra" -> CreatureProfile(
         CreatureMotion.WALKS,
         0.9f,
-        strideMeters = 0.74,
-        fill = 0.55f,
+        strideMeters = 0.54,
+        fill = 0.52f,
         footprint = 0.4f,
         nearness = 0.6,
     )
@@ -573,7 +578,9 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         footprint = 0.4f,
         nearness = 0.6,
     )
-    "dogman" -> CreatureProfile(CreatureMotion.WALKS, 2.2f, strideMeters = 1.73, fill = 0.92f, footprint = 0.2f)
+    // Dogman walks on a dog's hind legs, a foot cycle of 36 / 0.6 = 60 units, and stands 87 units tall:
+    // at 2.2 / 87 m a unit that is 1.52 m a cycle.
+    "dogman" -> CreatureProfile(CreatureMotion.WALKS, 2.2f, strideMeters = 1.52, fill = 0.87f, footprint = 0.2f)
     "hoop-snake" -> CreatureProfile(
         CreatureMotion.WALKS,
         1.0f,
@@ -635,12 +642,13 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         nearness = 0.7,
     )
     // The Appalachians'. Heights are from the reports and fill from the art. The upright walkers'
-    // strides are scaled from Dogman's by how far a planted foot slides per cycle in each rig (the
-    // Lizard Man's 0.85 of his, the frog's 0.57) and by art scale. The Snarly Yow's legs are the
+    // strides were scaled from the earlier, man-legged Dogman rig's 1.73 m by how far a planted foot
+    // slides per cycle in each rig (the Lizard Man's 0.85 of his, the frog's 0.57) and by art scale.
+    // The Dwayyo walks in Dogman's frames, so it takes Dogman's numbers. The Snarly Yow's legs are the
     // black panther's made 1.17 times longer and swung 1.1 times wider, so its stride is the
     // panther's 33 units times 1.28. The Squonk's comes from its foot cycle: 8 / 0.66 units at
     // 0.016 m a unit. The Goblins hang just off the ground, like the Flatwoods Monster.
-    "dwayyo" -> CreatureProfile(CreatureMotion.WALKS, 2.2f, strideMeters = 1.73, fill = 0.92f, footprint = 0.2f)
+    "dwayyo" -> CreatureProfile(CreatureMotion.WALKS, 2.2f, strideMeters = 1.52, fill = 0.87f, footprint = 0.2f)
     "lizard-man" -> CreatureProfile(CreatureMotion.WALKS, 2.1f, strideMeters = 1.51, fill = 0.86f, footprint = 0.2f)
     "loveland-frog" -> CreatureProfile(
         CreatureMotion.WALKS,
