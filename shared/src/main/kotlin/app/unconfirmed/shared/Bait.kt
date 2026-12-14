@@ -66,6 +66,14 @@ private val SECOND_LURES: List<Pair<String, Lure>> = listOf(
     "caiman" to Lure.RAW_MEAT,
     // Said to have taken farmers' mules and cows.
     "two-toed-tom" to Lure.RAW_MEAT,
+    // Built like an alligator, and said to have come out of the lake at three men and carried one off.
+    "lake-chelan-monster" to Lure.RAW_MEAT,
+    // Blamed for a dog found dead off Fletchertown Road in 1971.
+    "goatman" to Lure.RAW_MEAT,
+    // Known on the Rim for whistling back at night.
+    "mogollon-monster" to Lure.WHISTLE,
+    // Bears fish the runs and raid any catch left by the water.
+    "black-bear" to Lure.FISH,
 )
 
 /**
