@@ -77,6 +77,9 @@ internal const val SKETCH_SPIDER = "spider"
 /** A fat, upright bird with flippers for wings: Florida's giant penguin. */
 internal const val SKETCH_PENGUIN = "penguin"
 
+/** A thin little figure with a huge head shaped like a melon and big round eyes: the Dover Demon. */
+internal const val SKETCH_MELON = "melon"
+
 internal const val SAMPLE_HAIR = "hair"
 internal const val SAMPLE_SLIME = "slime"
 internal const val SAMPLE_FEATHER = "feather"

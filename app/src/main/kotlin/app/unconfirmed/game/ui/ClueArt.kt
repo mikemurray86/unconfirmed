@@ -79,6 +79,7 @@ private const val TENTACLES = "tentacles"
 private const val FROG = "frog"
 private const val SPIDER = "spider"
 private const val PENGUIN = "penguin"
+private const val MELON = "melon"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
 private const val SLIME = "slime"
@@ -187,6 +188,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         FROG -> "A pencil sketch of an upright figure with a wide, flat frog's head and bulging eyes"
         SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
         PENGUIN -> "A pencil sketch of a fat bird standing upright, with flippers for wings"
+        MELON -> "A pencil sketch of a thin little figure with a huge, melon-shaped head and two big round eyes"
         else -> "A pencil sketch"
     }
 }
@@ -277,6 +279,19 @@ private val PENGUIN_BODY = outline(
 private val PENGUIN_FLIPPER = outline(
     0.62f,
     0.48f, 0.30f, 0.60f, 0.38f, 0.74f, 0.54f, 0.84f, 0.66f, 0.78f, 0.67f, 0.62f, 0.54f, 0.50f, 0.42f,
+)
+
+/**
+ * A thin little figure seen from the front, below the neck: narrow shoulders, stick arms hanging
+ * past the hips and stick legs. Its huge head is drawn on top as an oval: see [sketchMelon].
+ */
+private val THIN_BODY = outline(
+    0.5f,
+    0.46f, 0.42f, 0.54f, 0.42f, 0.66f, 0.48f, 0.72f, 0.62f, 0.74f, 0.80f, 0.76f, 0.86f, 0.70f, 0.86f,
+    0.68f, 0.64f, 0.64f, 0.56f, 0.62f, 0.66f, 0.62f, 0.72f, 0.62f, 0.98f, 0.70f, 0.99f, 0.56f, 0.99f,
+    0.54f, 0.74f, 0.50f, 0.72f, 0.46f, 0.74f, 0.44f, 0.99f, 0.30f, 0.99f, 0.38f, 0.98f, 0.38f, 0.72f,
+    0.38f, 0.66f, 0.36f, 0.56f, 0.32f, 0.64f, 0.30f, 0.86f, 0.24f, 0.86f, 0.26f, 0.80f, 0.28f, 0.62f,
+    0.34f, 0.48f,
 )
 
 private val TWO_LEGS = outline(
@@ -1230,6 +1245,7 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
             pencil(shapePath(PENGUIN_FLIPPER, box))
             drawCircle(Graphite, box.width * 0.035f, Offset(box.left + box.width * 0.33f, box.top + box.height * 0.10f))
         }
+        MELON -> sketchMelon(area)
         FROG -> {
             val box = fit(FROG_MAN, area)
             val x = { f: Float -> box.left + box.width * f }
@@ -1251,6 +1267,35 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
         Offset(w * 0.12f, h * 0.88f),
         TextStyle(fontFamily = HandFont, fontSize = 14.sp, color = Graphite.copy(alpha = 0.8f)),
     )
+}
+
+/**
+ * The Dover Demon as a witness draws it: a stick of a body under a head as big as the rest of it,
+ * shaped like a melon on end, with two big round eyes and nothing else for a face, and long thin
+ * fingers trailing from each hand.
+ */
+private fun DrawScope.sketchMelon(area: Rect) {
+    val box = fit(THIN_BODY, area)
+    val x = { f: Float -> box.left + box.width * f }
+    val y = { f: Float -> box.top + box.height * f }
+    pencil(shapePath(THIN_BODY, box))
+    val head = Path().apply { addOval(Rect(x(0.14f), y(0.0f), x(0.86f), y(0.47f))) }
+    pencil(head)
+    for (eye in listOf(0.36f, 0.64f)) {
+        drawCircle(Graphite, box.width * 0.1f, Offset(x(eye), y(0.27f)))
+        drawCircle(Paper, box.width * 0.03f, Offset(x(eye) - box.width * 0.03f, y(0.255f)))
+    }
+    val stroke = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
+    for ((hand, side) in listOf(0.27f to -1f, 0.73f to 1f)) {
+        for (k in 0 until 3) {
+            val spread = (k - 1) * 0.04f
+            val finger = Path().apply {
+                moveTo(x(hand), y(0.86f))
+                quadraticTo(x(hand + spread + side * 0.02f), y(0.91f), x(hand + spread * 1.6f + side * 0.01f), y(0.95f))
+            }
+            drawPath(finger, Graphite, style = stroke)
+        }
+    }
 }
 
 /** A snake bent into a hoop, the head biting down on the tail, with lines to show it rolling. */

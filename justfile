@@ -115,9 +115,13 @@ reinstall:
 cryptids:
     @sed -n '/^fun creatureFrames/,/^}/s/^ *"\([a-z-]*\)" ->.*/\1/p' app/src/main/kotlin/app/unconfirmed/game/ui/EncounterScreen.kt
 
-# Open a web page of one creature's animation, from its rig in tools/cryptid_frames.py, for example: just preview bigfoot. Leave out the name to list them
+# Open a creature's review page: its animation from its rig in tools/cryptid_frames.py, then its field-guide entry, lore, lures and every case it answers, with the evidence (the words and the picture the app draws for each clue) and which suspects each hand of clues leaves. Takes a rig or a creature id, for example: just preview specter_moose. Leave out the name to list them
 preview name="":
-    @python3 tools/creature_page.py {{name}} {{ if name == "" { "" } else { "--open" } }}
+    @if [ -n "{{name}}" ]; then ./gradlew :shared:test --tests '*CatalogExportTest*' :app:testDebugUnitTest -PclueArt --rerun -q && python3 -B tools/creature_page.py "{{name}}" --open; else python3 -B tools/creature_page.py; fi
+
+# List the cryptid research in research/cryptids/ by status, and check it against the game. Give a status to list only those, for example: just cryptid-ideas candidate
+cryptid-ideas status="":
+    @python3 -B tools/cryptid_research.py {{status}}
 
 # Open a web page of every cryptid in the game: its art, where it's reported, its cases and the bait that draws it in or puts it off
 cryptid-catalog:

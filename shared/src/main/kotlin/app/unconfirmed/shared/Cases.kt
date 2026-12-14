@@ -19,8 +19,7 @@ fun stateName(code: String?): String = code?.let { STATE_NAMES[it] ?: it } ?: "t
 
 /*
  * Creatures that range over a whole region. Each joins the field guide of every state in its range:
- * see Regional.kt. They're declared before the states' guides, which take them in. Research notes
- * and sources for the Southwest's are in build/southwest.md.
+ * see Regional.kt. They're declared before the states' guides, which take them in.
  */
 private val SOUTHWEST = setOf("TX", "NM", "AZ")
 
@@ -576,8 +575,7 @@ val DUSK_CROSSING = CaseDefinition(
 )
 
 /*
- * Washington's field guide. Research notes and sources for these and the other candidates are
- * in build/washington.md.
+ * Washington's field guide.
  *   - Footprints: deep (Bigfoot, Batsquatch, Gumberoo), none (Caddy), clawed (Lake Chelan)
  *   - Field recording: howls and knocks (Bigfoot), a screech (Batsquatch), no voice (the rest)
  *   - Trail cam: upright (Bigfoot), a shadow overhead (Batsquatch), low (Caddy, Chelan, Gumberoo)
@@ -932,8 +930,7 @@ val BULLETS_BOUNCED_OFF = CaseDefinition(
 )
 
 /*
- * California's field guide. Research notes and sources for these and the other candidates are
- * in build/california.md.
+ * California's field guide.
  *   - Footprints: deep (Bigfoot), none (Dark Watchers, Tessie), tiny (Nightcrawler), hooves (Billiwhack)
  *   - Field recording: howls and knocks (Bigfoot), a splash (Tessie), a scream (Billiwhack),
  *     nothing (Dark Watchers, Nightcrawler)
@@ -1284,7 +1281,7 @@ val SCREAMING_IN_THE_CANYON = CaseDefinition(
 )
 
 /*
- * Wyoming's field guide. Research notes and sources are in build/wyoming.md.
+ * Wyoming's field guide.
  *   - Footprints: shallow and far apart (Jackalope), deep (Bigfoot), none (Smetty, Wimpus)
  *   - Field recording: a voice singing back (Jackalope), a splash (Smetty), howls and knocks
  *     (Bigfoot), nothing (Wimpus)
@@ -1571,8 +1568,7 @@ val NOT_A_CARP = CaseDefinition(
 )
 
 /*
- * Texas's and Arizona's own creatures. The regional ones above join them: see build/southwest.md
- * for how the clues sort. Texas has its own entry for the winged monster, Big Bird, which wins over
+ * Texas's and Arizona's own creatures. The regional ones above join them. Texas has its own entry for the winged monster, Big Bird, which wins over
  * the regional one there.
  */
 private val LAKE_WORTH_MONSTER = Suspect(
@@ -1942,9 +1938,12 @@ private val HOPKINSVILLE_GOBLIN = Suspect(
 private val KENTUCKY_SUSPECTS = fieldGuide("KY", listOf(HOPKINSVILLE_GOBLIN), REGIONAL_CREATURES)
 
 /*
- * Massachusetts: the Pukwudgie, with Bigfoot, the Atlantic sea serpent, the black panther and the
- * Hidebehind. Research notes and sources are in build/potential_cryptids.md. The Pukwudgie is the
- * only one that glows on camera or leaves a quill.
+ * Massachusetts: the Pukwudgie and the Dover Demon, with Bigfoot, the Atlantic sea serpent, the black
+ * panther and the Hidebehind. Research notes and sources are in research/cryptids/. The
+ * Pukwudgie is the only one that glows on camera or leaves a quill. The Dover Demon is the only one
+ * drawn with a melon of a head. It shares shallow prints and silence with the Pukwudgie, and silence
+ * and leaving nothing with the Hidebehind, and glows on camera like the Pukwudgie, so a hand of
+ * clues can leave either of them standing with it. Its sketch, a melon of a head, is its own.
  */
 private val PUKWUDGIE = Suspect(
     "pukwudgie",
@@ -1957,13 +1956,42 @@ private val PUKWUDGIE = Suspect(
     traits(PRINTS_SHALLOW, CALL_NONE, CAM_GLOW, SKETCH_MAN, SAMPLE_QUILL),
 )
 
-private val MASSACHUSETTS_SUSPECTS = fieldGuide("MA", listOf(PUKWUDGIE), REGIONAL_CREATURES)
+private val DOVER_DEMON = Suspect(
+    "dover-demon",
+    "Dover Demon",
+    "Seen by four teenagers in Dover, Massachusetts, over two nights in April 1977, and never again " +
+        "since. About four feet tall and thin as a stick, hairless, with rough, peach-coloured skin. " +
+        "Its head is as big as its body and shaped like a melon, with no nose, mouth or ears, only two " +
+        "big round eyes that glowed orange. Long, thin fingers and toes. It made no sound, and left " +
+        "only the lightest of prints and nothing else behind.",
+    traits(PRINTS_SHALLOW, CALL_NONE, CAM_GLOW, SKETCH_MELON, SAMPLE_NOTHING),
+)
+
+private val MASSACHUSETTS_SUSPECTS = fieldGuide("MA", listOf(PUKWUDGIE, DOVER_DEMON), REGIONAL_CREATURES)
+
+/*
+ * Maine: the Specter Moose, with Bigfoot, the Atlantic sea serpent, the black panther and the
+ * Hidebehind. Research notes are in research/cryptids/specter-moose.md. It's the only one in the guide
+ * that leaves hoofprints, glows on camera or is drawn with antlers. It shares silence with the
+ * Hidebehind, and leaving hair with Bigfoot and the panther.
+ */
+private val SPECTER_MOOSE = Suspect(
+    "specter-moose",
+    "Specter Moose",
+    "The ghost of Lobster Lake, in Maine's North Woods, reported by guides and lumbermen since 1891 " +
+        "and in the national papers by 1899. A bull moose far bigger than any living one, grey-white " +
+        "from nose to hoof, with a rack said to span ten feet. Hunters swear their bullets went straight " +
+        "through it. It walks without a sound and seems to give off a light of its own. Huge split " +
+        "hoofprints, and long pale hair left on the spruce.",
+    traits(PRINTS_HOOVES, CALL_NONE, CAM_GLOW, SKETCH_HORNED, SAMPLE_HAIR),
+)
+
+private val MAINE_SUSPECTS = fieldGuide("ME", listOf(SPECTER_MOOSE), REGIONAL_CREATURES)
 
 /*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
- * Research notes and sources are in build/florida.md.
  *   - Footprints: deep (Skunk Ape), clawed (Tom, Chupacabra), bird (penguin), padded (panther),
  *     none (Pinky, hoop snake, spider)
  *   - Field recording: a scream (Skunk Ape, Chupacabra, panther), a bellow (Tom), a splash (Pinky,
@@ -2098,6 +2126,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "OH" to OHIO_SUSPECTS,
         "KY" to KENTUCKY_SUSPECTS,
         "MA" to MASSACHUSETTS_SUSPECTS,
+        "ME" to MAINE_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -5283,6 +5312,252 @@ private val PUKWUDGIE_CROSSING = CaseDefinition(
     solvedNote = "A porcupine that stood up and walked off. Freetown's sign was a joke. The Pukwudgie isn't.",
 )
 
+private val THE_WALL_ON_FARM_STREET = CaseDefinition(
+    id = "the-wall-on-farm-street",
+    state = "MA",
+    scene = Scene.PASTURE,
+    place = "A fieldstone wall along a back road in Dover",
+    headlines = listOf(
+        "Driver Reports Something on the Stone Wall",
+        "\"Its Eyes Caught the Light\"",
+        "Headlights Catch Orange Eyes in Dover",
+        "Dover's Old Story Back on Farm Street",
+        "Something Small Walked Off Into the Field",
+    ),
+    teasers = listOf(
+        "A student driving home late saw something creeping along a fieldstone wall in her headlights.",
+        "Its fingers were wrapped round the stones, she says, long and thin.",
+        "It turned towards the light, and two big eyes shone orange.",
+        "By the time she'd stopped and backed up, it was walking off across the field.",
+        "In April 1977 a Dover teenager saw something on a wall just like it.",
+    ),
+    lead = "A student driving home along a back road in Dover saw something creeping along the fieldstone " +
+        "wall beside it, caught in her headlights. It was small and thin, she says, with long fingers " +
+        "curled round the stones, and when it turned to the light two big eyes shone back at her. " +
+        "She stopped and backed up, and it climbed down and walked off into the field.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground below the wall: a line of shallow prints, barely pressed in, as if " +
+                "whatever made them weighed almost nothing.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Her dashcam records sound. The engine, the radio turned down, her own breathing, and from " +
+                "whatever was on the wall, nothing at all.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera a farmer keeps on the field gate: a pale shape out in the grass, glowing " +
+                "brighter than anything around it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing of what she saw on the wall: a thin little figure under a huge head shaped like " +
+                "a melon, with two big round eyes.",
+            Witness(WitnessFigure.WOMAN, "The driver"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Along the top of the wall where it crept: nothing caught on the stones. Not a hair, not a " +
+                "thread.",
+        ),
+    ),
+    suspects = MASSACHUSETTS_SUSPECTS,
+    answerId = DOVER_DEMON.id,
+    solvedNote = "A head like a melon, and not a sound. The Dover Demon is back on the walls where it was " +
+        "first seen in 1977.",
+)
+
+private val THE_BRIDGE_ON_SPRINGDALE_AVENUE = CaseDefinition(
+    id = "the-bridge-on-springdale-avenue",
+    state = "MA",
+    scene = Scene.TIMBER,
+    place = "The woods by a brook bridge in Dover",
+    headlines = listOf(
+        "Walkers See Something Crouched by the Brook",
+        "\"It Stood Up, and It Kept Standing Up\"",
+        "Small Figure Watches Couple From the Trees",
+        "Dover Bridge Has a Visitor Again",
+        "\"It Just Stood There Looking at Us\"",
+    ),
+    teasers = listOf(
+        "A couple walking their dog over a brook bridge in Dover saw something crouched on the bank.",
+        "The dog wouldn't go a step further.",
+        "It stood up on long, thin legs and looked straight at them.",
+        "Then it walked off into the trees, and they turned round and went home.",
+        "In 1977 two teenagers saw something by a bridge in Dover, the night after the first sighting.",
+    ),
+    lead = "A couple walking their dog over a brook bridge in Dover saw something crouched on the bank " +
+        "below, pale against the dark water. The dog stopped dead. It stood up on long, thin legs and " +
+        "turned to look at them for a long moment. Then it walked off into the trees.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud of the bank where it crouched: shallow prints, so light they barely mark the " +
+                "mud, going off towards the trees.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One of them was recording a voice memo. The brook, the dog whining, a whispered \"what is " +
+                "that\", and from the bank, no sound at all.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera the town put up by the footpath: a pale shape between the trees, glowing " +
+                "in the dark.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Their drawing of it once it stood: thin as a stick, with a head as big as its body, shaped " +
+                "like a melon, and two big round eyes.",
+            Witness(WitnessFigure.HIKER, "One of the walkers"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the bank where it crouched, and on the brambles it walked through: nothing. No hair, no " +
+                "fur, no thread.",
+        ),
+    ),
+    suspects = MASSACHUSETTS_SUSPECTS,
+    answerId = DOVER_DEMON.id,
+    solvedNote = "No face but the eyes, and a head as big as its body. The Dover Demon still keeps to the " +
+        "brooks and walls of Dover.",
+)
+
+private val THE_GUIDE_AT_LOBSTER_LAKE = CaseDefinition(
+    id = "the-guide-at-lobster-lake",
+    state = "ME",
+    scene = Scene.LAKE_SHORE,
+    place = "The shore of Lobster Lake",
+    headlines = listOf(
+        "Guide Reports Something Pale in the Shallows",
+        "\"It Was Standing in the Water Watching Us\"",
+        "Two Shots, No Blood",
+        "Lobster Lake Keeps Its Old Story",
+        "Something Big Walked Off Without a Sound",
+    ),
+    teasers = listOf(
+        "A fishing guide paddling in at dusk saw something huge standing in the shallows of Lobster Lake.",
+        "His client reached for the rifle in the canoe. The guide told him not to.",
+        "The client fired twice anyway. Nothing fell, and nothing ran.",
+        "It turned and walked into the spruce, and the guide says he never heard a branch break.",
+        "Guides on the lake have told a story like it since the 1890s.",
+    ),
+    lead = "A fishing guide bringing a client in at dusk saw something huge standing in the shallows at the " +
+        "far end of Lobster Lake, pale against the dark of the spruce. His client fired twice from the " +
+        "canoe. Nothing fell and nothing ran. It turned, walked up the bank and into the trees, and the " +
+        "guide says he never heard it go.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud of the bank where it climbed out: split hoofprints, wider than a man's two " +
+                "hands, sunk deep and far apart.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The client's camera was recording when he fired. Two shots, a loon, the paddles, and from " +
+                "whatever stood in the water, no sound at all.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the portage trail: a pale shape among the trees, glowing brighter than the " +
+                "night around it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The guide's drawing of it, standing in the shallows: a huge head crowned with a wide spread " +
+                "of antlers.",
+            Witness(WitnessFigure.DECKHAND, "The guide"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on a spruce branch above the bank, higher than a man can reach: long, coarse, pale " +
+                "hairs.",
+        ),
+    ),
+    suspects = MAINE_SUSPECTS,
+    answerId = SPECTER_MOOSE.id,
+    solvedNote = "Hooves, antlers and a light of its own. The Specter Moose is still walking the shore of " +
+        "Lobster Lake.",
+)
+
+private val THE_TOTE_ROAD = CaseDefinition(
+    id = "the-tote-road",
+    state = "ME",
+    scene = Scene.TIMBER,
+    place = "An old tote road in the woods north of Moosehead Lake",
+    headlines = listOf(
+        "Logging Crew Waits Out Something on the Road",
+        "\"It Was Taller Than the Skidder\"",
+        "Truck Lights Went Right Through It, Driver Says",
+        "North Woods Crew Won't Work Late",
+        "The Old Lumbermen's Story Comes Back",
+    ),
+    teasers = listOf(
+        "A logging crew walking out at dusk found the tote road blocked by something standing in it.",
+        "They took it for a moose at first. Then they saw how big it was.",
+        "One of them swears the light from his headlamp went straight through it.",
+        "They waited ten minutes. When they looked again, it wasn't there.",
+        "The camp's old-timers say lumbermen saw the same thing in the 1890s.",
+    ),
+    lead = "A logging crew walking out to their trucks at dusk found the old tote road blocked by something " +
+        "standing in it, pale and very tall. They took it for a moose until they saw how far it stood above " +
+        "the alders. One of them says his headlamp shone right through it. They waited it out, and when " +
+        "they looked again the road was empty.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft gravel where it stood: split hoofprints, bigger than any the crew had seen, " +
+                "that go into the alders and stop.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A crewman's phone was recording a video. Wind, a chainsaw far off, someone whispering, and " +
+                "from whatever stood in the road, nothing.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera the landowner keeps on the gate: a pale shape on the road, glowing, with the " +
+                "trees dark all round it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The crew boss's drawing of what blocked the road: a great head with antlers spread wider than " +
+                "the road was.",
+            Witness(WitnessFigure.FARMER, "The crew boss"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Snagged on the alders beside the road, well above head height: long, coarse, pale hairs.",
+        ),
+    ),
+    suspects = MAINE_SUSPECTS,
+    answerId = SPECTER_MOOSE.id,
+    solvedNote = "Too tall for the road, silent and glowing. Whatever the lumbermen saw in the 1890s is " +
+        "still out there.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -5828,6 +6103,10 @@ val ALL_CASES = listOf(
     THE_CAMPGROUND_AT_PENNYRILE,
     LIGHTS_IN_THE_HOCKOMOCK,
     PUKWUDGIE_CROSSING,
+    THE_WALL_ON_FARM_STREET,
+    THE_BRIDGE_ON_SPRINGDALE_AVENUE,
+    THE_GUIDE_AT_LOBSTER_LAKE,
+    THE_TOTE_ROAD,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

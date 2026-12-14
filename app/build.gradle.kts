@@ -82,6 +82,17 @@ android {
     }
 }
 
+// ClueArtExportTest renders the clue pictures under Robolectric, which is slow to start and isn't a
+// check, so it only runs when asked for: ./gradlew :app:testDebugUnitTest -PclueArt (just preview does).
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("clueArt")) {
+        filter.includeTestsMatching("*ClueArtExportTest*")
+        systemProperty("clueArt.out", rootProject.file("app/build/clue-art").absolutePath)
+    } else {
+        exclude("**/ClueArtExportTest*")
+    }
+}
+
 androidComponents {
     // AGP turns off unit tests for release by default, but Compose Preview needs them in every variant.
     beforeVariants { (it as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true }
@@ -105,4 +116,9 @@ dependencies {
     implementation(libs.androidx.fragment)
 
     testImplementation(kotlin("test-junit"))
+    // Only for ClueArtExportTest, which draws every clue picture for the review page.
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

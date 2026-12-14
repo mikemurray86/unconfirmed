@@ -4035,6 +4035,163 @@ def owl(phase):
     return art
 
 
+# ---- Specter Moose --------------------------------------------------------------------------------
+# Maine's ghost of Lobster Lake, reported from 1891 and in the national papers by 1899: a bull moose
+# far bigger than any living one, grey-white all over, with a rack said to span ten feet. Bullets
+# went through it or it was gone before they got there. It walks slow and unhurried, head carried
+# low under the weight of the rack, a ragged pale coat hanging off its belly and throat. It gives off
+# a faint light of its own, its legs thin out into mist towards the ground, and its eyes shine pale.
+# Not the ambient moose: longer-legged and gaunter, shaggy where that one is sleek, with a far wider
+# rack of many points, and no colour at all.
+
+SPECTER = "#C4C9C4"
+SPECTER_FAR = "#959C98"
+SPECTER_SHADE = "#A9AFAA"
+SPECTER_DETAIL = "#7A827E"
+SPECTER_ANTLER = "#D9DCD3"
+SPECTER_ANTLER_FAR = "#A3A89F"
+SPECTER_MOON = "#F1F4EE"
+SPECTER_GLOW = "#DCEBEE"
+SPECTER_EYE = "#BFE8F2"
+
+
+def specter_moose(phase):
+    q = Quad("walk", 19.0, 5.0, (13.0, 13.5, 15.0), (15.0, 14.0, 15.5), fold=60, hock=12, hock_swing=24, foot_r=1.1)
+    L, D, hump = 19.0, 10.5, 6.5
+    rise = 0.6 * math.sin(2 * phase + 0.5)
+    pitch = 0.6 * math.sin(2 * phase)
+    body = Frame((58, 44.5 + rise), pitch)
+    sh, hp = body(-13, 3), body(13, 2)
+    legs = q.legs(phase, sh, hp)
+    nod = 1.6 * math.sin(2 * phase - 0.4)
+    art = Art()
+
+    torso = shape(body, [
+        ("M", -L - 1, 1), ("C", -L - 1, -D + 1, -L + 4, -D - hump, -L + 9, -D - hump + 0.5), ("C", -4, -D - 1, 6, -D + 0.5, L - 4, -D),
+        ("C", L + 1, -D + 0.5, L + 2, -2, L + 1.5, 2), ("C", L + 1, 5.5, L - 3, 7.5, L - 7, 7), ("C", 0, D - 1.5, -8, D - 1, -L + 4, D - 1.5),
+        ("C", -L + 1, D - 2, -L - 1, 5, -L - 1, 1), ("Z",),
+    ])
+    # The head hangs low and forward off a thick neck, as if the rack weighed it down.
+    head = Frame(body(-L - 6, -D + 1), 34 + nod)
+    neck = poly([body(-L + 8, -D - hump + 1), head(4, -4.5), head(5, 4), body(-L + 1, 6)])
+    # A moose's head: long and heavy, the eye set far back, a Roman-nosed bridge running down to a
+    # broad, bulbous muzzle whose upper lip overhangs a small, receding chin.
+    skull = shape(head, [
+        ("M", 4.5, -3.8), ("C", 2.5, -6.4, -3, -6.6, -6.5, -5.4), ("C", -10, -4.6, -14, -4.6, -17.5, -3.4),
+        ("C", -21.5, -2.4, -23.4, 0.4, -23.0, 3.4), ("C", -22.7, 6.2, -21.2, 7.8, -19.2, 7.6),
+        ("C", -18.2, 7.0, -17.6, 6.0, -16.6, 6.0), ("C", -16.8, 7.4, -15.8, 8.0, -14.2, 7.6),
+        ("C", -10, 6.6, -5, 6.2, -1, 5.4), ("C", 2.5, 4.6, 4.5, 2.4, 4.5, -3.8), ("Z",),
+    ])
+    # A long bell of ragged hair at the throat, swinging a little as it walks.
+    sway = 1.2 * math.sin(2 * phase - 1.0)
+    bell = shape(head, [("M", -2, 5.5), ("C", -1.5, 9, -2.5 + sway, 12, -3.5 + sway, 15), ("L", -4.5 + sway, 12.8), ("L", -5.8 + sway, 15.8),
+                        ("C", -6.5, 12, -7, 9, -7.5, 6.2), ("Z",)])
+    # Big ears set back below the antlers, held out to the side and back.
+    # Big, long ears set behind the antlers, cocked up and back.
+    ears = shape(head, [("M", 1.6, -4.4), ("C", 5.0, -7.0, 10.0, -6.6, 14.8, -3.0), ("C", 11.0, -0.8, 6.8, 0.4, 3.0, 0.0),
+                        ("C", 1.4, -1.0, 1.0, -3.0, 1.6, -4.4), ("Z",)])
+    ear_inner = shape(head, [("M", 3.8, -3.8), ("C", 6.8, -5.4, 10.2, -5.0, 13.2, -3.0), ("C", 10.2, -1.6, 7.0, -1.0, 4.4, -1.4), ("Z",)])
+
+    # The light it gives off: a soft halo just outside the body and rack.
+    art.stroke(SPECTER_GLOW, torso + neck + skull, 7.0, 0.08)
+    art.stroke(SPECTER_GLOW, torso + neck + skull, 3.5, 0.12)
+
+    def lower(pts):
+        # The leg below the wrist or hock, fading as it goes down into mist.
+        return pts[2:]
+
+    # A low bank of mist, fixed under the body from forefeet to hind feet.
+    mist = ((30, 0.4, 2.2), (34, -0.2, 3.0), (39, 0.2, 2.6), (44, -0.3, 3.2), (49, 0.3, 2.4), (54, -0.2, 3.0),
+            (59, 0.2, 2.6), (64, -0.3, 3.2), (69, 0.2, 2.6), (74, -0.2, 3.0), (79, 0.3, 2.4), (83, 0.4, 1.8))
+
+    def legs_of(names, color):
+        for n in names:
+            pts = legs[n]
+            radii = (4.6, 2.4, 1.4, 0.9) if n[0] == "f" else (5.6, 2.8, 1.5, 0.9)
+            limb(art, pts[:3], radii[:3], color)
+            # Below the wrist or hock the leg thins out, and is gone into mist before the hoof.
+            limb(art, lower(pts), radii[2:], color)
+
+    # Antlers on the far side first.
+    def rack(root, color, s):
+        # A bull moose's antler seen from the side: a long, broad paddle lifting up and back from the
+        # skull at about thirty degrees, about as long as the head, widest towards the back, its
+        # upper rim set with short, blunt points. A notch splits off a small brow palm that reaches
+        # forward and up over the face with three points of its own. It nods with the head.
+        lift = math.radians(18 - 0.5 * nod)
+        ax = (math.cos(lift), -math.sin(lift))     # along the paddle: back and up
+        up = (-math.sin(lift), -math.cos(lift))    # across it: up and a little forward
+
+        def pt(u, v):
+            return (root[0] + (ax[0] * u + up[0] * v) * s, root[1] + (ax[1] * u + up[1] * v) * s)
+
+        # Width of the paddle along its length, from the beam out to the rounded back end.
+        widths = [(1.5, 2.0), (3.5, 2.4), (6.5, 3.8), (10, 5.4), (13.5, 6.4), (17, 6.8), (20, 6.2), (22.5, 4.6), (24, 2.6), (24.6, 0.8)]
+        lower = [pt(u, -0.6 * math.sin(math.pi * u / 24.6)) for u in (0, 4, 8, 12, 16, 20, 24.6)]
+        rim = [pt(u, w) for u, w in reversed(widths)]
+        out = poly(lower + rim + [pt(1.0, 1.4)])
+        # Short, blunt points along the rim, leaning back a little more towards the back.
+        # Uneven, the way real points are: some longer, some barely more than a bump.
+        points = [(7.5, 1.6, 0.1), (11, 2.4, 0.2), (14, 1.8, 0.3), (16.8, 2.8, 0.4), (19.6, 2.2, 0.55), (22.2, 2.6, 0.75)]
+        for u, ln, lean in points:
+            w = next(wv for uu, wv in reversed(widths) if uu <= u + 1.5)
+            out += capsule(pt(u, w - 0.5), pt(u + lean * ln, w + ln), 1.0, 0.5)
+        out += capsule(pt(23.8, 1.8), pt(26.2, 1.6), 0.9, 0.45)
+        # The brow palm, split off by a notch, reaching forward and up.
+        brow = [pt(0.8, 1.0), pt(-0.6, 2.2), pt(-2.2, 4.8), pt(-2.6, 7.0), pt(-0.8, 7.2), pt(0.4, 5.0), pt(1.2, 3.0)]
+        out += poly(brow)
+        out += "".join(capsule(pt(a, b), pt(c, d), 0.75, 0.35) for a, b, c, d in (
+            (-2.0, 5.0, -4.4, 6.4), (-1.8, 6.6, -2.6, 9.0), (-0.2, 6.6, 0.6, 8.6)))
+        art.fill(color, out)
+
+    legs_of(("ff", "hf"), SPECTER_FAR)
+    rack(head(-0.6, -8.4), SPECTER_ANTLER_FAR, 0.9)
+    chest = poly([body(-L - 1, 1), body(-L + 6, -D - 2), head(4, -4.5), head(5, 4), body(-L + 3, 8)]) + circle(head(3, 0), 5.0)
+    chest += poly([head(4, -5), body(-L + 9, -D - hump + 1), body(-L + 2, 2), head(5, 4.5)])
+    art.fill(SPECTER, chest + neck + skull + bell)
+    art.fill(SPECTER, torso)
+    # Ragged hair hanging off the belly and the neck.
+    belly = [body(-L + 2, D - 2), body(-6, D - 0.5), body(6, D - 1), body(L - 6, 6.5)]
+    shag = "".join(fringe(belly[i], belly[i + 1], 1.2, 5, -1, 4.2, 1.2, 0.05, 0.95, 0.2) for i in range(3))
+    shag += fringe(body(-L + 1, 6), head(5, 4), 1.2, 4, -1, 3.0, 1.0, 0.1, 0.9, 0.3)
+    art.fill(SPECTER, shag)
+    art.fill(SPECTER_SHADE, shape(body, [("M", -L + 4, D - 3.5), ("C", -6, D - 1.5, 6, D - 2, L - 6, 5), ("L", L - 7, 6.8),
+                                         ("C", 4, D - 0.5, -6, D, -L + 4, D - 1.5), ("Z",)]), 0.8)
+    # Gaunt: the ribs and the hollow in front of the hip show through the coat.
+    art.stroke(SPECTER_DETAIL, "".join(shape(body, [("M", -7 + 3.2 * k, -2.5), ("C", -6 + 3.2 * k, 1, -6.5 + 3.2 * k, 4, -8 + 3.2 * k, 6.5)]) for k in range(4))
+               + shape(body, [("M", L - 8, -D + 1.5), ("C", L - 4, -3, L - 3.5, 2, L - 6, 6)]), 0.5, 0.5)
+    # The heavy muzzle in shade, hanging over the chin.
+    art.fill(SPECTER_SHADE, shape(head, [("M", -16.5, -3.8), ("C", -21.5, -2.4, -23.4, 0.4, -23.0, 3.4), ("C", -22.7, 6.2, -21.2, 7.8, -19.2, 7.6),
+                                         ("C", -18.2, 7.0, -17.6, 6.0, -16.6, 6.0), ("C", -18.6, 3.5, -18.4, 0, -16.5, -3.8), ("Z",)]), 0.6)
+    # A long nostril slit high on the muzzle, the crease where the lip hangs over the chin, and the
+    # hollow under the eye.
+    art.fill(SPECTER_DETAIL, shape(head, [("M", -18.0, -0.4), ("C", -19.8, -1.2, -21.6, 0.2, -21.6, 2.4), ("C", -20.4, 1.0, -19.2, 0.6, -18.0, -0.4), ("Z",)]), 0.85)
+    art.stroke(SPECTER_DETAIL, shape(head, [("M", -16.6, 6.0), ("C", -15.4, 5.0, -13.2, 4.8, -11.5, 5.4)])
+               + shape(head, [("M", -6.5, -1.2), ("C", -8.5, 0.6, -11, 1.2, -13.5, 0.8)]), 0.45, 0.6)
+    rack(head(-2.6, -5.8), SPECTER_ANTLER, 1.0)
+    # The ears lie back below the palms. Drawn over the near palm's root so they read against it.
+    art.fill(SPECTER, ears)
+    art.fill(SPECTER_SHADE, ear_inner)
+    # Outline only the ear's free edges, so its root runs smoothly into the head.
+    art.stroke(SPECTER_DETAIL, shape(head, [("M", 1.6, -4.4), ("C", 5.0, -7.0, 10.0, -6.6, 14.8, -3.0), ("C", 11.0, -0.8, 6.8, 0.4, 3.0, 0.0)]), 0.4, 0.6)
+    legs_of(("fn", "hn"), SPECTER)
+    art.stroke(SPECTER_MOON, "".join([
+        shape(body, [("M", -L + 3, -D - hump + 1.8), ("C", -L + 8, -D - hump, -6, -D - 1, 4, -D - 0.4), ("C", 9, -D, 13, -D, L - 1, -D + 1.5)]),
+        shape(head, [("M", 1, -4.6), ("C", -3, -5.8, -9, -4.6, -14, -3.8), ("C", -17, -3.2, -19.5, -2.2, -20.8, 0)]),
+    ]), 0.6, 0.7)
+    # Mist lying on the ground round its hooves: low, soft banks sitting on the ground, which stay
+    # where they are as the legs step through them, only stirring a little.
+    def bank(cx, w, h):
+        return path([("M", cx - w, GROUND), ("C", cx - w, GROUND - h, cx + w, GROUND - h, cx + w, GROUND), ("Z",)])
+
+    for k, (x, dy, r) in enumerate(mist):
+        stir = 0.6 * math.sin(phase + k * 1.3)
+        art.fill(SPECTER_GLOW, bank(x + stir, r * 2.4, r * 1.9 + dy), 0.16)
+        art.fill(SPECTER_GLOW, bank(x + stir + 1.2, r * 1.4, r * 1.2 + dy), 0.16)
+    eyes(art, SPECTER_EYE, [head(-5.5, -3.0)], 1.6, 0.55)
+    return art
+
+
 # ---- Regional wildlife ---------------------------------------------------------------------------
 # Ordinary animals that wander through the background of the search, each only in the states it lives
 # in, and the animals behind false reports. Life-size and at their own pace in the scene, so they're
@@ -5461,6 +5618,140 @@ def hopkinsville_goblin(phase):
     return art
 
 
+# ---- Dover Demon --------------------------------------------------------------------------------
+# Seen three times on 21-22 April 1977 in Dover, Massachusetts. Bill Bartlett saw it creeping along a
+# stone wall on Farm Street in his headlights, John Baxter met it walking on Miller Hill Road, and
+# Abby Brabham and Will Taintor passed it by the bridge on Springdale Avenue. All of them describe a
+# thing about three and a half to four feet tall, thin as a stick, with a head as big as its body,
+# shaped like a watermelon, no nose, mouth or ears that anyone could see, and two big round eyes that
+# glowed orange like marbles, with no pupils. Its skin was hairless, peach to tan, and rough like
+# sandpaper, and its long, thin fingers and toes curled round whatever it stood on. Side-on, it walks
+# upright and carefully on spindly legs, the huge head carried forward on a thin neck and bobbing a
+# little with each step, its long arms hanging loose and the tendril fingers trailing.
+
+DOVER = "#A88C72"
+DOVER_FAR = "#82705E"
+DOVER_SHADE = "#93785F"
+DOVER_DETAIL = "#6B5646"
+DOVER_MOON = "#DCC8B0"
+DOVER_EYE = "#F0862C"
+
+
+def dover_demon(phase):
+    thigh, shin = 11.5, 11.0
+    near_leg = biped_leg((0, 0), phase, thigh, shin, 22, 14, 52, lean=3)
+    far_leg = biped_leg((0, 0), phase + math.pi, thigh, shin, 22, 14, 52, lean=3)
+    feet = [biped_foot(l[3], l[4], 1.2, 4.4, 1.5) for l in (near_leg, far_leg)]
+    drop = GROUND - lowest(feet[0] + feet[1])
+    hip = (54.0, drop)
+
+    def place(p):
+        return (p[0] + hip[0], p[1] + hip[1])
+
+    rock = 1.6 * math.sin(2 * phase)
+    lean = 9 + rock
+    torso = Frame(hip, lean)
+    shoulder = torso(-1.2, -16)
+    neck_top = torso(-3.4, -21.5)
+    nod = 3.0 * math.sin(2 * phase + 0.9)  # the big head bobs a beat behind the step
+    head = Frame(neck_top, -6 + nod)
+    art = Art()
+
+    def leg_parts(leg, foot, color, near):
+        _, knee, _, ankle, _ = leg
+        k, a = place(knee), place(ankle)
+        h = place((0, 0))
+        # Legs like sticks, a knob of a knee, and long thin toes that curl at the tips.
+        art.fill(color, capsule(h, k, 2.0, 1.25) + circle(k, 1.4) + capsule(k, a, 1.2, 0.85))
+        fp = [place(p) for p in foot]
+        heel, toe = fp[0], fp[3]
+        art.fill(color, capsule(a, heel, 0.9, 0.8) + capsule(heel, toe, 0.9, 0.55))
+        toes = ""
+        for dy, ln in ((-0.5, 2.6), (0.3, 3.0)):
+            tip = (toe[0] - ln, toe[1] + dy)
+            toes += f"M{f(toe[0])},{f(toe[1])}Q{f(toe[0] - ln * 0.7)},{f(toe[1] + dy - 0.6)} {f(tip[0])},{f(min(tip[1], GROUND))}"
+        art.stroke(color, toes, 0.55)
+        if near:
+            art.stroke(DOVER_DETAIL, side_stroke(h, k, 2.0, 0.25, 0.85, -1, 0.45) + side_stroke(k, a, 1.2, 0.1, 0.8, -1, 0.35), 0.35, 0.6)
+
+    def arm(swing, color, r, near):
+        # Long, thin arms hanging past the hips, swinging only a little.
+        elbow = ray(shoulder, swing * 0.6 - 2, 10.5)
+        a = swing * 0.9 + 8
+        wrist = ray(elbow, a, 10)
+        art.fill(color, capsule(shoulder, elbow, r, r * 0.7) + circle(elbow, r * 0.75) + capsule(elbow, wrist, r * 0.7, r * 0.5))
+        # The tendril fingers: long and thin, each with two joints, curling in at the ends.
+        fingers = ""
+        for s in (-16, -5, 6, 16):
+            j1 = ray(wrist, a + s, 3.4)
+            j2 = ray(j1, a + s * 0.6 - 14, 2.8)
+            j3 = ray(j2, a + s * 0.3 - 40, 1.8)
+            fingers += f"M{f(wrist[0])},{f(wrist[1])}L{f(j1[0])},{f(j1[1])}L{f(j2[0])},{f(j2[1])}L{f(j3[0])},{f(j3[1])}"
+        art.stroke(color, fingers, 0.6 if near else 0.5)
+        if near:
+            art.stroke(DOVER_DETAIL, side_stroke(shoulder, elbow, r, 0.2, 1.0, -1, 0.3), 0.35, 0.7)
+
+    swing = 12 * math.sin(phase)
+    arm(-swing, DOVER_FAR, 1.4, False)
+    leg_parts(far_leg, feet[1], DOVER_FAR, False)
+
+    # A narrow, thin trunk, a little pot-bellied, with the ribs just showing.
+    body = shape(torso, [
+        ("M", 3.4, 1.5), ("C", 4.6, -4, 4.4, -11, 2.4, -16.5), ("C", 0.8, -18.2, -2.6, -18.2, -4.0, -16.2),
+        ("C", -5.6, -12, -6.4, -6, -5.0, -1.0), ("C", -4.2, 1.2, 0, 2.6, 3.4, 1.5), ("Z",),
+    ])
+    belly = shape(torso, [("M", -5.0, -1.0), ("C", -6.4, -5, -6.0, -9, -4.6, -11.5), ("C", -3.8, -7.6, -3.0, -3.6, -1.4, 1.2), ("Z",)])
+    art.fill(DOVER, body)
+    art.fill(DOVER_SHADE, belly)
+    art.stroke(DOVER_DETAIL, "".join(
+        shape(torso, [("M", -3.6, -14 + 2.2 * i), ("C", -1.6, -13.4 + 2.2 * i, 0.6, -13.4 + 2.2 * i, 1.8, -14.4 + 2.2 * i)]) for i in range(3)
+    ), 0.3, 0.5)
+
+    # A thin stalk of a neck holding the head forward.
+    art.fill(DOVER, capsule(torso(-0.8, -15.5), neck_top, 1.5, 1.2))
+
+    # The head: as big as the body, a watermelon on end, tipped forward. Smooth, with no nose, no
+    # mouth and no ears: only the eyes.
+    skull = shape(head, [
+        ("M", 1.5, 1.2), ("C", 6.5, 0.6, 9.4, -5, 9.6, -11.5), ("C", 9.8, -19.5, 5.5, -25.5, -1.5, -25.8),
+        ("C", -8.5, -26, -12.4, -20.5, -12.6, -13.5), ("C", -12.8, -7.5, -10.6, -2.6, -6.6, -0.4),
+        ("C", -4, 1.2, -1, 1.5, 1.5, 1.2), ("Z",),
+    ])
+    art.fill(DOVER, skull)
+    # Shade under the jaw and down the back of the head.
+    art.fill(DOVER_SHADE, shape(head, [("M", 1.5, 1.2), ("C", 6.5, 0.6, 9.4, -5, 9.6, -11.5), ("C", 9.7, -16, 8.2, -19.6, 6, -22),
+                                       ("C", 7.2, -17, 6.8, -9, 3.8, -4.2), ("C", 1.4, -1.4, -2.2, -0.2, -6.6, -0.4),
+                                       ("C", -4, 1.2, -1, 1.5, 1.5, 1.2), ("Z",)]), 0.75)
+    # The sandpaper skin: a faint stipple over the crown and cheek.
+    grit = ""
+    for i in range(30):
+        u, v = jitter(i, 3.1), jitter(i, 7.7)  # jitter() is defined further down; it's only called at draw time
+        x, y = -9.5 + 16 * u, -22 + 19 * v
+        if ((x + 1.5) / 10.5) ** 2 + ((y + 12.5) / 12.5) ** 2 < 0.8:
+            p = head(x, y)
+            grit += f"M{f(p[0])},{f(p[1])}l0.25,0.15"
+    art.stroke(DOVER_DETAIL, grit, 0.45, 0.45)
+    # A faint brow ridge over the eye. Nothing below it: no nose and no mouth.
+    art.stroke(DOVER_DETAIL, shape(head, [("M", -12.2, -15.4), ("C", -10.8, -17.8, -7.4, -18.4, -4.8, -16.8)]), 0.4, 0.6)
+
+    leg_parts(near_leg, feet[0], DOVER, True)
+    arm(swing, DOVER, 1.6, True)
+
+    art.stroke(DOVER_MOON, "".join([
+        shape(head, [("M", -11.8, -16), ("C", -10.6, -22, -6.2, -25.4, -0.8, -25.2)]),
+        shape(torso, [("M", -4.2, -15.6), ("C", -5.6, -11.5, -6.2, -6, -5.2, -1.6)]),
+    ]), 0.55, 0.5)
+    # Two great round eyes, glowing orange like marbles, with no pupils. Side-on the far one only
+    # shows as a sliver of light past the brow.
+    eye = head(-8.6, -12.2)
+    art.fill(DOVER_EYE, circle(eye, 5.4), 0.22)
+    art.fill(DOVER_EYE, circle(head(-12.2, -12.0), 1.1), 0.55)
+    art.fill("#5A2E12", circle(eye, 3.3), 0.6)
+    art.fill(DOVER_EYE, circle(eye, 2.9))
+    art.fill("#FFD39A", circle(head(-9.6, -13.2), 0.8), 0.8)
+    return art
+
+
 # ---- Barking Spider -------------------------------------------------------------------------------
 # Blamed for a noise under porches, picnic tables and tent floors all over the country, and drawn on
 # Australia's barking or whistling tarantulas (Selenocosmia), which rear up and hiss when cornered: a
@@ -6851,6 +7142,8 @@ CREATURES = {
     "two_toed_tom": (two_toed_tom, "walk", "Two-Toed Tom: a huge old bull alligator in the high walk, a broad blunt snout with teeth showing, a plated back, and only two toes on its near forefoot."),
     "pinky": (pinky, "stand", "Pinky: a shrimp-pink river monster rearing out of the water on a long neck, a dinosaur's head with snail-like horns and slanting eyes, two humps rolling behind."),
     "pukwudgie": (pukwudgie, "walk", "A Pukwudgie: knee-high and grey, a big hooked nose and pointed ears, long fingers, a ridge of dark-tipped quills down its back, a small pale light drifting ahead."),
+    "specter_moose": (specter_moose, "walk", "The Specter Moose: a huge, gaunt grey-white bull moose giving off a faint light, a ragged pale coat and bell, long heavy muzzle and big ears, broad palmate antlers set with points, pale shining eyes, walking through a low ground mist."),
+    "dover_demon": (dover_demon, "walk", "The Dover Demon: a thin, hairless, peach-skinned little figure walking upright on spindly legs, a huge watermelon-shaped head with no nose, mouth or ears, great round glowing orange eyes, and long tendril fingers."),
     "giant_penguin": (giant_penguin, "walk", "The giant penguin of Clearwater: a man-tall penguin waddling side-on, dark back and pale front, flippers swinging, broad three-toed feet."),
 }
 

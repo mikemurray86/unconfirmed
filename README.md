@@ -39,6 +39,7 @@ app/       Android client: Compose UI, location, weather, sound, ads
 shared/    Plain Kotlin game rules, cases and content, with unit tests
 tools/     Python scripts: creature art, catalog, state borders, store publishing
 docs/      Public website and privacy policy (GitHub Pages)
+research/  Cryptid research: one file per creature, candidates and rejects too (just cryptid-ideas)
 third_party/  Font licences
 ```
 

@@ -512,6 +512,33 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "\"Pukwudgie Xing\" sign, and said mating season began and ended that same day.",
         ),
     ),
+    "dover-demon" to CreatureLore(
+        listOf(
+            "On the night of April 21, 1977, seventeen-year-old Bill Bartlett was driving with two " +
+                "friends along Farm Street in Dover when his headlights caught something creeping along a " +
+                "stone wall. He drew it when he got home, and signed the drawing to swear he'd seen it.",
+            "Around midnight John Baxter, fifteen, walking home on Miller Hill Road, met a small figure he " +
+                "took at first for a friend. It ran down into a gully and stood by a tree, its long fingers " +
+                "wrapped round the trunk. The next night Abby Brabham and Will Taintor passed something " +
+                "like it by the bridge on Springdale Avenue. Abby remembered its eyes as green.",
+            "The cryptozoologist Loren Coleman interviewed the witnesses and gave it its name. Skeptics " +
+                "have suggested a moose calf or a prank, but none of the four ever said they'd made it up, " +
+                "and nobody has reported it since.",
+        ),
+    ),
+    "specter-moose" to CreatureLore(
+        listOf(
+            "The usual first report is a guide named Clarence Duffy's, at Lobster Lake in 1891, and a " +
+                "Bangor lumberman, John Ross, is said to have seen it there a few months later. The accounts " +
+                "disagree on the details, as campfire stories do.",
+            "By November 1899 it had reached the New York papers, which made it pale, thirteen feet tall " +
+                "and crowned with a rack ten feet across. Hunters who fired at it said the bullets went " +
+                "through it, or that it was gone before they got there, and one sportsman is said to have " +
+                "been chased off for trying.",
+            "Pale moose are real: now and then one is born white or piebald. A rack ten feet wide " +
+                "isn't. Al Michaud's book Hunting Old Moxie collects what's left of the story.",
+        ),
+    ),
     "goatman" to CreatureLore(
         listOf(
             "In Maryland the story was collected by a University of Maryland folklore student in May " +

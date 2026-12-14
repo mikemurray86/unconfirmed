@@ -96,6 +96,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "lake-worth-monster",
         "billiwhack-monster",
         "skunk-ape",
+        // A bull moose comes to antlers raked and rapped on a trunk, taking it for a rival.
+        "specter-moose",
     )
     add(
         Lure.RAW_MEAT,
@@ -136,6 +138,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         Lure.WHISTLE,
         "jackalope", "dark-watchers", "red-ghost", "hidebehind", "grafton-monster", "snarly-yow", "squonk",
         "barking-spider",
+        "dover-demon",
         // Cranes answer a call, and come to look at whoever made it.
         "sandhill-crane",
     )

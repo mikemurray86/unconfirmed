@@ -387,6 +387,8 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "loveland-frog" -> CreatureFrames.lovelandFrog
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
     "pukwudgie" -> CreatureFrames.pukwudgie
+    "specter-moose" -> CreatureFrames.specterMoose
+    "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
     "skunk-ape" -> CreatureFrames.skunkApe
@@ -692,6 +694,27 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.44f,
         footprint = 0.15f,
         nearness = 0.5,
+    )
+    // The Dover Demon was reported three and a half to four feet tall: about 1.1 m, 70.5 units of art
+    // with its head, so a unit is 1.56 cm. Its legs are the Pukwudgie's at 1.45 of the length with a
+    // swing of 22 degrees rather than 26, so a cycle covers about 32.5 units.
+    "dover-demon" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.1f,
+        strideMeters = 0.51,
+        fill = 0.71f,
+        footprint = 0.15f,
+        nearness = 0.5,
+    )
+    // The Specter Moose is reported far bigger than a real bull: about 3.4 m to the top of the rack,
+    // 81.5 units of art, so a unit is 4.2 cm. Its feet follow foot_cycle with a stride of 19 and a
+    // duty of 0.64, so a cycle covers 29.7 units.
+    "specter-moose" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        3.4f,
+        strideMeters = 1.24,
+        fill = 0.815f,
+        footprint = 0.32f,
     )
     // The Wimpus stays in the water: its crawl plays as a paddle, riding low with the gills up.
     "wimpus" -> CreatureProfile(CreatureMotion.SWIMS, 0.3f, pace = 2.0, fill = 0.29f, nearness = 0.25)

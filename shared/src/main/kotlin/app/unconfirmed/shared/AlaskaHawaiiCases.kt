@@ -1,7 +1,7 @@
 package app.unconfirmed.shared
 
 /*
- * Alaska's and Hawaii's field guides. Research notes and sources are in build/alaska_hawaii.md.
+ * Alaska's and Hawaii's field guides.
  * Neither state's guide takes in any of the Southwest's creatures, so these use WIDE_CREATURES
  * directly, which also keeps this file from reading anything in Cases.kt while it's set up.
  *
@@ -96,7 +96,7 @@ private val PACIFIC_SEA_SERPENT = Suspect(
     traits(PRINTS_NONE, CALL_SPLASH, CAM_LOW, SKETCH_HUMPS, SAMPLE_SLIME),
 )
 
-/** From Hawaiian tradition rather than modern sightings: see build/alaska_hawaii.md. */
+/** From Hawaiian tradition rather than modern sightings. */
 private val MENEHUNE = Suspect(
     "menehune",
     "Menehune",
