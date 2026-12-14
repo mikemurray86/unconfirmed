@@ -2687,6 +2687,216 @@ def dogman(phase):
     return art
 
 
+# ---- Rougarou -----------------------------------------------------------------------------------
+# The Cajun loup-garou: a big, muscular man with a wolf's head and red eyes. Unlike Dogman it walks
+# upright on a man's legs, heel to toe, and keeps what's left of the man about it: ragged trousers
+# torn off below the knee. Bare, hairy shins and clawed toes below them, a broad bare chest over a
+# narrow waist, a shorter, heavier muzzle than Dogman's, and a long, shaggy mane down the nape and
+# over the shoulders. Dark, red-brown hair, and red eyeshine.
+
+ROUG_COAT = "#4A3A31"
+ROUG_FAR = "#33281F"
+ROUG_DETAIL = "#67523F"
+ROUG_PALE = "#7C6A58"
+ROUG_MOON = "#D2C8B8"
+ROUG_CLAW = "#231D19"
+ROUG_CLOTH = "#434C57"
+ROUG_CLOTH_FAR = "#2E343C"
+ROUG_SEAM = "#5F6976"
+ROUG_ROPE = "#7E6E52"
+ROUG_MANE = "#2B211B"
+
+
+@coat(ROUG_COAT, ROUG_FAR, ROUG_DETAIL)
+def rougarou(phase):
+    thigh, shin = 21.0, 20.0
+    near_leg = biped_leg((0, 0), phase, thigh, shin, 22, 12, 44, lean=3)
+    far_leg = biped_leg((0, 0), phase + math.pi, thigh, shin, 22, 12, 44, lean=3)
+    feet = [biped_foot(l[3], l[4], 3.5, 9.0, 4.2) for l in (near_leg, far_leg)]
+    drop = GROUND - lowest(feet[0] + feet[1])
+    hip = (50.0, drop)
+
+    def place(p):
+        return (p[0] + hip[0], p[1] + hip[1])
+
+    # Upright, with only a little lean, the shoulders rolling with each step.
+    rock = 1.2 * math.sin(2 * phase)
+    torso = Frame(hip, 6 + rock)
+    shoulder = torso(-1, -25)
+    neck = torso(-4.5, -30)
+    nod = 2.0 * math.sin(2 * phase + 0.8)
+    head_angle = 4 + nod
+    head = Frame(neck, head_angle)
+
+    def arm(ph):
+        # ph -π/2 is the arm furthest forward, when the elbow bends most.
+        fwd = max(0.0, -math.sin(ph))
+        upper = -2 - 22 * math.sin(ph)
+        elbow = ray(shoulder, upper, 15.5)
+        lower = upper + 6 + 22 * fwd
+        wrist = ray(elbow, lower, 14.5)
+        hand = ray(wrist, lower + 6 + 10 * fwd, 5.0)
+        return elbow, wrist, hand
+
+    near_arm, far_arm = arm(phase + math.pi), arm(phase)
+    art = Art()
+
+    def tatters(k, a, r, t_end, cloth):
+        """Trousers from the knee down to a ragged hem partway down the shin k→a."""
+        dx, dy = a[0] - k[0], a[1] - k[1]
+        n = math.hypot(dx, dy) or 1e-6
+        ux, uy = dx / n, dy / n
+        nx, ny = uy, -ux
+        m = (k[0] + dx * t_end, k[1] + dy * t_end)
+        pts = [(k[0] + nx * r, k[1] + ny * r), (m[0] + nx * r, m[1] + ny * r)]
+        # A jagged hem across the bottom, torn longer at the back and front than in the middle.
+        jags = (3.2, 0.6, 2.2, 0.2, 2.8, 0.8, 3.6)
+        for i, j in enumerate(jags):
+            s = 1 - 2 * (i + 0.5) / len(jags)
+            pts.append((m[0] + nx * r * s + ux * j, m[1] + ny * r * s + uy * j))
+        pts += [(m[0] - nx * r, m[1] - ny * r), (k[0] - nx * r, k[1] - ny * r)]
+        art.fill(cloth, poly(pts))
+
+    def trouser_edge(h, k, a, side, inset, t0, t1):
+        """
+        One line down an edge of the trouser leg, hip to ragged hem, following its taper and rounding
+        the corner at the knee. The thigh runs t 0..1 and the cloth below the knee 1..2.
+        """
+        def normal(p, q):
+            dx, dy = q[0] - p[0], q[1] - p[1]
+            n = math.hypot(dx, dy) or 1e-6
+            return dy / n * side, -dx / n * side
+
+        def at(p, q, r1, r2, t):
+            nx, ny = normal(p, q)
+            r = r1 + (r2 - r1) * t - inset
+            return (p[0] + (q[0] - p[0]) * t + nx * r, p[1] + (q[1] - p[1]) * t + ny * r)
+
+        def point(t):
+            return at(h, k, 8.6, 6.0, t) if t <= 1 else at(k, a, 6.0, 6.0, (t - 1) * 0.42)
+
+        above = [t0 + (0.85 - t0) * i / 6 for i in range(7)]
+        below = [1.25 + (t1 - 1.25) * i / 4 for i in range(5)]
+        (n1x, n1y), (n2x, n2y) = normal(h, k), normal(k, a)
+        m = math.hypot(n1x + n2x, n1y + n2y) or 1e-6
+        r = 6.0 - inset
+        bend = (k[0] + (n1x + n2x) / m * r, k[1] + (n1y + n2y) / m * r)
+        out = "M" + "L".join(f"{f(x)},{f(y)}" for x, y in map(point, above))
+        out += f"Q{f(bend[0])},{f(bend[1])} {f(point(1.25)[0])},{f(point(1.25)[1])}"
+        return out + "".join(f"L{f(x)},{f(y)}" for x, y in map(point, below[1:]))
+
+    def leg_parts(leg, foot, color, cloth, near):
+        _, knee, _, ankle, roll = leg
+        h, k, a = place((0, 0)), place(knee), place(ankle)
+        # The bare shin and foot, hairy down the back of the calf.
+        art.fill(color, capsule(k, a, 4.6, 3.2) + foot_path([place(p) for p in foot]))
+        art.fill(color, fringe(k, a, 4.6, 3, side=1, length=2.0, t0=0.5, t1=0.9))
+        # Claws curling off the toes.
+        fr = Frame(a, -roll)
+        art.fill(ROUG_CLAW, "".join(poly([fr(-8.8 + d, 2.8), fr(-11.8 + d, 4.3), fr(-8.4 + d, 4.2)]) for d in (0, 1.8)), 0.9)
+        # The trousers over thigh and knee, torn off below it.
+        art.fill(cloth, capsule(h, k, 8.6, 6.0))
+        tatters(k, a, 6.0, 0.42, cloth)
+        art.stroke(ROUG_SEAM, trouser_edge(h, k, a, 1, 1.6, 0.15, 1.85), 0.5, 0.6)
+        if near:
+            art.stroke(ROUG_MOON, trouser_edge(h, k, a, -1, 0.7, 0.25, 1.8), 0.6, 0.3)
+            art.stroke(ROUG_MOON, side_stroke(k, a, 4.6, 0.5, 0.9, -1, inset=0.4), 0.6, 0.4)
+
+    def arm_parts(a, color, near):
+        e, w, hd = a
+        art.fill(color, capsule(shoulder, e, 5.6, 4.2) + capsule(e, w, 4.2, 2.8) + capsule(w, hd, 2.8, 2.2))
+        art.fill(color, fringe(e, w, 4.2, 3, side=1, length=2.2, t0=0.1, t1=0.7))
+        d = math.degrees(math.atan2(-(hd[0] - w[0]), hd[1] - w[1]))
+        claws = "".join(poly([ray(hd, d + s - 25, 1.0), ray(ray(hd, d + s, 1.4), d + s + 14, 3.2), ray(hd, d + s + 25, 1.0)])
+                        for s in (-22, 0, 22))
+        art.fill(ROUG_CLAW, claws, 0.9)
+        if near:
+            art.stroke(ROUG_MOON, side_stroke(shoulder, e, 5.6, 0.2, 0.8, -1, inset=0.8), 0.6, 0.35)
+            art.stroke(ROUG_MOON, side_stroke(e, w, 4.2, 0.1, 0.6, -1, inset=0.6), 0.5, 0.3)
+
+    arm_parts(far_arm, FAR, False)
+    leg_parts(far_leg, feet[1], FAR, ROUG_CLOTH_FAR, False)
+
+    # A broad, bare chest and a hump of shoulder over a narrow waist.
+    body = shape(torso, [
+        ("M", 7.5, 5), ("C", 8.5, -2, 7, -8, 8.5, -14), ("C", 10.5, -20, 11.5, -26, 7.5, -31),
+        ("C", 3, -34.5, -4, -34, -8, -30.5), ("C", -12.5, -27, -14, -21, -12, -15.5),
+        ("C", -10, -11, -7.5, -7, -7.5, -2), ("C", -7.5, 1, -7, 3, -6, 5), ("Z",),
+    ])
+    neck_fill = poly([torso(-1, -33), head(4.5, -6), head(4, 2.5), torso(-10.5, -26)])
+    # A wolf's skull, heavier and shorter in the muzzle than Dogman's.
+    skull = shape(head, [
+        ("M", 5, -3), ("C", 5, -9, 1, -11, -3, -10.5), ("C", -6, -10, -7.5, -8.5, -9, -7),
+        ("C", -11.5, -6.4, -14, -5.6, -15.6, -4.6), ("C", -17, -3.8, -17.2, -1.6, -16, -0.6),
+        ("L", -8, 0.6), ("C", -4, 1.2, 0, 3.2, 5, 1.5), ("Z",),
+    ])
+    gape = 2.5 + 1.2 * math.sin(2 * phase + 1)
+    jaw = Frame(head(-3, 0.8), head_angle + gape)
+    lower = shape(jaw, [("M", 3, -0.4), ("L", -11.8, -0.2), ("C", -12.9, 0, -12.7, 1.8, -11.5, 2.1),
+                        ("C", -6, 3.1, -1, 3.9, 4, 2.6), ("Z",)])
+    # Pointed ears, laid a little back.
+    near_ear = shape(head, [("M", -2.8, -9.6), ("L", 0.8, -17.2), ("L", 3.2, -8.4), ("Z",)])
+    far_ear = shape(head, [("M", 0.8, -9.8), ("L", 4.6, -16.0), ("L", 5.2, -6.0), ("Z",)])
+    art.fill(FAR, far_ear)
+    art.fill(INK, body + neck_fill + skull + lower + near_ear)
+
+    # The waist of the trousers, tied with a length of rope.
+    art.fill(ROUG_CLOTH, shape(torso, [
+        ("M", 7.6, 5.5), ("C", 8.2, 1, 8, -2, 8.2, -4.5), ("L", -7.6, -4.5),
+        ("C", -7.6, -1, -7.4, 2, -6.4, 5.5), ("Z",),
+    ]))
+    art.stroke(ROUG_ROPE, shape(torso, [("M", -7.7, -3.8), ("L", 8.3, -3.8)]), 1.1)
+    art.stroke(ROUG_ROPE, shape(torso, [("M", -6.5, -3.6), ("L", -7.8, 0.5), ("M", -6.2, -3.6), ("L", -5.8, 0.8)]), 0.6)
+
+    # A long, shaggy mane from the crown down the nape and over the shoulders.
+    # Each lock is rooted just inside the back's outline and hangs back and down past it.
+    mane = ""
+    roots = [head(0.5, -10.2), head(3.2, -8.6), head(4.6, -5.4), torso(1.5, -33.4), torso(5, -32.4),
+             torso(7.8, -30.2), torso(9.6, -27.4), torso(10.4, -24.2), torso(10.2, -21)]
+    for i, root in enumerate(roots):
+        ln = 5.2 + 2.0 * ((i * 5) % 3) / 2
+        sway = 0.6 * math.sin(phase + i * 0.9)
+        tip = (root[0] + 4.6 + sway, root[1] + ln)
+        mane += poly([(root[0] - 3.2, root[1] - 0.6), (root[0] - 1.6, root[1] - 1.8), tip, (root[0] - 1.2, root[1] + 3.0)])
+    # Shaggy cheeks and a ruff hanging under the throat.
+    for i in range(4):
+        t = i / 3
+        a, c = head(3, 2.2), torso(-10.5, -24)
+        b = (a[0] * (1 - t) + c[0] * t, a[1] * (1 - t) + c[1] * t)
+        mane += poly([(b[0] + 2.4, b[1] - 1.2), (b[0] - 1.2, b[1] + 2.6), (b[0] + 1.4, b[1] + 1.6)])
+    mane += "".join(poly([head(x + 1.2, -1.6), head(x - 0.8, 2.4), head(x - 0.6, -0.4)]) for x in (-2, 0.4))
+    art.fill(ROUG_MANE, mane)
+    art.stroke(DETAIL, "".join(f"M{f(r[0] + 0.2)},{f(r[1] + 0.6)}L{f(r[0] + 2.6)},{f(r[1] + 4.6)}" for r in roots[1::2]), 0.5, 0.7)
+    # Hair over the chest and down the belly.
+    art.stroke(DETAIL, "".join([
+        shape(torso, [("M", -12, -19), ("C", -9.5, -15.5, -5.5, -15.5, -2.5, -18.5)]),
+        shape(torso, [("M", -9.5, -11.5), ("L", -8.5, -9.5)]), shape(torso, [("M", -7.5, -13.5), ("L", -6.5, -11.5)]),
+        shape(torso, [("M", -8.5, -8), ("L", -7.6, -6)]),
+        shape(torso, [("M", 8, -12), ("L", 9.6, -9.5)]), shape(torso, [("M", 8.2, -18), ("L", 10, -15.5)]),
+        shape(head, [("M", -3, -8.6), ("C", -1, -7, 1, -6.6, 3, -7)]),
+    ]), 0.7, 0.9)
+    # Paler hair along the muzzle, the nose, and teeth on the lip lines.
+    art.fill(ROUG_PALE, shape(head, [("M", -7.5, -0.2), ("L", -15.4, -0.6), ("C", -12.5, -1.8, -10, -2, -7.5, -1.6), ("Z",)]), 0.6)
+    art.fill(ROUG_CLAW, circle(head(-16.1, -2.8), 1.1))
+    teeth = "".join(poly([head(x - 0.5, 0.1), head(x, 1.5 + (0.9 if k == 0 else 0)), head(x + 0.5, 0.1)])
+                    for k, x in enumerate((-14.4, -12.6, -10.8, -9.0)))
+    teeth += "".join(poly([jaw(x - 0.5, -0.1), jaw(x, -1.4 - (0.8 if k == 0 else 0)), jaw(x + 0.5, -0.1)])
+                     for k, x in enumerate((-10.4, -8.6, -6.8)))
+    art.fill("#D6CDB9", teeth, 0.9)
+    art.stroke(MOON, "".join([
+        shape(head, [("M", -3, -10.4), ("C", -6, -10, -7.5, -8.5, -9, -7), ("C", -11.5, -6.4, -14, -5.6, -15.6, -4.6)]),
+        shape(head, [("M", -2.6, -10), ("L", 0.6, -16.4)]),
+        shape(torso, [("M", -8.5, -30), ("C", -12.5, -26.5, -13.6, -21, -11.8, -16)]),
+    ]), 0.7, 0.45)
+
+    leg_parts(near_leg, feet[0], INK, ROUG_CLOTH, True)
+    arm_parts(near_arm, INK, True)
+    # A heavy brow over the red eyeshine.
+    art.stroke(DETAIL, shape(head, [("M", -9.4, -7.4), ("C", -8, -8.6, -6, -8.6, -4.6, -7.6)]), 0.9)
+    eyes(art, "#E8392B", [head(-7.2, -6.2)], 2.1, 0.8)
+    return art
+
+
 # ---- Hoop snake ---------------------------------------------------------------------------------
 # A snake with its tail in its mouth, rolling along like a wheel. One full stride is one turn, so
 # the stride is the hoop's circumference. Bands round the body and the head turning over show the roll.
@@ -7121,6 +7331,7 @@ CREATURES = {
     "thunderbird": (thunderbird, "fly", "A Thunderbird with its wings spread wide, hooked beak and a pale ruff at the neck."),
     "black_panther": (black_panther, "walk", "A black panther padding along: a long, low black cat, head carried low, with a long heavy tail."),
     "dogman": (dogman, "walk", "Dogman: a wolf's head on a man's body, stooped and upright on a dog's hind legs."),
+    "rougarou": (rougarou, "walk", "Rougarou: a burly man with a wolf's head, red eyes and a shaggy mane, in ragged trousers."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),

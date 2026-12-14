@@ -347,6 +347,24 @@ internal object CreatureFrames {
         R.drawable.cryptid_dogman_walk_14,
         R.drawable.cryptid_dogman_walk_15,
     )
+    val rougarou = listOf(
+        R.drawable.cryptid_rougarou_walk_00,
+        R.drawable.cryptid_rougarou_walk_01,
+        R.drawable.cryptid_rougarou_walk_02,
+        R.drawable.cryptid_rougarou_walk_03,
+        R.drawable.cryptid_rougarou_walk_04,
+        R.drawable.cryptid_rougarou_walk_05,
+        R.drawable.cryptid_rougarou_walk_06,
+        R.drawable.cryptid_rougarou_walk_07,
+        R.drawable.cryptid_rougarou_walk_08,
+        R.drawable.cryptid_rougarou_walk_09,
+        R.drawable.cryptid_rougarou_walk_10,
+        R.drawable.cryptid_rougarou_walk_11,
+        R.drawable.cryptid_rougarou_walk_12,
+        R.drawable.cryptid_rougarou_walk_13,
+        R.drawable.cryptid_rougarou_walk_14,
+        R.drawable.cryptid_rougarou_walk_15,
+    )
     val hoopSnake = listOf(
         R.drawable.cryptid_hoop_snake_walk_00,
         R.drawable.cryptid_hoop_snake_walk_01,

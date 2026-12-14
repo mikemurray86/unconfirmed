@@ -1989,6 +1989,25 @@ private val SPECTER_MOOSE = Suspect(
 private val MAINE_SUSPECTS = fieldGuide("ME", listOf(SPECTER_MOOSE), REGIONAL_CREATURES)
 
 /*
+ * Louisiana: the Rougarou, with Bigfoot, the Chupacabra, the black panther and the hoop snake.
+ * Research notes are in research/cryptids/rougarou.md. It's the only one in the guide that leaves
+ * dog prints, glows on camera or is drawn with a dog's head. It shares a howl with Bigfoot, and
+ * leaving hair with Bigfoot and the panther. Its traits are close to Dogman's and the Dwayyo's, so
+ * it must never share a state with either.
+ */
+private val ROUGAROU = Suspect(
+    "rougarou",
+    "Rougarou",
+    "The werewolf of south Louisiana, told of on the bayous and in the cane fields since French and " +
+        "Acadian settlers brought the loup-garou with them. A big, heavy-shouldered man with a wolf's " +
+        "head and eyes that shine red, and parents along the bayous still warn children in after dark " +
+        "with it. Big dog prints, a howl that carries over the water, and coarse, dark hair.",
+    traits(PRINTS_CANINE, CALL_HOWL, CAM_GLOW, SKETCH_DOG, SAMPLE_HAIR),
+)
+
+private val LOUISIANA_SUSPECTS = fieldGuide("LA", listOf(ROUGAROU), REGIONAL_CREATURES)
+
+/*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
@@ -2127,6 +2146,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "KY" to KENTUCKY_SUSPECTS,
         "MA" to MASSACHUSETTS_SUSPECTS,
         "ME" to MAINE_SUSPECTS,
+        "LA" to LOUISIANA_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -5558,6 +5578,126 @@ private val THE_TOTE_ROAD = CaseDefinition(
         "still out there.",
 )
 
+private val GRINDING_SEASON = CaseDefinition(
+    id = "grinding-season",
+    state = "LA",
+    scene = Scene.PASTURE,
+    place = "A cane field outside Thibodaux",
+    headlines = listOf(
+        "Cane Hauler Stops for Something in the Rows",
+        "\"It Stood Up in My Headlights\"",
+        "Long Night at the End of Harvest",
+        "Driver Won't Run the Back Field After Dark",
+        "Something Walked Out of the Cane",
+    ),
+    teasers = listOf(
+        "A driver hauling cane after dark saw something step out of the rows onto the headland.",
+        "He took it for a big dog until it stood up.",
+        "It was taller than he is, he says, and its eyes shone back in his lights.",
+        "It walked back into the cane without hurrying.",
+        "He finished the field the next morning, in daylight.",
+    ),
+    lead = "Late in the grinding season, a driver hauling cane out of a back field after dark saw something " +
+        "come out of the rows onto the headland ahead of him. He slowed for what he took to be a big dog. " +
+        "Then it stood up, taller than he is, and looked back at his lights with two eyes that shone, " +
+        "before it walked back into the cane.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft dirt of the headland: a neat line of dog prints, four toes and a pad with " +
+                "claw marks ahead of them, bigger than any dog on the place could make.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The mill's night watchman had his phone out for the frogs. Under them, from out over the " +
+                "fields, one long howl that rises and goes on.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A deer camera on the tree line at the end of the rows: two eyes glowing back out of the " +
+                "dark, brighter than anything else in the picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The driver's drawing of what stood up in his lights: a big, heavy-shouldered figure on two " +
+                "legs, with a dog's head and pointed ears.",
+            Witness(WitnessFigure.FARMER, "The cane hauler"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on a cane stalk at the edge of the rows: a tuft of coarse, dark hair.",
+        ),
+    ),
+    suspects = LOUISIANA_SUSPECTS,
+    answerId = ROUGAROU.id,
+    solvedNote = "A dog that stood up and looked back. The cane fields still have their Rougarou.",
+)
+
+private val THE_CAMP_ON_THE_BAYOU = CaseDefinition(
+    id = "the-camp-on-the-bayou",
+    state = "LA",
+    scene = Scene.PINE_BARRENS,
+    place = "A fishing camp on a bayou below Houma",
+    headlines = listOf(
+        "Grandmother's Story Comes Up the Bayou",
+        "Kids Sneak Out, Run Back In",
+        "\"Something Was Standing on the Far Bank\"",
+        "Red Eyes Across the Water",
+        "Family Camp Keeps the Porch Light On",
+    ),
+    teasers = listOf(
+        "A grandmother at the family's fishing camp told the children a story to keep them in after dark.",
+        "Two of them took a flashlight down to the dock anyway.",
+        "Across the bayou, two eyes shone back at them, red in the beam.",
+        "Then whatever it was stood up on two legs and walked off into the trees.",
+        "Nobody at the camp has gone down to the dock after dark since.",
+    ),
+    lead = "At a family fishing camp down the bayou from Houma, a grandmother told the children the old " +
+        "story the old people told her, to keep them in after dark. Two of them crept down to the dock " +
+        "with a flashlight anyway. Across the water two eyes shone red in the beam. Whatever it was stood " +
+        "up on two legs, taller than their father, and walked off into the trees.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud of the far bank, where it stood: big dog prints, four toes round a pad and the " +
+                "marks of claws ahead of each one.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The children's uncle was recording the bullfrogs from the porch. Partway through, every frog " +
+                "goes quiet, and a long howl comes over the water.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the camp's boat shed: two eyes glowing out of the dark across the bayou, " +
+                "brighter than anything around them.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The older boy's drawing of what stood up on the bank: shaped like a big man, with a dog's " +
+                "head and tall, pointed ears. His grandmother says that's how it looked when she was a girl.",
+            Witness(WitnessFigure.BOY, "The boy with the flashlight"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Snagged on the palmettos on the far bank: coarse, dark hair, too long for a dog's.",
+        ),
+    ),
+    suspects = LOUISIANA_SUSPECTS,
+    answerId = ROUGAROU.id,
+    solvedNote = "A dog's head, a man's height and eyes that shine red. The old story on the bayou was true.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -6107,6 +6247,8 @@ val ALL_CASES = listOf(
     THE_BRIDGE_ON_SPRINGDALE_AVENUE,
     THE_GUIDE_AT_LOBSTER_LAKE,
     THE_TOTE_ROAD,
+    GRINDING_SEASON,
+    THE_CAMP_ON_THE_BAYOU,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

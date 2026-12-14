@@ -388,6 +388,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
     "pukwudgie" -> CreatureFrames.pukwudgie
     "specter-moose" -> CreatureFrames.specterMoose
+    "rougarou" -> CreatureFrames.rougarou
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -716,6 +717,11 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.815f,
         footprint = 0.32f,
     )
+    // The Rougarou is a big man with a wolf's head, about 2.1 m to the tips of its ears, which reach
+    // 91.5 units of art, so a unit is 2.3 cm. It walks on a man's legs like Bigfoot's, a little shorter
+    // and with less swing: its planted foot slides 0.9 times as far as Bigfoot's, which covers 70
+    // units, so a cycle covers 63 units, 1.45 m.
+    "rougarou" -> CreatureProfile(CreatureMotion.WALKS, 2.1f, strideMeters = 1.45, fill = 0.915f, footprint = 0.2f)
     // The Wimpus stays in the water: its crawl plays as a paddle, riding low with the gills up.
     "wimpus" -> CreatureProfile(CreatureMotion.SWIMS, 0.3f, pace = 2.0, fill = 0.29f, nearness = 0.25)
     // Florida's. The Skunk Ape is stooped to about 1.7 m, 72 units of art, so a unit is 2.4 cm. Its

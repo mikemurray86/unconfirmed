@@ -111,6 +111,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "thunderbird",
         "snallygaster",
         "dwayyo",
+        "rougarou",
         // The ordinary animals behind false reports: bears and coyotes come to food left out.
         "black-bear",
         "mangy-coyote",

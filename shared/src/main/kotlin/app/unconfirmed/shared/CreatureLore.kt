@@ -669,6 +669,16 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "a basking shark or a tangle of kelp explains many of them.",
         ),
     ),
+    "rougarou" to CreatureLore(
+        listOf(
+            "Loup-garou is French for werewolf. French and Acadian settlers brought the belief to " +
+                "Louisiana, and in Louisiana French the name wore down to rougarou.",
+            "In the older French belief, you became one by breaking Lent seven years running. Along the " +
+                "bayous it was told mostly to children: stay in after dark, or the rougarou will get you.",
+            "Louisiana had no wolves for it to copy, and some tellings make it a shapeshifter that can " +
+                "take any form. Houma holds a Rougarou Fest every October.",
+        ),
+    ),
     "dogman" to CreatureLore(
         listOf(
             "The song was \"The Legend\", recorded by Steve Cook, a DJ at WTCM in Traverse City, for " +
