@@ -406,6 +406,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "carbuncle" -> CreatureFrames.carbuncle
     "van-meter-visitor" -> CreatureFrames.vanMeterVisitor
     "flying-serpent" -> CreatureFrames.flyingSerpent
+    "stansbury-island-monster" -> CreatureFrames.stansburyMonster
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -597,6 +598,9 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // and the serpent some 4.5 m long round its bends. They reach 37 units up from the ground line. A cycle is one
     // bend running down the body, and something that big writhes slowly.
     "flying-serpent" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 0.6, fill = 0.375f, footprint = 0.42f)
+    // The two hunters made it 50 and 65 feet long, which wouldn't fit in the viewfinder. It's the biggest flier in
+    // the game instead, a step up from the Winged Monster, and its wings beat the slowest.
+    "stansbury-island-monster" -> CreatureProfile(CreatureMotion.FLIES, 5.0f, pace = 0.55, footprint = 0.45f)
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
     "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
     "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f, fill = SERPENT_FILL)

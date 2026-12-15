@@ -342,6 +342,19 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "about as thick as a finger, and none has ever been found near Bedford.",
         ),
     ),
+    "stansbury-island-monster" to CreatureLore(
+        listOf(
+            "The Pittsburgh Press ran it on September 3, 1903, under \"Prehistoric Monster\", and credited " +
+                "a Denver paper's man in Salt Lake City. One hunter put it at fifty feet long. The other " +
+                "measured its tracks and said sixty-five. They gave its wings a hundred feet from tip to tip.",
+            "It had a cave on the island, they said. After dark they heard its wings as it came home, and " +
+                "once it was carrying a horse. A later retelling says they shot at it, and that the bullets " +
+                "bounced off the salt.",
+            "The Great Salt Lake can be several times saltier than the sea, and salt does crust on anything " +
+                "left in it. No fish live in the open lake. The biggest wings over it belong to American " +
+                "white pelicans, which are nine feet across and very bright in the sun.",
+        ),
+    ),
     "ogua" to CreatureLore(
         listOf(
             "The name is said to come from the Lenape or the Shawnee. The tellings put it in more " +

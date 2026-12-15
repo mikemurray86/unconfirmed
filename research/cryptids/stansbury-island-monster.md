@@ -2,8 +2,7 @@
 id: stansbury-island-monster
 name: Stansbury Island Monster
 states: [UT]
-status: candidate
-fit: strong
+status: added
 aliases: [Salt Lake Fire Drake, Salt Dragon]
 ---
 
@@ -24,9 +23,13 @@ A later retelling adds that the salt crust turned their bullets. Three children 
 
 ## Notes for the game
 
-- The best find for Utah, which has no flier and no creature of its own beyond the Bear Lake Monster. It's out of copyright and full of detail.
-- Possible traits: `PRINTS_CLAWED` (it left tracks), `CAM_GLOW` for the glitter or `CAM_SHADOW`, `SKETCH_WINGED`, `SAMPLE_SCALE`. No call is described, only the sound of its wings.
-- A flake of salt crust would be a lovely sample, but would need a new value.
-- Needs its own rig: alligator head, bat wings, fish tail, salt-white and glittering. Keep it well apart from Arizona's Winged Monster. Flying is ordinary motion.
-- Leave out the crushed horse. "Something carried off a horse" is enough.
-- The blog's "Great Mosquito Monster" of the local tribe has no source. Leave it out.
+- Its own rig in `tools/cryptid_frames.py` (`stansbury_monster`): side-on, an alligator's head with saw-edged teeth, bat wings and a short forked fish's tail, under a pale salt crust with a rainbow running over it. It's kept well apart from the Southwest's Winged Monster, which is dark, smooth and long-tailed.
+- The four short clawed legs are ours. The summary mentions tracks but no legs.
+- Far smaller in the game than the 50 to 65 feet reported, so that it fits the viewfinder, but still the biggest flier.
+- The flake of salt crust (`SAMPLE_SALT`) is its own sample, with its own picture. Shedding it is our idea, from the crust in the report.
+- `CAM_GLOW` is for the glitter and the glowing eyes. In Utah it shares that with the Tommyknocker, and nothing else with anything.
+- The report gives no cry, only the sound of its wings after dark. The recordings have no call, and don't mention wingbeats, which would narrow it further than the trait does.
+- Raw meat draws it, for the horse. The crushed horse was left out of the game: it only carried one off.
+- The hunters were real people, so the game doesn't name them.
+- The 2001 report was left out, as it rests on one blog. So was the blog's "Great Mosquito Monster" of the local tribe, which has no source.
+- A search in December 2026 got no further with the original: Phantoms and Monsters and Arclein's blog wouldn't load, and the Thunderbird Photo blog (2024), which Wikipedia cites, came back without its text.

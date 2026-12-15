@@ -88,6 +88,7 @@ private const val SLIME = "slime"
 private const val SCALE = "scale"
 private const val SILK = "silk"
 private const val QUILL = "quill"
+private const val SALT = "salt"
 
 private val HairDark = Color(0xFF2E2119)
 private val HairMid = Color(0xFF4B3526)
@@ -145,6 +146,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SCALE -> "A single large scale in an evidence bag"
         SILK -> "A coil of thick, pale silk thread in an evidence bag"
         QUILL -> "A long grey quill with a dark, needle-sharp tip in an evidence bag"
+        SALT -> "A thick flake of salt crust, shining in rainbow colors, in an evidence bag"
         else -> "An empty evidence bag"
     }
     ClueType.FOOTPRINTS -> when (trait) {
@@ -363,6 +365,7 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
         SCALE -> drawScale()
         SILK -> drawSilk()
         QUILL -> drawQuill()
+        SALT -> drawSalt()
         else -> Unit
     }
     // The plastic itself: a sheen down one side and the seal across the top.
@@ -407,13 +410,14 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
             SCALE -> "scale"
             SILK -> "silk"
             QUILL -> "quill"
+            SALT -> "salt"
             else -> "none found"
         },
         Offset(tag.left + w * 0.02f, tag.top + h * 0.085f),
         TextStyle(fontFamily = HandFont, fontSize = 15.sp, color = BluePencil),
     )
 
-    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL)) {
+    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL, SALT)) {
         rotate(-12f, Offset(w * 0.58f, h * 0.42f)) {
             val stamp = text.measure(
                 "NOTHING FOUND",
@@ -629,6 +633,67 @@ private fun DrawScope.drawSilk() {
             strokeWidth = 0.8.dp.toPx(),
             cap = StrokeCap.Round,
         )
+    }
+}
+
+/**
+ * A thick flake of salt crust, broken off along ragged edges: white and faceted, with a rainbow sheen
+ * across its face, the broken side in shadow, and a few square crystals shaken loose beside it.
+ */
+private fun DrawScope.drawSalt() {
+    val w = size.width
+    val h = size.height
+    // The corners of its face, clockwise from the top left.
+    val rim = listOf(
+        0.27f to 0.40f, 0.36f to 0.27f, 0.48f to 0.30f, 0.57f to 0.22f, 0.71f to 0.30f, 0.74f to 0.45f,
+        0.66f to 0.54f, 0.55f to 0.53f, 0.45f to 0.62f, 0.33f to 0.56f,
+    ).map { (x, y) -> Offset(w * x, h * y) }
+    fun closed(points: List<Offset>) = Path().apply {
+        points.forEachIndexed { k, p -> if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+        close()
+    }
+    val thick = Offset(w * 0.008f, h * 0.045f)
+    val face = closed(rim)
+    val edge = Path.combine(PathOperation.Union, closed(rim.map { it + thick }), face)
+    val outline = Stroke(1.2.dp.toPx(), join = StrokeJoin.Round)
+    drawPath(edge, Color(0xFFA9A99F))
+    drawPath(edge, Ink.copy(alpha = 0.6f), style = outline)
+    drawPath(face, Color(0xFFF4F2EA))
+    drawPath(
+        face,
+        Brush.linearGradient(
+            listOf(
+                Color(0xFFE79AA8),
+                Color(0xFFEBCB85),
+                Color(0xFFA5D9A6),
+                Color(0xFF93C9E8),
+                Color(0xFFBBA3E2),
+            ).map { it.copy(alpha = 0.6f) },
+            start = Offset(w * 0.28f, h * 0.30f),
+            end = Offset(w * 0.72f, h * 0.55f),
+        ),
+    )
+    clipPath(face) {
+        // Facets, running in from the rim to a few points on its face.
+        val peaks = listOf(Offset(w * 0.40f, h * 0.44f), Offset(w * 0.53f, h * 0.41f), Offset(w * 0.64f, h * 0.40f))
+        rim.forEachIndexed { k, p ->
+            val peak = peaks.minBy { hypot(it.x - p.x, it.y - p.y) }
+            val next = rim[(k + 1) % rim.size]
+            val light = if (k % 2 == 0) Color.White.copy(alpha = 0.5f) else Ink.copy(alpha = 0.07f)
+            drawPath(closed(listOf(p, next, peak)), light)
+            drawLine(Color.White.copy(alpha = 0.9f), p, peak, 1.dp.toPx())
+        }
+        peaks.zipWithNext { a, b -> drawLine(Color.White, a, b, 1.2.dp.toPx()) }
+    }
+    drawPath(face, Ink.copy(alpha = 0.6f), style = outline)
+    // Loose crystals: salt breaks into little cubes.
+    for ((x, y, turn) in listOf(Triple(0.24f, 0.70f, 12f), Triple(0.33f, 0.77f, -20f), Triple(0.43f, 0.72f, 34f))) {
+        val side = w * 0.028f
+        val at = Offset(w * x, h * y)
+        rotate(turn, at) {
+            drawRect(Color(0xFFF4F2EA), at - Offset(side / 2, side / 2), Size(side, side))
+            drawRect(Ink.copy(alpha = 0.5f), at - Offset(side / 2, side / 2), Size(side, side), style = outline)
+        }
     }
 }
 

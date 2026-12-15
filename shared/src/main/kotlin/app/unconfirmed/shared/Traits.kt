@@ -95,6 +95,9 @@ internal const val SAMPLE_SILK = "silk"
 /** A long, stiff grey quill, longer than any porcupine's: the Pukwudgie. */
 internal const val SAMPLE_QUILL = "quill"
 
+/** A flake of salt crust with a rainbow sheen: the Stansbury Island Monster. */
+internal const val SAMPLE_SALT = "salt"
+
 internal fun traits(prints: String, call: String, cam: String, sketch: String, sample: String) = mapOf(
     ClueType.FOOTPRINTS to prints,
     ClueType.AUDIO to call,

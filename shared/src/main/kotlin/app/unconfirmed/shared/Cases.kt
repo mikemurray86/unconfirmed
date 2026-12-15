@@ -2108,6 +2108,26 @@ private val IOWA_SUSPECTS = fieldGuide("IA", listOf(VAN_METER_VISITOR, FLYING_SE
 private val NEBRASKA_SUSPECTS = fieldGuide("NE", listOf(FLYING_SERPENT), REGIONAL_CREATURES)
 
 /*
+ * Utah: the Stansbury Island Monster, with Bigfoot, the Jackalope, the Bear Lake Monster, the Tommyknocker
+ * and the barking spider. Research notes are in research/cryptids/stansbury-island-monster.md. It shares its
+ * glow on camera with the Tommyknocker, and the other four clues are its own. With false reports on, the
+ * sandhill crane shares its wings, and the black bear is as quiet. The 1903 report gives no cry, only the sound
+ * of its wings, so it has no call here.
+ */
+private val STANSBURY_MONSTER = Suspect(
+    "stansbury-island-monster",
+    "Stansbury Island Monster",
+    "\"A combination of fish, alligator and bat\", as a newspaper put it in 1903, after two hunters said " +
+        "they had watched it for three days on an island in the Great Salt Lake. It has an alligator's " +
+        "head with glowing eyes and teeth like a saw, huge bat's wings and a short fish's tail, and it's " +
+        "as happy in the air as under the water. Diving has crusted it with salt, so it glitters like a " +
+        "rainbow and sheds flakes of it. Clawed tracks, and nobody has told of it making a call.",
+    traits(PRINTS_CLAWED, CALL_NONE, CAM_GLOW, SKETCH_WINGED, SAMPLE_SALT),
+)
+
+private val UTAH_SUSPECTS = fieldGuide("UT", listOf(STANSBURY_MONSTER), REGIONAL_CREATURES)
+
+/*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
@@ -2252,6 +2272,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "RI" to RHODE_ISLAND_SUSPECTS,
         "IA" to IOWA_SUSPECTS,
         "NE" to NEBRASKA_SUSPECTS,
+        "UT" to UTAH_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -6519,6 +6540,192 @@ private val THE_NIGHT_FREIGHT = CaseDefinition(
         "have sung about something like it.",
 )
 
+private val THE_BRINE_BOAT = CaseDefinition(
+    id = "the-brine-boat",
+    state = "UT",
+    scene = Scene.LAKE_SHORE,
+    place = "The south shore of the Great Salt Lake",
+    headlines = listOf(
+        "Brine Shrimp Crew Comes In Early",
+        "Something Surfaced off the South Shore",
+        "\"It Went From the Water to the Sky\"",
+        "Skipper Leaves His Boom Behind",
+        "What Lit Up the Lake at Sunrise?",
+    ),
+    teasers = listOf(
+        "A shrimp boat came home at sunrise with nothing in the hold.",
+        "It went under twice, the crew says, and the third time it took off.",
+        "The skipper has worked this lake for twenty years. He left his gear out there.",
+        "It was so bright in the sun that nobody could look straight at it.",
+        "There are no fish in that lake. Nobody on the boat is calling it a fish.",
+    ),
+    lead = "A brine shrimp boat came in to the south shore at sunrise with its boom still out on the " +
+        "lake, floating round a streak of eggs. Something came up beside it, the crew says, shining " +
+        "so brightly that they had to look away. It dived twice. The third time it came up, it kept " +
+        "going, into the air and off toward the islands.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Where the mud meets the salt: big prints with a claw at the end of every toe, in two rows, " +
+                "with a wide drag mark down the middle.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The boat's radio was left open on the way in. An idling engine, small waves on the hull, the " +
+                "crew talking low. Nothing out there calls.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera that counts birds on the shore: one frame with a pale, glowing shape in it, too " +
+                "bright to make out an edge.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The skipper's drawing, in the back of the logbook: something in the air over the boat, with " +
+                "great wings held out wide.",
+            Witness(WitnessFigure.DECKHAND, "The skipper"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the one length of boom they hauled in: a thick flake of salt crust, curved like a " +
+                "piece of bowl, with every color in it when it is turned to the light.",
+        ),
+    ),
+    suspects = UTAH_SUSPECTS,
+    answerId = STANSBURY_MONSTER.id,
+    solvedNote = "At home in the water and in the air, and crusted with salt from the one to the other. Two " +
+        "hunters watched it here for three days in 1903.",
+)
+
+private val THE_SWITCHBACKS = CaseDefinition(
+    id = "the-switchbacks",
+    state = "UT",
+    scene = Scene.RIDGE,
+    place = "The trail on Stansbury Island, Tooele County",
+    headlines = listOf(
+        "Riders Turn Back on the Island Trail",
+        "\"The Whole Hillside Lit Up\"",
+        "Something Is Sunning Itself on the Rocks",
+        "Trail Register Has a Strange New Entry",
+        "Who Left Salt on the High Trail?",
+    ),
+    teasers = listOf(
+        "Two mountain bikers took it for a sheet of metal, until it moved.",
+        "It was lying on the rocks in the sun, they say, and it got up.",
+        "Its shadow crossed the trail ahead of them, and they turned around.",
+        "The register at the trailhead has a page nobody wants to sign under.",
+        "The old lake line runs along that slope. Something has been sitting on it.",
+    ),
+    lead = "Two mountain bikers on the Stansbury Island trail saw something flash on the slope above " +
+        "them and took it for a sheet of metal. Then it stood up. They say it ran a few steps along " +
+        "the rocks, dropped off the edge and was in the air before they had their bikes turned " +
+        "around.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the dust of the trail where it ran: clawed prints, far bigger than any dog's, on either " +
+                "side of a long scrape.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One rider's helmet camera, with the sound turned up: tires on gravel, hard breathing, the " +
+                "wind. Whatever is above them never makes a cry.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera set out for bighorn sheep: a pale shape on the rocks before dawn, glowing " +
+                "as if it had its own light.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of a trail map: something dropping off the ridge with a pair of huge wings " +
+                "opening over it.",
+            Witness(WitnessFigure.HIKER, "The first rider"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the rock where it had been lying: a flake of salt as thick as a thumb, with a rainbow " +
+                "sheen, a long way above the water.",
+        ),
+    ),
+    suspects = UTAH_SUSPECTS,
+    answerId = STANSBURY_MONSTER.id,
+    solvedNote = "Claws, wings and a crust of salt, up on the rocks of its own island. The two men who saw it " +
+        "in 1903 measured the tracks, too.",
+)
+
+private val THE_STOCK_TANK = CaseDefinition(
+    id = "the-stock-tank",
+    state = "UT",
+    scene = Scene.PASTURE,
+    place = "A ranch outside Grantsville",
+    headlines = listOf(
+        "Grantsville Rancher Is One Calf Short",
+        "Horses Won't Go Near the Stock Tank",
+        "Something Drank the Tank Dry",
+        "\"The Yard Light Was Off. It Was Still Bright\"",
+        "What Came In off the Lake?",
+    ),
+    teasers = listOf(
+        "The stock tank was full at supper and empty by morning.",
+        "Every horse on the place was packed into the far corner.",
+        "She counted the calves three times. There's one missing.",
+        "The gate was shut, and the fence isn't down anywhere.",
+        "There was white grit all round the tank, and the cattle were licking it up.",
+    ),
+    lead = "A rancher outside Grantsville got up in the night because the horses were kicking at the " +
+        "fence. Something big and pale was at the stock tank, she says, drinking. It lifted off over " +
+        "the barn toward the lake before she could get her boots on. In the morning the tank was " +
+        "empty and she was one calf short.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud round the stock tank: two rows of deep clawed prints, with something heavy " +
+                "dragged along between them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The baby monitor in the calving shed ran all night. Hooves, a loose gate chain, the horses " +
+                "blowing. No howl, no scream, no voice of any kind.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the barn, at ten past three: a pale glow beside the tank, with the yard light " +
+                "off and no moon.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The rancher's drawing, on a feed store calendar: something going up over the barn roof, its " +
+                "wings wider than the barn.",
+            Witness(WitnessFigure.WOMAN, "The rancher"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the rim of the tank: a piece of hard white salt crust that shines pink, green and " +
+                "blue. The rancher puts out no salt that looks like it.",
+        ),
+    ),
+    suspects = UTAH_SUSPECTS,
+    answerId = STANSBURY_MONSTER.id,
+    solvedNote = "A missing calf and salt on the rim of the tank. In 1903 it was said to have carried off a " +
+        "horse.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -7082,6 +7289,9 @@ val ALL_CASES = listOf(
     OVER_THREE_FIRES,
     THE_EVENING_BOAT,
     THE_NIGHT_FREIGHT,
+    THE_BRINE_BOAT,
+    THE_SWITCHBACKS,
+    THE_STOCK_TANK,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

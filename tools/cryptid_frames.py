@@ -3212,6 +3212,199 @@ def flying_serpent(phase):
     return art
 
 
+# ---- Stansbury Island monster ------------------------------------------------------------------------
+# What two hunters told a Denver paper's man in 1903 they'd watched for three days on the Great Salt Lake:
+# "a combination of fish, alligator and bat". An alligator's head with glowing eyes and saw-edged teeth, bat
+# wings twice as wide as it was long, and a short tail like a huge fish's. Its diving had crusted it with salt,
+# so in the sun it shone like "a brilliant rainbow folded into compact mass". Drawn side-on so the jaws and the
+# tail fin show. It's salt-white, short and deep in the body, where the Southwest's winged monster is dark and
+# long-tailed. The report mentions tracks but no legs: the four short clawed ones are an alligator's.
+
+SI_SALT = "#BDBBB0"
+SI_SALT_FAR = "#8B8B84"
+SI_HIDE = "#4E5A55"
+SI_CRACK = "#6E746D"
+SI_CRUST = "#E9E7DC"
+SI_NEAR_WING = "#6D7170"
+SI_FAR_WING = "#565B5B"
+SI_BONE = "#A9A89F"
+SI_MOUTH = "#4A2A28"
+SI_TOOTH = "#F0EAD6"
+SI_EYE = "#F2B84A"
+SI_RAINBOW = ["#E79AA8", "#EBCB85", "#A5D9A6", "#93C9E8", "#BBA3E2"]
+
+# The wing laid flat, as WM_OUTLINE is: (x along the body, fraction of the span). Broader and more deeply
+# scalloped, on four fingers.
+SI_WRIST = (26.0, 0.40)
+SI_FINGERS = [(28.0, 1.0), (41.0, 0.93), (52.0, 0.74), (59.0, 0.46)]
+SI_OUTLINE = [(33.0, 0.0), (29.0, 0.2), SI_WRIST, (25.0, 0.7), (28.0, 1.0), (32.0, 0.9), (36.0, 0.87), (41.0, 0.93),
+              (43.5, 0.79), (47.0, 0.71), (52.0, 0.74), (53.0, 0.59), (55.0, 0.49), (59.0, 0.46), (58.5, 0.3),
+              (60.0, 0.14), (62.0, 0.0)]
+
+
+def stansbury_monster(phase):
+    art = Art()
+    bob = 2.6 * math.sin(phase - 1.2)
+    root_y = 53 + bob
+
+    def elevation(frac):
+        s = math.sin(phase - 1.1 * frac)
+        return 14 + 45 * s * (0.75 + 0.25 * s) - 12 * frac * frac
+
+    def line(points):
+        return "M" + "L".join(f"{f(x)},{f(y)}" for x, y in points)
+
+    # The body along its length, t 0 at the neck and 1 at the root of the tail fin: (centre, radius). The
+    # back half sways like a swimming fish's, a beat behind the wings.
+    def spine(t):
+        x = 27 + 49 * t
+        y = root_y - 1.5 + 5.0 * t * t + 2.2 * t * t * math.sin(phase - 1.9 - 1.4 * t)
+        r = 6.2 + 3.0 * math.sin(math.pi * min(1.0, t / 0.75)) if t < 0.375 else 2.1 + 7.1 * (1 - smooth(0.375, 1.0, t))
+        return x, y, r
+
+    def on(t, across):
+        # A point on the side of the body: across runs from 1 on its back to -1 on its belly.
+        x, y, r = spine(t)
+        return x, y - r * across
+
+    def band(t0, t1, high, low, n=14):
+        ts = [t0 + (t1 - t0) * k / n for k in range(n + 1)]
+        return poly([on(t, high) for t in ts] + [on(t, low) for t in reversed(ts)])
+
+    def joined(flat, across):
+        # The wing is joined along the curve of the body, from the shoulder to the hip.
+        def at(x, frac):
+            px, py = flat(x, frac)
+            return px, py + on((min(max(x, 33.0), 62.0) - 27) / 49, across)[1] - root_y
+        return at
+
+    near = joined(side_wing(root_y, elevation, 0.40, 0.30, 1, span=45.0), 0.12)
+    far = joined(side_wing(root_y, elevation, 0.40, 0.30, -1, span=45.0), 0.7)
+
+    def wing(w, color, alpha, near_one):
+        root = [(x, 0.0) for x in range(59, 33, -3)]
+        art.fill(color, poly([w(x, fr) for x, fr in SI_OUTLINE + root]), alpha)
+        wrist = w(*SI_WRIST)
+        # Salt caked along the trailing edge, where the water dried off it.
+        art.stroke(SI_CRUST, line([w(x, fr) for x, fr in SI_OUTLINE[4:15]]), 0.8, 0.55 if near_one else 0.3)
+        bone = SI_BONE if near_one else SI_SALT_FAR
+        art.stroke(bone, "".join(line([wrist, w((wrist_x + x) / 2, (SI_WRIST[1] + fr) / 2), w(x, fr)])
+                                 for wrist_x, (x, fr) in ((SI_WRIST[0], finger) for finger in SI_FINGERS)), 0.8, 0.95)
+        art.stroke(bone, line([w(33, 0.0), w(29, 0.2), wrist]), 1.9, 1)
+        art.stroke(bone, line([wrist, (wrist[0] - 2.6, wrist[1] - 1.0), (wrist[0] - 3.2, wrist[1] + 0.8)]), 0.9)
+        art.stroke(SI_CRUST, line([w(31.5, 0.06), w(29, 0.2), wrist, w(25, 0.7), w(28, 1.0)]), 0.6, 0.7 if near_one else 0.35)
+
+    wing(far, SI_FAR_WING, 0.9, False)
+
+    # Short alligator's legs, trailing in the air, the claws hanging.
+    def leg(t, dx, color, swing):
+        x, y, r = spine(t)
+        hip = (x + dx, y + r * 0.55)
+        knee = ray(hip, -28 + 5 * swing, 6.2)
+        ankle = ray(knee, -62 + 8 * swing, 5.2)
+        art.fill(color, capsule(hip, knee, 3.0, 2.1) + capsule(knee, ankle, 2.1, 1.5))
+        for spread in (-34, -8, 18):
+            toe = ray(ankle, -58 + spread, 3.0)
+            art.stroke(color, line([ankle, toe]), 1.2)
+            art.stroke(SI_HIDE, line([toe, ray(toe, -30 + spread, 1.7)]), 0.7)
+
+    leg(0.16, -2.5, SI_SALT_FAR, math.sin(phase - 1.4))
+    leg(0.66, -2.5, SI_SALT_FAR, math.sin(phase - 2.4))
+
+    # The fish's tail: a tall, forked fin, short behind the body. It swings from side to side, so it's seen
+    # narrower at each end of the stroke.
+    sweep = math.sin(phase - 2.9)
+    tx, ty, _ = spine(1.0)
+    ax, ay, _ = spine(0.9)
+    tail = Frame((tx, ty), -math.degrees(math.atan2(ty - ay, tx - ax)))
+    wide = 1 - 0.28 * sweep * sweep
+    fin = [("M", -3.0, -2.0), ("C", 3 * wide, -4.5, 8 * wide, -11, 15 * wide, -15.5), ("C", 12.5 * wide, -9, 10.5 * wide, -4, 10 * wide, 0),
+           ("C", 10.5 * wide, 4, 12 * wide, 8, 14 * wide, 13.5), ("C", 7.5 * wide, 10, 3 * wide, 4.5, -3.0, 2.2), ("Z",)]
+    art.fill(SI_NEAR_WING, shape(tail, fin))
+    art.stroke(SI_BONE, "".join(line([tail(1.0, a * 0.12), tail(b * wide, a)])
+                                for a, b in ((-12.5, 12.2), (-9, 10.4), (-5.5, 9.6), (-2, 9.2), (2, 9.2), (5, 9.6), (8, 10.2), (10.8, 11.2))), 0.6, 0.8)
+    art.stroke(SI_CRUST, shape(tail, fin[:2]), 0.8, 0.8)
+
+    # A spiny fin along the back, between the wings and the tail.
+    sail = [on(0.5, 0.9)]
+    for k in range(6):
+        t = 0.54 + 0.07 * k
+        x, y = on(t, 1.0)
+        sail += [(x + 1.8, y - 4.6 + 0.6 * k), on(t + 0.035, 1.25)]
+    art.fill(SI_NEAR_WING, poly(sail + [on(0.94, 0.7), on(0.7, 0.4)]))
+
+    # The body, its wet hide dark below where the crust has cracked off.
+    x0, y0, r0 = spine(0.0)
+    art.fill(SI_SALT, circle((x0, y0), r0) + band(0.0, 1.0, 1.0, -1.0, 30))
+    # The crust runs on over the root of the tail and thins out into the fin.
+    art.fill(SI_SALT, shape(tail, [("M", -3.5, -2.5), ("C", 1, -2.6, 4, -3.6, 8 * wide, -7.5), ("L", 5.5 * wide, -2.6), ("L", 8 * wide, -0.4),
+                                  ("L", 5.5 * wide, 1.8), ("L", 7.5 * wide, 5.6), ("C", 4, 3.2, 1, 2.6, -3.5, 2.5), ("Z",)]))
+    art.fill(SI_HIDE, poly([on(k / 20, -1.0 + 0.4 * math.sin(math.pi * k / 20)) for k in range(21)] + [on(k / 20, -1.0) for k in range(20, -1, -1)]), 0.75)
+
+    # The salt lies in small, uneven crystals. A rainbow runs slowly back over them as the body turns in the light,
+    # one band of colour fading into the next.
+    def crystals(point, cells):
+        for k, (t, across, dt, da) in enumerate(cells):
+            jog = 0.5 * math.sin(k * 12.9)
+            middle = point(t + dt / 2, across - da / 2)
+            hue = (middle[0] * 0.075 + across * 0.8 + jog * 0.25 - 5 * phase / (2 * math.pi)) % 5
+            fade = math.sin(math.pi * (hue % 1.0))
+            gem = [point(t, across - da * (0.3 + 0.3 * jog)), point(t + dt * (0.5 + 0.3 * jog), across), point(t + dt, across - da * (0.45 - 0.3 * jog)),
+                   point(t + dt * (0.5 - 0.4 * jog), across - da)]
+            art.fill(SI_CRUST, poly(gem), round(0.35 + 0.25 * math.sin(k * 7.3), 2))
+            art.fill(SI_RAINBOW[int(hue)], poly(gem), round(0.62 * fade, 2))
+
+    crystals(on, [(0.0 + 0.052 * k + 0.026 * (row % 2), 0.92 - 0.27 * row, 0.05, 0.3) for row in range(6) for k in range(18)])
+    # Cracks in the crust over the shoulder, and salt standing up in knobs along the ridge of the back.
+    art.stroke(SI_CRACK, "".join(line([on(t, -0.5), on(t + 0.03, -0.74), on(t + 0.01, -0.95)]) for t in (0.12, 0.26, 0.4, 0.54, 0.68, 0.8)), 0.5, 0.8)
+    art.fill(SI_CRUST, "".join(poly([on(t - 0.018, 0.92), (on(t, 1.0)[0] + 0.6, on(t, 1.0)[1] - 1.7), on(t + 0.022, 0.92)])
+                               for t in (0.03, 0.09, 0.15, 0.21, 0.27, 0.33, 0.39, 0.45)))
+    art.stroke(SI_CRUST, line([on(k / 20, 0.97) for k in range(0, 11)]), 0.7, 0.8)
+
+    # An alligator's head: long flat jaws, broad at the cheek, the snout turned up at the nostril.
+    nod = 2.5 * math.sin(phase - 0.6)
+    head = Frame(on(0.02, 0.1), -3 + nod)
+    gape = 9 + 5 * (0.5 + 0.5 * math.sin(phase + 0.4))
+    jaw = Frame(head(-1.0, 2.2), -3 + nod + gape)
+    art.fill(SI_MOUTH, poly([head(-1, 0.5), head(-17, 1.4), jaw(-16, 0.6), jaw(1, 1.5)]))
+    # The throat, slung from the back of the jaw to the chest.
+    art.fill(SI_SALT_FAR, poly([jaw(-3, 3.4), jaw(2, -1), on(0.06, 0.0), on(0.14, -0.97), on(0.05, -1.0)]))
+    art.fill(SI_SALT_FAR, shape(jaw, [("M", 4, -1.5), ("L", -18, -0.3), ("C", -20, -0.2, -20.4, 1.8, -18.4, 2.2),
+                                     ("C", -12, 3.0, -4, 4.4, 4, 3.8), ("Z",)]))
+    art.fill(SI_SALT, shape(head, [
+        ("M", 5, -6.2), ("C", 2, -7.2, -0.5, -8.0, -3.0, -7.6), ("C", -5.4, -7.2, -6.4, -4.8, -9, -3.8),
+        ("C", -12, -2.9, -15, -3.0, -17.4, -3.9), ("C", -19.6, -4.5, -21.4, -3.0, -21.2, -0.8), ("C", -21, 0.9, -19.6, 1.5, -18, 1.3),
+        ("L", -11, 1.0), ("C", -7, 1.0, -3.6, 2.4, 0, 3.4), ("L", 5, 5.4), ("Z",)]))
+    # Saw-edged teeth: close-set triangles down both jaws, interlocking.
+    art.fill(SI_TOOTH, "".join(poly([head(x - 0.85, 0.8), head(x, 3.3), head(x + 0.85, 0.8)]) for x in (-19, -17, -15, -13, -11, -9, -7))
+             + "".join(poly([jaw(x - 0.85, 0.2), jaw(x, -2.2), jaw(x + 0.85, 0.2)]) for x in (-17, -15, -13, -11, -9, -7)))
+    # Salt crystals on the cheek and snout.
+    def face(t, across):
+        return head(-20 + 24 * t, -1.2 - across * 2.0 - 1.4 * smooth(0.55, 0.9, t))
+    crystals(face, [(0.02 + 0.11 * k, 0.7, 0.1, 0.8) for k in range(5)] + [(0.06 + 0.11 * k, 0.05, 0.1, 0.8) for k in range(5)]
+             + [(0.78 + 0.1 * (k % 2), 0.1 - 0.7 * k, 0.11, 0.8) for k in range(4)])
+    art.stroke(SI_HIDE, shape(head, [("M", -19.2, 1.2), ("L", -11, 0.9), ("C", -7, 0.9, -3.6, 2.2, -0.4, 3.2)])
+               + shape(head, [("M", -19.4, -3.1), ("L", -18.6, -2.7)]), 0.6, 0.9)
+    art.stroke(SI_CRUST, shape(head, [("M", -20.6, -2.8), ("C", -19.6, -4.1, -18, -3.9, -16.6, -3.5), ("C", -13.6, -2.8, -11, -3.0, -9, -3.8),
+                                     ("C", -6.6, -4.8, -5.4, -7.0, -3.0, -7.4)]), 0.7, 0.85)
+    art.fill(SI_HIDE, circle(head(-3.6, -5.2), 2.1))
+    eyes(art, SI_EYE, [head(-3.7, -5.2)], 2.8, 1.25)
+    art.fill(SI_MOUTH, capsule(head(-3.8, -6.1), head(-3.8, -4.3), 0.32, 0.32))
+
+    leg(0.2, 1.0, SI_SALT, math.sin(phase - 1.0))
+    leg(0.7, 1.0, SI_SALT, math.sin(phase - 2.0))
+    wing(near, SI_NEAR_WING, 0.86, True)
+
+    # Glints where the crust catches the light, each flashing in its own turn.
+    glints = [on(0.1, 0.6), on(0.24, 0.2), on(0.42, 0.75), on(0.6, 0.3), on(0.8, 0.5), head(-14, -2.0), tail(8 * wide, -8), far(27, 0.4)]
+    for k, (gx, gy) in enumerate(glints):
+        flash = max(0.0, math.sin(phase + 2.4 * k)) ** 2
+        if flash > 0.15:
+            s = 2.2 * flash
+            art.stroke("#FFFFFF", f"M{f(gx - s)},{f(gy)}L{f(gx + s)},{f(gy)}M{f(gx)},{f(gy - s)}L{f(gx)},{f(gy + s)}", 0.5, round(0.4 + 0.55 * flash, 2))
+    return art
+
+
 # ---- Hoop snake ---------------------------------------------------------------------------------
 # A snake with its tail in its mouth, rolling along like a wheel. One full stride is one turn, so
 # the stride is the hoop's circumference. Bands round the body and the head turning over show the roll.
@@ -7963,6 +8156,7 @@ CREATURES = {
     "rougarou": (rougarou, "walk", "Rougarou: a burly man with a wolf's head, red eyes and a shaggy mane, in ragged trousers."),
     "van_meter_visitor": (van_meter_visitor, "fly", "The Van Meter Visitor: a gaunt, sinewy man's body, long arms and clawed fingers, great bat wings on its back, a huge hooked beak, a blunt horn shining a light from its forehead, and three-toed feet."),
     "flying_serpent": (flying_serpent, "fly", "The Flying Serpent, side-on: a great wingless snake writhing through the air, glistening bronze-green scales, a pale belly, bulging eyes and a flicking forked tongue."),
+    "stansbury_monster": (stansbury_monster, "fly", "The Stansbury Island Monster, side-on: an alligator's head with saw-edged teeth and glowing eyes, great bat wings and a short, forked fish's tail, crusted in salt that glitters in rainbow colors."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),

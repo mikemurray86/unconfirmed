@@ -461,6 +461,10 @@ class GameRulesTest {
             local("NE"),
         )
         assertEquals(
+            setOf("Stansbury Island Monster", "Bigfoot", "Jackalope", "Bear Lake Monster", "Tommyknocker"),
+            local("UT"),
+        )
+        assertEquals(
             setOf("Specter Moose", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),
             local("ME"),
         )
