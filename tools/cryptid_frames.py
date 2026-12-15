@@ -2897,6 +2897,204 @@ def rougarou(phase):
     return art
 
 
+# ---- Van Meter Visitor ------------------------------------------------------------------------------
+# What Van Meter, Iowa reported in the autumn of 1903: "half human and half animal", with great wings
+# like a bat's, a single blunt horn on its forehead that its light came from, a huge beak it used to
+# climb down a pole the way a parrot does, and three-toed tracks. Nobody gave its colour or its size.
+#
+# The human half is a gaunt man's body, though not a starved one: ribs showing over a drawn-in belly,
+# and long, thin limbs with some sinew on them, seen from the front and leaning into its
+# flight. The wings grow from its back behind the arms, darker than the hide so the limbs stand out
+# against them. The head is turned side-on so the horn and beak show.
+
+VM_HIDE = "#7A695D"
+VM_FAR = "#5D5047"
+VM_SHADE = "#4C413A"
+VM_LIT = "#94826F"
+VM_WING = "#3F3531"
+VM_BONE = "#62534A"
+VM_BEAK = "#B5A07A"
+VM_BEAK_DARK = "#7C6C50"
+VM_BEAK_LOW = "#A08C67"
+VM_MOUTH = "#2E1C1A"
+VM_CLAW = "#1B1715"
+VM_HORN = "#E0D2AE"
+VM_HORN_DARK = "#A8946A"
+VM_LIGHT = "#FFF3C4"
+
+
+def sag(points, depth):
+    """Points along a wing's trailing edge, hung in a shallow curve between each pair of finger tips."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        for k in range(6):
+            t = k / 6
+            out.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - depth * 4 * t * (1 - t)))
+    return out + [points[-1]]
+
+
+VM_WRIST = (17, -7)
+VM_TIPS = [(45, 0), (40, 14), (29, 23), (15, 27), (0, 25)]
+VM_WING_SHAPE = [(0, -2), (8, -3.5), VM_WRIST, (27, -6.5), (36, -4)] + sag(VM_TIPS, 4.2)
+
+
+def van_meter_visitor(phase):
+    bob = 2.4 * math.sin(phase - 0.8)
+    beat = wingbeat(phase, 14, 30, 45, 1.0, droop=8)
+    # The wing bends a few units out from its root, so the root stays along the back.
+    angle = lambda x: beat(x) * smooth(0, 8, x)
+    chord = 0.9 - 0.1 * math.cos(phase)
+    # Everything on the trunk hangs from the pelvis: x across the body, y up it.
+    torso = Frame((53.5, 56.6 + bob), 9 + 1.5 * math.sin(phase - 1.2))
+    wl, wr = pair(torso(-5, -24), torso(5, -24), angle, chord, size=0.86)
+    art = Art()
+    art.fill(VM_WING, wl.poly(VM_WING_SHAPE) + wr.poly(VM_WING_SHAPE))
+    art.stroke(VM_BONE, "".join(w.line([VM_WRIST, tip]) for w in (wl, wr) for tip in VM_TIPS[:-1]), 0.8, 0.9)
+    art.stroke(VM_BONE, "".join(w.line([(0, -1), VM_WRIST]) for w in (wl, wr)), 2.4)
+    art.stroke(VM_CLAW, "".join(w.line([VM_WRIST, (17.5, -10.5), (19.8, -12)], 3) for w in (wl, wr)), 1.1)
+    art.stroke(MOON, wl.line([(2, -3), (8, -4.6), (17, -8), (27, -7), (36, -4.4), (44.5, -0.4)]), 0.7, 0.5)
+    art.stroke(MOON, wr.line([(2, -3), (8, -4.6), (17, -8), (27, -7), (36, -4.4)]), 0.6, 0.3)
+
+    # A man's legs, long and wiry, with a slight swell to the thigh and calf. They trail and swing a beat
+    # late, one knee drawn up ahead of the other. Each foot has three long clawed toes.
+    swing = 3.5 * math.sin(phase - 1.8)
+
+    def leg(hip, thigh_a, shin_a, hide, near):
+        knee = ray(hip, thigh_a, 15)
+        ankle = ray(knee, shin_a, 12.6)
+        art.fill(hide, capsule(hip, knee, 4.0, 2.2) + capsule(knee, ankle, 2.2, 1.25)
+                 + capsule(ray(knee, shin_a - 6, 3), ray(knee, shin_a - 2, 6), 2.15, 1.8))
+        for spread in (-26, 0, 26):
+            joint = ray(ankle, shin_a + 12 + spread, 4.4)
+            tip = ray(joint, shin_a - 10 + spread * 0.5, 3.0)
+            art.fill(hide, capsule(ankle, joint, 1.1, 0.8))
+            art.fill(VM_CLAW, capsule(joint, tip, 0.75, 0.2))
+        # A sinew down the thigh, and the kneecap.
+        art.stroke(VM_SHADE, shape(Frame(hip, -thigh_a), [("M", 1.7, 4.5), ("Q", 2, 8.5, 0.6, 11.5)])
+                   + path([("M", knee[0] - 1.5, knee[1] + 0.7), ("Q", knee[0], knee[1] + 2, knee[0] + 1.5, knee[1] + 0.5)]), 0.5, 0.8)
+        if near:
+            art.stroke(MOON, side_stroke(hip, knee, 3.2, 0.3, 0.8, -1) + side_stroke(knee, ankle, 1.9, 0.2, 0.85, -1), 0.6, 0.45)
+
+    leg(torso(4.4, 0.5), -13 + swing * 0.5, -33 + swing, VM_FAR, False)
+    leg(torso(-4.2, 1), 8 + swing * 0.5, -17 + swing, VM_HIDE, True)
+
+    # The arms: long and sinewy, with a rounded shoulder, a little swell to the upper arm and forearm, and
+    # a man's hands with very long clawed fingers. The near one reaches ahead and the far one hangs back.
+    reach_ = 5 * math.sin(phase - 1.0)
+
+    def arm(shoulder, upper_a, lower_a, side, hide):
+        elbow = ray(shoulder, upper_a, 14)
+        wrist = ray(elbow, lower_a, 14)
+        palm = ray(wrist, lower_a, 2.4)
+        art.fill(hide, capsule(shoulder, elbow, 3.1, 1.8) + capsule(ray(shoulder, upper_a, 4.5), ray(shoulder, upper_a, 8), 2.6, 2.3)
+                 + capsule(elbow, wrist, 1.9, 1.1) + capsule(ray(elbow, lower_a, 2.5), ray(elbow, lower_a, 5), 2.05, 1.8) + capsule(wrist, palm, 1.1, 1.5))
+        # Four fingers and a thumb, on the side of the hand towards the body.
+        for spread, length in ((-36, 4.8), (-12, 6.2), (12, 6.2), (36, 5.0), (-66 * side, 3.6)):
+            middle = ray(palm, lower_a + spread, length * 0.55)
+            knuckle = ray(middle, lower_a + spread * 0.5, length * 0.45)
+            art.fill(hide, capsule(palm, middle, 0.75, 0.7) + capsule(middle, knuckle, 0.7, 0.5))
+            art.fill(VM_CLAW, capsule(knuckle, ray(knuckle, lower_a + spread * 0.2, 1.9), 0.5, 0.18))
+        # The point of the shoulder muscle, and the crook of the elbow.
+        art.stroke(VM_SHADE, shape(Frame(shoulder, -upper_a), [("M", -2.5, 2), ("Q", -1.2, 4.8, 0.2, 5.6), ("Q", 1.4, 4.8, 2.3, 2.4)])
+                   + shape(Frame(elbow, -upper_a), [("M", -1.1, 0.2), ("Q", 0, 1.2, 1.1, 0.2)]), 0.5, 0.5)
+        return elbow, wrist
+
+    arm(torso(10.6, -23), -24 - reach_ * 0.6, -2 + reach_, -1, VM_FAR)
+
+    # The trunk: wide shoulders over a lean chest, a narrow waist and narrow hips.
+    half = [("C", 3.4, -28.4, 7, -27.4, 10.8, -25.8), ("C", 12.4, -24.4, 11.4, -20.6, 9.9, -18.2), ("C", 9.5, -14.6, 8.2, -11.6, 6.4, -9.4),
+            ("C", 5.1, -7.8, 5, -5.8, 5.4, -4.2), ("C", 6, -3, 7.6, -2.2, 7.8, 0), ("C", 7.4, 3.4, 3, 5.2, 0, 5.2)]
+    flank = [("M", 2.7, -31.5)] + half
+    other = [("M", -2.7, -31.5)] + mirror_x(half, 0)
+    art.fill(VM_HIDE, shape(torso, flank + [("L", 0, -31.5), ("Z",)]) + shape(torso, other + [("L", 0, -31.5), ("Z",)])
+             + shape(torso, [("M", -2.7, -31.5), ("L", 2.7, -31.5), ("L", 2.7, 4.6), ("L", -2.7, 4.6), ("Z",)]))
+    # The side turned away from the moon falls into shadow, and the belly lies a little in the shade of
+    # the ribs.
+    art.fill(VM_SHADE, shape(torso, [("M", 10, -26), ("C", 12.4, -24.4, 11.4, -20.6, 9.9, -18.2), ("C", 9.5, -14.6, 8.2, -11.6, 6.4, -9.4),
+                                     ("C", 5.1, -7.8, 5, -5.8, 5.4, -4.2), ("C", 6, -3, 7.6, -2.2, 7.8, 0), ("C", 7.4, 2.4, 5.6, 3.6, 4, 4.4),
+                                     ("C", 4.6, 0, 3, -4, 4, -9), ("C", 5.4, -14, 8, -19, 10, -26), ("Z",)]), 0.45)
+    art.fill(VM_SHADE, shape(torso, [("M", 0, -13.4), ("C", -2.4, -12.4, -5, -11, -5.8, -9), ("C", -4.9, -7.4, -4.8, -5, -4.8, -3.4),
+                                     ("C", -3, -0.6, 3, -0.6, 4.8, -3.4), ("C", 4.8, -5, 4.9, -7.4, 5.8, -9),
+                                     ("C", 5, -11, 2.4, -12.4, 0, -13.4), ("Z",)]), 0.38)
+    # A flat chest, catching the light.
+    chest = [("M", -0.7, -23.8), ("C", -3.6, -25.2, -7.6, -24.8, -9.4, -22), ("C", -9.4, -18.6, -4.6, -17, -0.7, -18.2), ("Z",)]
+    art.fill(VM_LIT, shape(torso, chest), 0.35)
+    art.fill(VM_LIT, shape(torso, mirror_x(chest, 0)), 0.16)
+    # The ribs below the chest show at the sides, each lit along its top, short of the middle.
+    ribs, tops = [], []
+    for k in range(4):
+        y = -17 + 2 * k
+        ribs += [("M", -2 - 0.6 * k, y), ("Q", -5.6, y - 0.1, -8.6 + 0.5 * k, y + 2)]
+        tops += [("M", -2.4 - 0.6 * k, y - 0.8), ("Q", -5.6, y - 0.9, -8.5 + 0.5 * k, y + 1.1)]
+    art.stroke(VM_LIT, shape(torso, tops), 0.7, 0.6)
+    art.stroke(VM_LIT, shape(torso, mirror_x(tops, 0)), 0.7, 0.28)
+    art.stroke(VM_SHADE, shape(torso, ribs) + shape(torso, mirror_x(ribs, 0)), 0.55, 0.75)
+    # Collarbones, a faint fold under the chest, the arch of the ribs, the midline, the navel and the hips.
+    lines = [("M", -1, -26), ("Q", -4.5, -27.2, -9, -25.6), ("M", -8.8, -20.4), ("Q", -7.2, -18.4, -4, -18.2),
+             ("M", -0.3, -12.8), ("C", -2.2, -12.2, -4.4, -10.8, -5.4, -8.8), ("M", -7.2, -1.8), ("Q", -5.2, 0.4, -2.2, 3.6)]
+    art.stroke(VM_SHADE, shape(torso, lines) + shape(torso, mirror_x(lines, 0))
+               + shape(torso, [("M", 0, -24), ("L", 0, -13.2), ("M", 0, -5.4), ("L", 0, -4.6)]), 0.55, 0.75)
+    art.stroke(MOON, shape(torso, [("M", -9.5, -17.6), ("C", -9.1, -14.4, -7.8, -11.6, -6, -9.2), ("C", -4.9, -7.6, -4.8, -5.8, -5.1, -4.2)]), 0.6, 0.5)
+
+    near_shoulder = torso(-10.6, -23)
+    elbow, wrist = arm(near_shoulder, 24 + reach_ * 0.6, 46 + reach_, 1, VM_HIDE)
+    art.stroke(MOON, side_stroke(near_shoulder, elbow, 2.7, 0.1, 0.8, -1) + side_stroke(elbow, wrist, 1.8, 0.15, 0.85, -1), 0.6, 0.5)
+
+    # The head, nodding a little with the beat. Everything on it hangs from this one frame.
+    nod = Frame(torso(-2.2, -36.5), 4 + 3 * math.sin(phase - 1.3))
+    head = lambda x, y: nod(x * 0.86, y * 0.86)
+    art.fill(VM_HIDE, capsule(torso(0, -27), head(2, 2), 3.3, 3.2))
+    art.stroke(VM_SHADE, segment(head(3.6, 6), torso(1, -26.6), 0, 1) + segment(head(0.6, 7), torso(-0.8, -26.4), 0, 1), 0.5, 0.8)
+    gape = 15 + 5 * math.sin(phase - 0.4)
+    # The light the horn gives off, a strong beam ahead, laid down as one cone at four lengths
+    # so it fades as it goes, and only a small, faint halo, so the horn still shows against it.
+    tip = head(-6.4, -14.6)
+    shine = 0.5 + 0.5 * math.sin(phase * 2 + 0.5)
+    for length in (13, 20, 27, 34):
+        edge = [ray(tip, 74 + a, length) for a in (-13, -6.5, 0, 6.5, 13)]
+        art.fill(VM_LIGHT, poly([tip] + edge), round(0.1 + 0.04 * shine, 3))
+    for r, alpha in ((6.0 + 0.6 * shine, 0.1), (3.8 + 0.4 * shine, 0.16)):
+        art.fill(VM_LIGHT, circle(tip, r), alpha)
+    # The horn over its glow: one smooth piece, thick at the brow, bending a little forward to a blunt
+    # end, rounded by a shadow down its back, with only the tip alight. The brow and beak go on after it
+    # and close over its root.
+    root = head(-1.2, -4.5)
+    n = math.hypot(tip[0] - root[0], tip[1] - root[1])
+    ux, uy = (tip[0] - root[0]) / n, (tip[1] - root[1]) / n
+
+    def horn(t, side):
+        """A point t of the way up the horn and `side` of the way across it, -1 its front and 1 its back."""
+        across = (3.1 - 1.5 * t) * side + 1.5 * math.sin(math.pi * t)
+        return root[0] + ux * n * t - uy * across, root[1] + uy * n * t + ux * across
+
+    steps = [k / 10 for k in range(11)]
+    art.fill(VM_HORN, poly([horn(t, -1) for t in steps] + [horn(t, 1) for t in reversed(steps)]) + circle(tip, 1.6))
+    art.fill(VM_HORN_DARK, poly([horn(t, 0.25 + 0.35 * t) for t in steps] + [horn(t, 1) for t in reversed(steps)]), 0.8)
+    art.fill(VM_LIGHT, circle(tip, 1.25), 0.95)
+    hinge = Frame(head(-3.5, 3.6), math.degrees(nod.a) + gape)
+    jaw = lambda x, y: hinge(x * 0.86, y * 0.86)
+    # The lower bill: a scoop in the beak's own horn, hinged at the cheek, its point turned up to close
+    # inside the hook of the upper one. The dark of the mouth shows between them.
+    art.fill(VM_MOUTH, poly([head(-2.5, 1.5), head(-9, 2.4), head(-14.2, 4.2), jaw(-11, 0), jaw(-5, 1.6), jaw(1, 1.6)]))
+    art.fill(VM_BEAK_LOW, shape(jaw, [("M", 1.5, -0.6), ("C", -3, 0.9, -8, 1.2, -11.8, -1), ("C", -10.6, 1.6, -7.4, 3.5, -3.6, 3.7),
+                                      ("C", -1, 3.8, 1.6, 3, 2.4, 0), ("Z",)]))
+    art.stroke(VM_BEAK, shape(jaw, [("M", -2.4, 0.9), ("C", -5.6, 1.4, -8.8, 1, -11.3, -0.3)]), 0.7, 0.9)
+    art.stroke(VM_BEAK_DARK, shape(jaw, [("M", -9.6, 1.1), ("C", -7.8, 2.6, -5.4, 3.2, -2.4, 3.3)]), 0.5, 0.8)
+    art.fill(VM_HIDE, shape(head, [("M", -5, -5), ("C", -3, -8.2, 3, -8.6, 6, -4.8), ("C", 8.6, -1.4, 7.6, 4.6, 4, 6.6),
+                                   ("C", 1, 8, -3, 7.4, -4.4, 4.8), ("C", -5.6, 2, -6, -2, -5, -5), ("Z",)]))
+    # The great hooked beak, as long again as the head, its point hanging below the lower half.
+    art.fill(VM_BEAK, shape(head, [("M", -3.6, -4.6), ("C", -10, -5.8, -17.5, -2.6, -18.6, 8.6), ("C", -16.4, 5, -13.6, 3.9, -10, 3.9),
+                                   ("C", -7.6, 3.9, -5, 4.2, -3, 3.6), ("C", -1.9, 1, -2, -2.4, -3.6, -4.6), ("Z",)]))
+    art.stroke(VM_BEAK_DARK, shape(head, [("M", -13.4, 3.4), ("C", -14.8, 3.5, -16.4, 4.6, -17.4, 6.2), ("M", -6.2, -2.2), ("L", -7.6, -1.6)]), 0.7, 0.9)
+    art.stroke(MOON, shape(head, [("M", -5, -4.9), ("C", -10.4, -5.2, -15.8, -2.6, -17.8, 4)]), 0.7, 0.6)
+    # A man's ear and heavy brow on the bare skull.
+    art.fill(VM_SHADE, shape(head, [("M", 3.4, -1.8), ("C", 5.6, -3, 6.6, -0.4, 5.2, 1.4), ("C", 4.6, 2.6, 3.6, 2.4, 3.6, 1), ("Z",)]), 0.8)
+    art.stroke(VM_SHADE, shape(head, [("M", -3, -4), ("Q", -0.8, -4.8, 1.6, -3.2)]), 1.0, 0.9)
+    art.fill(VM_CLAW, circle(head(-0.6, -1.6), 1.35))
+    art.fill(VM_LIGHT, circle(head(-0.95, -1.9), 0.5))
+    return art
+
+
 # ---- Hoop snake ---------------------------------------------------------------------------------
 # A snake with its tail in its mouth, rolling along like a wheel. One full stride is one turn, so
 # the stride is the hoop's circumference. Bands round the body and the head turning over show the roll.
@@ -7646,6 +7844,7 @@ CREATURES = {
     "black_panther": (black_panther, "walk", "A black panther padding along: a long, low black cat, head carried low, with a long heavy tail."),
     "dogman": (dogman, "walk", "Dogman: a wolf's head on a man's body, stooped and upright on a dog's hind legs."),
     "rougarou": (rougarou, "walk", "Rougarou: a burly man with a wolf's head, red eyes and a shaggy mane, in ragged trousers."),
+    "van_meter_visitor": (van_meter_visitor, "fly", "The Van Meter Visitor: a gaunt, sinewy man's body, long arms and clawed fingers, great bat wings on its back, a huge hooked beak, a blunt horn shining a light from its forehead, and three-toed feet."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),

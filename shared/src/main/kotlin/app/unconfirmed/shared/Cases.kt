@@ -2069,6 +2069,26 @@ private val CARBUNCLE = Suspect(
 private val RHODE_ISLAND_SUSPECTS = fieldGuide("RI", listOf(CARBUNCLE), REGIONAL_CREATURES)
 
 /*
+ * Iowa: the Van Meter Visitor, with Bigfoot, the thunderbird, the black panther, the hoop snake and the
+ * barking spider. Research notes are in research/cryptids/van-meter-visitor.md. It's the only cryptid in
+ * the guide that leaves a bird's prints, glows on camera, is drawn with wings or leaves nothing behind,
+ * and it shares having no call with the hoop snake. With false reports on, the sandhill crane shares its
+ * prints and its wings, and the other three clues tell them apart. The 1903 papers give no call, only a
+ * noise down a mine, so it has none here.
+ */
+private val VAN_METER_VISITOR = Suspect(
+    "van-meter-visitor",
+    "Van Meter Visitor",
+    "Van Meter, west of Des Moines, had a visitor over a few nights in the autumn of 1903: half human " +
+        "and half animal, the papers said, with great wings like a bat's, a huge beak and a blunt horn on " +
+        "its forehead that shone a dazzling light. Gunfire did nothing to it. It left three-toed tracks " +
+        "and a stupefying smell, but nothing you could pick up, and nobody reported a cry.",
+    traits(PRINTS_BIRD, CALL_NONE, CAM_GLOW, SKETCH_WINGED, SAMPLE_NOTHING),
+)
+
+private val IOWA_SUSPECTS = fieldGuide("IA", listOf(VAN_METER_VISITOR), REGIONAL_CREATURES)
+
+/*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
  * panther, the hoop snake and the barking spider. Bigfoot is reported there too (see WIDE_BIGFOOT
  * in RegionalCases.kt). The Skunk Ape isn't Bigfoot, and its call and sketch tell the two apart.
@@ -2211,6 +2231,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "GA" to GEORGIA_SUSPECTS,
         "AR" to ARKANSAS_SUSPECTS,
         "RI" to RHODE_ISLAND_SUSPECTS,
+        "IA" to IOWA_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -6110,6 +6131,130 @@ private val CARBUNCLE_HILL = CaseDefinition(
     solvedNote = "A glow, no tracks and a shed scale. Whatever named Carbuncle Hill is still on it.",
 )
 
+private val LIGHT_OVER_MAIN_STREET = CaseDefinition(
+    id = "light-over-main-street",
+    state = "IA",
+    scene = Scene.RIVER_TOWN,
+    place = "Downtown Van Meter",
+    headlines = listOf(
+        "Light Seen Crossing the Roofs at 1 A.M.",
+        "Baker Sees Something on the Telephone Pole",
+        "\"It Wasn't a Drone, It Climbed Down\"",
+        "Main Street Loses a Night's Sleep",
+        "Who's Up on the Rooftops?",
+    ),
+    teasers = listOf(
+        "A baker opening up for the night saw a light going from roof to roof.",
+        "She thought of burglars, and then it crossed the whole street in one go.",
+        "It settled at the top of a telephone pole, she says, and the light swung round to her.",
+        "It left a smell in the street that made her head swim.",
+        "The oldest family in town says this has happened before.",
+    ),
+    lead = "A baker starting work at one in the morning saw a bright light moving along the roofs across " +
+        "the street. She took it for a burglar with a flashlight until it crossed the street in one leap " +
+        "and settled on top of a telephone pole. Something big was behind the light. It climbed down the " +
+        "far side, and left a smell that made her head swim.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the flower bed at the foot of the pole: two tracks side by side, each with three " +
+                "long toes pointing forward, like a bird's, but longer than a man's hand.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The bakery's doorbell camera was recording sound. Something heavy shifts on the roof across the " +
+                "street, and a gutter creaks. Whatever it is never makes a call.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera somebody keeps on the alley for raccoons: a pale shape between the buildings, " +
+                "glowing, far brighter than the streetlight behind it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The baker's drawing, on the back of a flour sack: a figure something like a man's, with great " +
+                "wings opening out behind it.",
+            Witness(WitnessFigure.WOMAN, "The baker"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The pole and the roof edge gone over by daylight. No hair, no feathers, not a scrape of " +
+                "anything, only a bad smell that was gone by noon.",
+        ),
+    ),
+    suspects = IOWA_SUSPECTS,
+    answerId = VAN_METER_VISITOR.id,
+    solvedNote = "Three toes, great wings and a light of its own. " +
+        "Van Meter had a visitor in 1903, and it seems to remember the way.",
+)
+
+private val THE_CAPPED_SHAFT = CaseDefinition(
+    id = "the-capped-shaft",
+    state = "IA",
+    scene = Scene.PASTURE,
+    place = "A farm by the old coal workings, outside Van Meter",
+    headlines = listOf(
+        "Farmer Hears Noise Under the Back Pasture",
+        "Light Comes Up Out of the Ground",
+        "\"There Were Two of Them, One Smaller\"",
+        "Cattle Won't Graze Near the Old Mine",
+        "Something Came Home Before Dawn",
+    ),
+    teasers = listOf(
+        "The mine under his pasture closed generations ago. Something's moving in it.",
+        "He went out to check the cattle and saw a light where there's no road.",
+        "Two of them, he says, and the second was smaller.",
+        "They went up over the trees as if the ground had let go of them.",
+        "He's counted his cattle. They're all there, and all at the far fence.",
+    ),
+    lead = "A farmer whose back pasture runs over an old coal mine heard something moving underground, and " +
+        "went out before dawn to see to the cattle. A bright light was standing in the grass where there's " +
+        "no road and no lamp. Then there were two lights, one smaller than the other. They went up over the " +
+        "trees in great leaps, and came back down just before sunrise.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud by the stock tank: big three-toed tracks, the toes long and spread forward from a " +
+                "narrow heel. Beside them runs a second line, the same shape and half the size.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The farmer held his phone to the ground. Something shuffles and knocks loose stone a long way " +
+                "down. In ten minutes there isn't one cry, call or growl.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "His deer camera on the fence line: a pale shape standing in the pasture, glowing so bright " +
+                "that the grass around it is washed out.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The farmer's drawing of the bigger one as it rose: a body like a man's, hung between two great " +
+                "wings.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The fence wire and the flattened grass, searched by hand. Cattle hair in plenty, and nothing " +
+                "at all from whatever stood there.",
+        ),
+    ),
+    suspects = IOWA_SUSPECTS,
+    answerId = VAN_METER_VISITOR.id,
+    solvedNote = "Two lights, two sets of three-toed tracks. " +
+        "The town boarded up a mine on a pair of them in 1903. The boards haven't held.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -6667,6 +6812,8 @@ val ALL_CASES = listOf(
     TOWHEAD_ISLAND,
     CARBUNCLE_POND,
     CARBUNCLE_HILL,
+    LIGHT_OVER_MAIN_STREET,
+    THE_CAPPED_SHAFT,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

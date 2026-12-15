@@ -404,6 +404,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "altamaha-ha" -> CreatureFrames.altamahaHa
     "white-river-monster" -> CreatureFrames.whiteRiverMonster
     "carbuncle" -> CreatureFrames.carbuncle
+    "van-meter-visitor" -> CreatureFrames.vanMeterVisitor
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -587,6 +588,10 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     "red-ghost" -> CreatureProfile(CreatureMotion.WALKS, 2.6f, strideMeters = 1.6, fill = 0.78f, footprint = 0.32f)
     // Seen side-on, long-bodied and the size of a small plane, so it's drawn bigger than the others.
     "winged-monster" -> CreatureProfile(CreatureMotion.FLIES, 4.0f, pace = 0.6, footprint = 0.45f)
+    // Nobody in 1903 said how big the Van Meter Visitor was, only that it made "a great form" in the
+    // bank's window. It's drawn a little bigger than a man, 2.4 m from the tip of its horn to its toes,
+    // about 81 units of art. Its wings are big, so they beat slowly.
+    "van-meter-visitor" -> CreatureProfile(CreatureMotion.FLIES, 2.4f, pace = 0.75, fill = 0.81f, footprint = 0.3f)
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
     "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
     "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f, fill = SERPENT_FILL)

@@ -4,8 +4,9 @@ Builds a web page of every cryptid in the game, for deciding what to work on nex
 
 Each creature gets a card with its animation, where it's reported (its own entry in a state's field
 guide, or a regional creature that ranges over many), the cases that end on it, and which bait draws
-it in and which put it off. Above the cards, the gaps: creatures with no case, no lure or no art of
-their own, and every state's field guide with how many cases it has.
+it in and which put it off. Above the cards, a map of the states shaded by how many creatures each
+field guide holds, counting all of them, only local ones or only regional ones, with the least covered
+states listed beside it.
 
 The game data comes from shared/build/cryptid-catalog.json, which CatalogExportTest writes from the
 real cases. The art is the drawables the app ships, matched to each creature the way
@@ -33,8 +34,8 @@ OUT = os.path.join(ROOT, "build", "cryptid-catalog.html")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # How quickly each kind of art plays, in cycles a second, as in creature_page.py.
-RATE = {"walk": 0.9, "run": 1.6, "fly": 1.2, "stand": 0.25, "still": 0}
-MOTION = {"walk": "Walks", "run": "Runs", "fly": "Flies", "stand": "Stands watch", "still": "Swims"}
+RATE = {"walk": 0.9, "run": 1.6, "fly": 1.2, "stand": 0.25, "swim": 0.6, "still": 0}
+MOTION = {"walk": "Walks", "run": "Runs", "fly": "Flies", "stand": "Stands watch", "swim": "Swims", "still": "Swims"}
 
 
 def read(path):
@@ -97,8 +98,120 @@ def drawable_svg(name):
 def kind_of(drawables):
     if len(drawables) <= 1:
         return "still"
-    match = re.search(r"_(walk|run|fly|stand)_\d+$", drawables[0])
+    match = re.search(r"_(walk|run|fly|stand|swim)_\d+$", drawables[0])
     return match.group(1) if match else "walk"
+
+
+# ---- The coverage map -----------------------------------------------------------------------------
+# The game's own state borders, projected Albers equal-area as US maps usually are, with Alaska and
+# Hawaii moved down to the bottom left. Small eastern states also get a labelled box out in the
+# Atlantic, as they're too small to point at.
+
+BORDERS = os.path.join(ROOT, "shared", "src", "main", "resources", "state_borders.bin")
+MAP_W, MAP_H = 960, 600
+CALLOUTS = ["VT", "NH", "MA", "RI", "CT", "NJ", "DE", "MD"]
+
+
+def read_borders():
+    """Each state's rings of (longitude, latitude), from the file tools/state_borders.py writes."""
+    import struct
+    data = open(BORDERS, "rb").read()
+    if data[:4] != b"USST":
+        raise ValueError(f"{BORDERS} isn't a state borders file")
+    count = struct.unpack_from(">H", data, 5)[0]
+    at = 7
+    states = {}
+    for _ in range(count):
+        code = data[at:at + 2].decode("ascii")
+        rings = struct.unpack_from(">H", data, at + 2)[0]
+        at += 4
+        out = []
+        for _ in range(rings):
+            n = struct.unpack_from(">H", data, at)[0]
+            at += 2
+            pts = struct.unpack_from(f">{2 * n}i", data, at)
+            at += 8 * n
+            out.append([(pts[i] / 1e5, pts[i + 1] / 1e5) for i in range(0, 2 * n, 2)])
+        states[code] = out
+    return states
+
+
+def albers(lon0, lat0, lat1, lat2):
+    import math
+    p0, p1, p2 = (math.radians(v) for v in (lat0, lat1, lat2))
+    n = (math.sin(p1) + math.sin(p2)) / 2
+    c = math.cos(p1) ** 2 + 2 * n * math.sin(p1)
+    rho0 = math.sqrt(c - 2 * n * math.sin(p0)) / n
+
+    def project(lon, lat):
+        rho = math.sqrt(c - 2 * n * math.sin(math.radians(lat))) / n
+        theta = n * math.radians(lon - lon0)
+        return rho * math.sin(theta), -(rho0 - rho * math.cos(theta))
+    return project
+
+
+def fit(rings, box):
+    """Scales and moves projected rings into box (x0, y0, x1, y1), keeping their shape."""
+    xs = [x for r in rings for x, _ in r]
+    ys = [y for r in rings for _, y in r]
+    x0, y0, x1, y1 = box
+    k = min((x1 - x0) / (max(xs) - min(xs)), (y1 - y0) / (max(ys) - min(ys)))
+    ox = x0 + ((x1 - x0) - (max(xs) - min(xs)) * k) / 2 - min(xs) * k
+    oy = y0 + ((y1 - y0) - (max(ys) - min(ys)) * k) / 2 - min(ys) * k
+    return lambda p: (p[0] * k + ox, p[1] * k + oy)
+
+
+def state_paths():
+    """SVG path data for each state, in a MAP_W by MAP_H box, and where each state's middle is."""
+    borders = read_borders()
+    groups = {
+        "AK": (albers(-154, 50, 55, 65), (20, 425, 225, 590)),
+        "HI": (albers(-157, 19, 8, 18), (235, 500, 345, 585)),
+    }
+    conus = albers(-96, 37.5, 29.5, 45.5)
+    projected = {}
+    for code, rings in borders.items():
+        project = groups[code][0] if code in groups else conus
+        projected[code] = [[project(lon, lat) for lon, lat in ring] for ring in rings]
+    main = fit([r for code, rings in projected.items() if code not in groups for r in rings], (10, 10, 870, 590))
+    place = {code: fit(projected[code], box) for code, (_, box) in groups.items()}
+    paths, middles = {}, {}
+    for code, rings in projected.items():
+        to = place.get(code, main)
+        d = []
+        biggest = None
+        for ring in rings:
+            pts = [to(p) for p in ring]
+            kept = [pts[0]]
+            for p in pts[1:]:
+                if abs(p[0] - kept[-1][0]) + abs(p[1] - kept[-1][1]) > 0.9:
+                    kept.append(p)
+            if len(kept) < 3:
+                continue
+            d.append("M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in kept) + "Z")
+            if biggest is None or len(kept) > len(biggest):
+                biggest = kept
+        paths[code] = "".join(d)
+        xs, ys = [x for x, _ in biggest], [y for _, y in biggest]
+        middles[code] = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    return paths, middles
+
+
+def map_svg(states):
+    """The map's states, and boxes for the small eastern ones, each tagged with its code."""
+    paths, middles = state_paths()
+    out = []
+    for code in sorted(paths):
+        name = states.get(code, {}).get("name")
+        attrs = f'data-state="{code}" tabindex="0" role="button" aria-label="{html.escape(name)}"' if name else 'class="off"'
+        out.append(f'<path d="{paths[code]}" {attrs}/>')
+    for i, code in enumerate(c for c in CALLOUTS if c in paths and c in states):
+        y = 150 + i * 30
+        mx, my = middles[code]
+        out.append(f'<line x1="{mx:.1f}" y1="{my:.1f}" x2="900" y2="{y + 11}" class="lead"/>'
+                   f'<rect x="900" y="{y}" width="42" height="22" rx="4" data-state="{code}" data-box="1" tabindex="-1"/>'
+                   f'<text x="921" y="{y + 15.5}" text-anchor="middle">{code}</text>')
+    return "".join(out)
 
 
 def build(data):
@@ -123,7 +236,7 @@ def build(data):
 
     def owner(key):
         """Who the art was drawn for: the creature its drawables are named after, like billiwhack-monster for cryptid_billiwhack_walk."""
-        rig = re.sub(r"^cryptid_|_(walk|run|fly|stand)_\d+$", "", key)
+        rig = re.sub(r"^cryptid_|_(walk|run|fly|stand|swim)_\d+$", "", key)
         ids = users[key]
         return next((i for i in ids if i.replace("-", "_").startswith(rig) or rig.startswith(i.replace("-", "_"))),
                     next((i for i in ids if rig in i.replace("-", "_")), ids[0]))
@@ -157,55 +270,25 @@ def build(data):
         })
 
     no_case = [c for c in cards if not c["cases"]]
-    no_lure = [c for c in cards if not c["lures"]]
-    no_art = [c for c in cards if not c["art"]]
-    borrowed = [c for c in cards if c["borrowsFrom"]]
-
-    def chips(items, empty):
-        if not items:
-            return f'<p class="ok">{html.escape(empty)}</p>'
-        return "".join(
-            f'<button class="chip jump" data-id="{html.escape(c["id"])}">{html.escape(c["name"])}</button>' for c in items
-        )
-
-    gaps = [
-        ("In a field guide, but no case ends on it", no_case, "Every creature answers a case."),
-        ("No lure set in Bait.kt", no_lure, "Every creature has a lure."),
-        ("No art of its own: the encounter can't show it", no_art, "Every creature has art."),
-        ("Borrows another creature's art", borrowed, "Every creature has its own art."),
-    ]
-    gap_html = "".join(
-        f'<div class="gap"><h3>{html.escape(title)} <span class="count">{len(items)}</span></h3>'
-        f'<div class="chips">{chips(items, empty)}</div></div>'
-        for title, items, empty in gaps
-    )
-
     rows = []
     for code in sorted(states):
         s = states[code]
         guide = s["guide"]
         local = [i for i in guide if any(code in e["states"] and not e["regional"] for c in creatures if c["id"] == i for e in c["entries"])]
+        regional = [i for i in guide if i not in local]
         rows.append({
             "code": code,
             "name": s["name"],
             "region": s["region"].title(),
             "guide": len(guide),
             "local": len(local),
-            "regional": len(guide) - len(local),
+            "regional": len(regional),
+            "localNames": sorted(names.get(i, i) for i in local),
+            "regionalNames": sorted(names.get(i, i) for i in regional),
             "answers": len(s["answers"]),
             "cases": s["cases"],
             "playable": len(guide) >= data["minFieldGuide"],
         })
-
-    # States whose guide is all regional creatures: where a creature of their own would help most.
-    no_own = [r for r in rows if r["local"] == 0]
-    state_chips = "".join(
-        f'<button class="chip" data-state="{r["code"]}" title="{html.escape(r["name"])}">{r["code"]}</button>' for r in no_own
-    ) or '<p class="ok">Every state has a creature of its own.</p>'
-    gap_html += (
-        f'<div class="gap"><h3>States with no creature of their own <span class="count">{len(no_own)}</span></h3>'
-        f'<div class="chips">{state_chips}</div><p class="note">Their guides are only regional creatures.</p></div>'
-    )
 
     total_cases = sum(s["cases"] for s in states.values())
     with_cases = len(cards) - len(no_case)
@@ -223,7 +306,7 @@ def build(data):
         "%%REGIONAL%%": str(regional),
         "%%CASES%%": str(total_cases),
         "%%STATES%%": str(sum(1 for r in rows if r["cases"])),
-        "%%GAPS%%": gap_html,
+        "%%MAP%%": map_svg(states),
         "%%STATE_OPTIONS%%": state_options,
         "%%DATA%%": script,
     }
@@ -325,6 +408,36 @@ dl.traits{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14p
 dl.traits dt{color:var(--soft)}
 dl.traits dd{margin:0}
 .empty{color:var(--soft);padding:24px 0}
+/* The coverage map: an orange ramp from near nothing to the most creatures, its low end receding
+   toward the page in each mode, and a neutral grey for none. */
+:root{--h0:light-dark(#d7dbd9,#2b3432);--h1:light-dark(#fde3d2,#4a2512);--h2:light-dark(#fbc4a0,#6e3418);--h3:light-dark(#f89c66,#9a451c);
+  --h4:light-dark(#f47230,#c85824);--h5:light-dark(#c9531a,#ee7a3e);--h6:light-dark(#953a0e,#f9ad7f);--edge:light-dark(#f7f8f6,#101716)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:15px system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.maplayout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+@media (max-width:900px){.maplayout{grid-template-columns:1fr}}
+.mapwrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#map{display:block;width:100%;height:auto}
+#map path{stroke:var(--edge);stroke-width:1;stroke-linejoin:round;cursor:pointer}
+#map path.off{fill:var(--h0);opacity:.45;cursor:default}
+#map path:hover,#map path:focus,#map path.hot,#map rect.hot{stroke:var(--ink);stroke-width:2;outline:none}
+#map rect{stroke:var(--edge);cursor:pointer}
+#map text{font:12px system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+#map line.lead{stroke:var(--soft);stroke-width:.6}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;
+  box-shadow:0 4px 14px rgb(0 0 0 / .18);max-width:280px;z-index:2}
+.tip b{display:block}
+.tip .n{font-variant-numeric:tabular-nums}
+.tip ul{margin:4px 0 0;padding-left:16px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:8px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.coldest{margin:0;padding-left:22px;font-size:15px;font-variant-numeric:tabular-nums}
+.coldest li{padding:2px 0}
+.coldest button{all:unset;cursor:pointer}
+.coldest button:hover,.coldest button:focus-visible{text-decoration:underline}
+.coldest .n{color:var(--soft)}
 g[hidden]{display:none}
 /* Cards are flex boxes, which would otherwise override the hidden attribute the filters set. */
 [hidden]{display:none !important}
@@ -349,29 +462,28 @@ g[hidden]{display:none}
 
 <section class="band">
   <div class="wrap">
-    <h2>Gaps</h2>
-    <p class="lede">What's missing. Pick a creature to jump to its card, or a state to see its creatures.</p>
-    <div class="gaps">%%GAPS%%</div>
-  </div>
-</section>
-
-<section class="band" style="padding-top:0">
-  <div class="wrap">
-    <h2>States</h2>
-    <p class="lede">Each state's field guide: its own creatures, the regional ones that reach it, and how many of them a case ends on.
-      Red rows have too few suspects to offer a case. A red <em>with cases</em> count means only one creature answers there. Pick a row to see that state's creatures.</p>
-    <div class="tablewrap">
-      <table id="states">
-        <thead><tr>
-          <th><button data-key="name" data-dir="">State</button></th>
-          <th><button data-key="region" data-dir="">Region</button></th>
-          <th class="num"><button data-key="local" data-dir="">Own</button></th>
-          <th class="num"><button data-key="regional" data-dir="">Regional</button></th>
-          <th class="num"><button data-key="answers" data-dir="">With cases</button></th>
-          <th class="num"><button data-key="cases" data-dir="">Cases</button></th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
+    <h2>Coverage</h2>
+    <p class="lede">How many creatures are in each state's field guide. The hotter the state, the more creatures; grey means none of that kind,
+      which is where work is most needed. Pick a state to see its creatures.</p>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Which creatures to count">
+        <button data-count="all" aria-pressed="true">All creatures</button>
+        <button data-count="local" aria-pressed="false">Local</button>
+        <button data-count="regional" aria-pressed="false">Regional</button>
+      </div>
+      <span class="shown" id="mapnote"></span>
+    </div>
+    <div class="maplayout">
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 0 960 600" role="group" aria-label="Map of the states, shaded by how many creatures each has">%%MAP%%</svg>
+        <div class="tip" id="tip" hidden></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="gap">
+        <h3>Least covered</h3>
+        <ol class="coldest" id="coldest"></ol>
+        <p class="note">The states with the fewest creatures of the kind shown, then the fewest cases.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -412,7 +524,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCENE = {LAKE_SHORE:'Lakeshore',TIMBER:'Timber',PASTURE:'Pasture',RIDGE:'Ridge',RIVER_TOWN:'River town',PINE_BARRENS:'Pine barrens'};
 
 function stage(c) {
-  const water = c.kind === 'still';
+  const water = c.kind === 'still' || c.kind === 'swim';
   const ground = water
     ? '<rect y="72" width="160" height="28" fill="#33464b"/><path d="M0,72h160" stroke="#8fa3a6" stroke-width=".5" opacity=".7"/>'
     : '<rect y="88" width="160" height="12" fill="#25302e"/>';
@@ -553,23 +665,68 @@ document.querySelectorAll('.jump').forEach(b => b.addEventListener('click', () =
   el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
 }));
 
-// The states table, sortable by any column.
-const tbody = document.querySelector('#states tbody');
-let sortKey = 'name', sortDir = 1;
-function drawRows() {
-  const rows = [...D.rows].sort((a, b) => (typeof a[sortKey] === 'number' ? a[sortKey] - b[sortKey] : String(a[sortKey]).localeCompare(b[sortKey])) * sortDir || a.name.localeCompare(b.name));
-  tbody.innerHTML = rows.map(r => `<tr data-state="${r.code}" tabindex="0" class="${r.playable ? '' : 'warn'} ${r.playable && r.answers === 1 ? 'thin' : ''}">
-    <td>${esc(r.name)} <span class="id">${r.code}</span></td><td>${esc(r.region)}</td>
-    <td class="num">${r.local}</td><td class="num">${r.regional}</td><td class="num">${r.answers}</td><td class="num">${r.cases}</td></tr>`).join('');
-  document.querySelectorAll('#states th button').forEach(b => b.dataset.dir = b.dataset.key === sortKey ? (sortDir > 0 ? '▲' : '▼') : '');
+// The coverage map: each state shaded by how many creatures of the kind chosen are in its guide.
+const rowsByCode = Object.fromEntries(D.rows.map(r => [r.code, r]));
+const map = document.getElementById('map'), tip = document.getElementById('tip');
+let counting = 'all';
+const countOf = r => counting === 'local' ? r.local : counting === 'regional' ? r.regional : r.guide;
+const KIND = {all: 'creatures', local: 'local creatures', regional: 'regional creatures'};
+function shadeMap() {
+  // Counts are whole numbers. Grey is none; the rest spread over up to six shades from the fewest
+  // to the most shown, so the differences between states show even when every state has a few.
+  const counts = D.rows.map(countOf).filter(v => v > 0);
+  const lo = counts.length ? Math.min(...counts) : 1, hi = counts.length ? Math.max(...counts) : 1;
+  const steps = Math.min(6, hi - lo + 1);
+  const step = v => Math.floor((v - lo) / (hi - lo + 1) * steps);
+  const shade = v => v <= 0 ? 0 : steps === 1 ? 4 : 1 + Math.round(step(v) * 5 / (steps - 1));
+  map.querySelectorAll('[data-state]').forEach(el => {
+    const r = rowsByCode[el.dataset.state];
+    if (r) el.style.fill = `var(--h${shade(countOf(r))})`;
+  });
+  const runs = [];
+  if (D.rows.some(r => !countOf(r))) runs.push({s: 0, lo: 0, hi: 0});
+  for (let v = lo; v <= hi && counts.length; v++) {
+    const s = shade(v);
+    if (runs.length && runs[runs.length - 1].s === s) runs[runs.length - 1].hi = v; else runs.push({s, lo: v, hi: v});
+  }
+  document.getElementById('legend').innerHTML = runs.map(({s, lo, hi}) =>
+    `<span><i style="background:var(--h${s})"></i>${lo === hi ? lo : lo + '–' + hi}</span>`).join('') + `<span>${KIND[counting]} in the guide</span>`;
+  const coldest = [...D.rows].sort((a, b) => countOf(a) - countOf(b) || a.cases - b.cases || a.name.localeCompare(b.name)).slice(0, 12);
+  document.getElementById('coldest').innerHTML = coldest.map(r =>
+    `<li><button data-state="${r.code}">${esc(r.name)}</button> <span class="n">${countOf(r)} · ${r.cases} case${r.cases === 1 ? '' : 's'}</span></li>`).join('');
+  const none = D.rows.filter(r => !countOf(r)).length;
+  document.getElementById('mapnote').textContent = none ? `${none} state${none === 1 ? '' : 's'} with no ${KIND[counting]}` : `Every state has ${KIND[counting]}`;
 }
-document.querySelectorAll('#states th button').forEach(b => b.addEventListener('click', () => {
-  sortDir = sortKey === b.dataset.key ? -sortDir : (b.dataset.key === 'name' || b.dataset.key === 'region' ? 1 : -1);
-  sortKey = b.dataset.key; drawRows();
+function showTip(el, x, y) {
+  const r = rowsByCode[el.dataset.state];
+  if (!r) return;
+  map.querySelectorAll(`[data-state="${r.code}"]`).forEach(e => e.classList.add('hot'));
+  const list = counting === 'regional' ? r.regionalNames : r.localNames;
+  tip.innerHTML = `<b>${esc(r.name)}</b><span class="n">${r.local} local · ${r.regional} regional · ${r.cases} case${r.cases === 1 ? '' : 's'}</span>` +
+    (list.length ? `<ul>${list.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : `<div class="n">No ${counting === 'regional' ? 'regional' : 'local'} creatures.</div>`);
+  tip.hidden = false;
+  const box = tip.parentElement.getBoundingClientRect();
+  const left = Math.min(x - box.left + 14, box.width - tip.offsetWidth - 8);
+  const top = y - box.top + 14 + tip.offsetHeight > box.height ? y - box.top - tip.offsetHeight - 10 : y - box.top + 14;
+  tip.style.left = Math.max(8, left) + 'px'; tip.style.top = Math.max(8, top) + 'px';
+}
+function hideTip() { tip.hidden = true; map.querySelectorAll('.hot').forEach(e => e.classList.remove('hot')); }
+map.addEventListener('mousemove', e => { const el = e.target.closest('[data-state]'); hideTip(); if (el) showTip(el, e.clientX, e.clientY); });
+map.addEventListener('mouseleave', hideTip);
+map.addEventListener('focusin', e => { const el = e.target.closest('[data-state]'); if (!el) return; const b = el.getBoundingClientRect(); hideTip(); showTip(el, b.left + b.width / 2, b.top + b.height / 2); });
+map.addEventListener('focusout', hideTip);
+map.addEventListener('keydown', e => { const el = e.target.closest('[data-state]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showState(el.dataset.state); } });
+function countBy(kind) {
+  counting = KIND[kind] ? kind : 'all';
+  document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.count === counting)));
+  shadeMap();
+}
+// The filter can be picked from the address too: catalog.html#local or #regional.
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  countBy(b.dataset.count);
+  history.replaceState(null, '', counting === 'all' ? location.pathname : '#' + counting);
 }));
-tbody.addEventListener('click', e => { const r = e.target.closest('tr'); if (r) showState(r.dataset.state); });
-tbody.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest('tr'); if (r) showState(r.dataset.state); } });
-drawRows();
+countBy(location.hash.slice(1));
 apply();
 }
 </script>

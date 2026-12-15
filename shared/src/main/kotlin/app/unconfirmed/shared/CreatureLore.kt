@@ -315,6 +315,19 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "Mothman statue, a museum and a festival every September.",
         ),
     ),
+    "van-meter-visitor" to CreatureLore(
+        listOf(
+            "The Des Moines Daily News broke the story in October 1903. One man was woken by a light in his " +
+                "window and fired five shots at what was behind it. A cashier guarding the bank shot at it " +
+                "through the front window and broke the glass. Neither seemed to bother it.",
+            "Another witness watched it climb down a telephone pole \"after the manner of a parrot, using its " +
+                "huge beak\". It ended at an abandoned coal mine, where two of them, one smaller, came up " +
+                "the shaft, were fired on by a crowd, and went back down. The town barricaded the mine.",
+            "Within days the Des Moines Daily Capitol was printing letters from townspeople who called it " +
+                "all made up, and a local man may well have invented it for the paper. Van Meter has " +
+                "forgiven the story since, and holds a festival for its Visitor every year.",
+        ),
+    ),
     "ogua" to CreatureLore(
         listOf(
             "The name is said to come from the Lenape or the Shawnee. The tellings put it in more " +

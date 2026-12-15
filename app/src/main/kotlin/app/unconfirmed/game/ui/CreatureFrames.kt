@@ -365,6 +365,24 @@ internal object CreatureFrames {
         R.drawable.cryptid_rougarou_walk_14,
         R.drawable.cryptid_rougarou_walk_15,
     )
+    val vanMeterVisitor = listOf(
+        R.drawable.cryptid_van_meter_visitor_fly_00,
+        R.drawable.cryptid_van_meter_visitor_fly_01,
+        R.drawable.cryptid_van_meter_visitor_fly_02,
+        R.drawable.cryptid_van_meter_visitor_fly_03,
+        R.drawable.cryptid_van_meter_visitor_fly_04,
+        R.drawable.cryptid_van_meter_visitor_fly_05,
+        R.drawable.cryptid_van_meter_visitor_fly_06,
+        R.drawable.cryptid_van_meter_visitor_fly_07,
+        R.drawable.cryptid_van_meter_visitor_fly_08,
+        R.drawable.cryptid_van_meter_visitor_fly_09,
+        R.drawable.cryptid_van_meter_visitor_fly_10,
+        R.drawable.cryptid_van_meter_visitor_fly_11,
+        R.drawable.cryptid_van_meter_visitor_fly_12,
+        R.drawable.cryptid_van_meter_visitor_fly_13,
+        R.drawable.cryptid_van_meter_visitor_fly_14,
+        R.drawable.cryptid_van_meter_visitor_fly_15,
+    )
     val hoopSnake = listOf(
         R.drawable.cryptid_hoop_snake_walk_00,
         R.drawable.cryptid_hoop_snake_walk_01,
