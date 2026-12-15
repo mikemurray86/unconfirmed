@@ -18,6 +18,12 @@ From the Honey Island Swamp on the Pearl River, between Louisiana and Mississipp
 - Abita Mystery House displays a cast of the footprint.
 - Secondary so far. Check the originals before writing case text. (Wikipedia, HowStuffWorks.)
 
+## Website
+
+From the Honey Island Swamp on the Pearl River, between Louisiana and Mississippi. Harlan Ford, a retired air traffic controller who photographed wildlife, said he first saw it in the 1960s: about seven feet tall, covered in grey hair, with large amber eyes.
+
+In 1974 Ford and a friend came out of the backwater with plaster casts of four-toed, webbed tracks. After he died in 1980, a reel of Super 8 film said to show the creature turned up among his things. Skeptics point out that nobody can say for certain where the casts or the film came from.
+
 ## Notes for the game
 
 - Pairs well with the Rougarou to give Louisiana a guide of its own.

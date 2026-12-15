@@ -23,6 +23,12 @@ Fish with a fungus, *Saprolegnia*, really do look furry.
 - *Pueblo Chieftain*, November 1938, quoted on Wikipedia, "Fur-bearing trout".
 - Museum of Hoaxes, "The Salida Fur-Bearing Trout" (2014), which says the tale is older than Foshay, and Roadside America, "Famous Fur-Bearing Trout".
 
+## Website
+
+A trout with a thick coat of fur, from water too cold for an ordinary fish. In May 1929 the magazine Montana Wildlife printed an angler's account of catching one at Iceberg Lake. He had to heat the hook so it wouldn't snap, and the change of temperature made the fish burst out of its fur in one piece.
+
+Colorado has its own. From 1938 the Chamber of Commerce in Salida promoted the furry trout of the Arkansas River, and one made by a taxidermist is still in the town's museum. There is a grain of truth in it: a fish with a fungus called Saprolegnia really does look furry.
+
 ## Notes for the game
 
 - A good partner for the jackalope: same era, same taxidermy joke, and Colorado has no water creature.

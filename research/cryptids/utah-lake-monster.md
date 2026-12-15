@@ -24,6 +24,12 @@ The Bear Lake Monster's rival, reported from the 1860s to about 1880. Accounts d
 - Deseret News, "Mythical beasts lurk in 5 Utah lakes" (September 23, 2001), for the 1864 report.
 - Wikipedia, "Utah Lake Monster". It dates the boys' story to 1870, and names a different man for 1864. Carter is the better source.
 
+## Website
+
+The Bear Lake Monster's rival, reported from the 1860s to about 1880, and no two accounts quite agree. In 1864 it was a large snake with the head of a greyhound. In 1871 it "stood several feet out of the water like a section of a large stove pipe", and was about 60 feet long.
+
+In June 1880 two boys swimming near Provo heard a roar like a lion's, and were chased to shore by an animal with four legs and a mouth like an alligator's. A black, seal-shaped animal reported in 1921 was probably an otter.
+
 ## Notes for the game
 
 - Very well documented, but as a serpent it's the same as the Bear Lake Monster, which Utah already has.

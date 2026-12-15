@@ -23,6 +23,12 @@ In 1954 the *Star News* of McCall ran a contest to name it, and Sharlie won, aft
 - Wikipedia, "Sharlie", for 1920 and the shell-like skin.
 - PBS's *Idaho Experience* puts the contest in 1953. The others say 1954.
 
+## Website
+
+The serpent of Payette Lake, at McCall, Idaho. People had told stories about it since around 1920, when men cutting railroad ties at the head of the lake saw a log start to move. The big year was 1944, when some thirty people reported it: about 35 feet long, dark and shiny, with a blunt head like a crocodile's and a back that rose in humps.
+
+The newspapers called it Slimy Slim. In 1954 the McCall paper ran a contest to find a better name, and Sharlie won. Sightings went on into the 1990s.
+
 ## Notes for the game
 
 - The clear first pick for Idaho, which has no creature of its own. It only shares the Bear Lake Monster with Utah.

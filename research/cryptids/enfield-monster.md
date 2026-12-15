@@ -19,6 +19,12 @@ From Enfield, White County, in southern Illinois, in spring 1973. On the night o
 - Loren Coleman, *Mysterious America*.
 - Secondary so far. Check the originals before writing case text. (Wikipedia, "Enfield Monster".)
 
+## Website
+
+One night in April 1973 a man in Enfield, Illinois heard scratching at his front door. Outside was something grey, about four and a half feet tall, with three legs, two short arms and large pink eyes that glowed like flashlights. He said it hissed at him, then covered 75 feet in three bounds.
+
+Police found dog-like tracks with six toe pads in the soft ground. He reported it again on May 6, on the railroad tracks near his house. Escaped kangaroos and apes were the usual explanations, and several men were arrested for going out after it with guns.
+
 ## Notes for the game
 
 - Illinois has no local creatures yet. The Piasa Bird is better known, but it's tied to an Illinois-area Indigenous petroglyph, so check that against the living-traditions rule before using it.

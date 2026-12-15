@@ -23,6 +23,12 @@ Hawthorne named it Cecil after a 1949 television puppet show, and a smoke-breath
 - Mineral County Museum, "Cecil the Sea Serpent", for the float and the local history.
 - Another listing puts the 1907 sighting at Pyramid Lake. Check the original.
 
+## Website
+
+In August 1883 the Walker Lake Bulletin told of an immense serpent in Nevada's Walker Lake, with "saucer-shaped eyes and barrel-shaped head", that lashed the water to foam and went down with a loud hiss. Campers were said to have been woken by its screech.
+
+In July 1907 two miners out fishing took it for a capsized boat, thirty feet long and six across the back. Seven years later an acquaintance named the Bulletin's own publisher as the source of the story, and called him "the most colossal faker that ever crossed the pike". Hawthorne has had a smoke-breathing serpent in its parades since 1964.
+
 ## Notes for the game
 
 - Nevada has no creature of its own, only Tahoe Tessie, which it shares with California. This is its best-documented one.

@@ -17,6 +17,12 @@ From farms around Oakland, Burt County, in northeast Nebraska, in summer 1974. I
 - Tim Trudell, "Capturing the 'Oakland Creature'", Flatwater Free Press, republished by Nebraska Public Media (March 3, 2023). Based on interviews with the witnesses and on old newspaper stories.
 - *Omaha World-Herald*, summer 1974. Not read.
 
+## Website
+
+In the early hours of July 4, 1974, a scream woke a young farming couple near Oakland, in northeast Nebraska. One of them saw a figure run off on two legs between the corn cribs and into the field. A few days later a boy on his paper route saw something large and tailless running beside a gravel road on its knuckles.
+
+Others described a bear's body with a monkey's face, a mountain lion, or a giant possum. The police borrowed a tracking coyote and found nothing, and the drought had left the ground too hard for prints. By September it had stopped.
+
 ## Notes for the game
 
 - The best land creature found for Nebraska, and well sourced, but it's close to Bigfoot, which is already there. It may work better as Nebraska's own Bigfoot entry, sharing Bigfoot's art.

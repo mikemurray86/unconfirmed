@@ -20,6 +20,12 @@ From the Turkey Creek area near Lockridge, Jefferson County, in southeast Iowa, 
 - Pine Barrens Institute, "The Lockridge Monster" (2018), the source for the apples.
 - Secondary so far. Check the originals before writing case text.
 
+## Website
+
+On October 3, 1975, a turkey farmer near Lockridge, in southeast Iowa, caught a shaggy black animal in the lights of his tractor. It was on all fours, then got up on its hind legs, about five feet tall. Ten-inch tracks were found nearby.
+
+A couple then reported that back in July they'd seen a large animal with a monkey's face near a deserted farmyard. She was sure it wasn't a bear. A hunt found nothing, and the usual explanation is a black bear that had wandered down from Wisconsin.
+
 ## Notes for the game
 
 - Close to Bigfoot, which is already in Iowa. What sets it apart is that it goes on all fours, is only five feet tall, and has a monkey's face.

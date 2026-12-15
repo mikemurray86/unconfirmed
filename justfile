@@ -128,6 +128,11 @@ cryptid-catalog:
     ./gradlew :shared:test --tests '*CatalogExportTest*' --rerun -q
     @python3 tools/cryptid_catalog.py --open
 
+# Rebuild the website's Cryptipedia from the game's creatures and the research on candidates: its pages, pictures and sitemap, all in docs/
+cryptipedia:
+    ./gradlew :shared:test --tests '*CatalogExportTest*' --rerun -q
+    @python3 -B tools/cryptipedia.py
+
 # Uninstall the game and install the signed release build, for when a debug build is in the way. Wipes its saved data
 reinstall-release:
     @test -f keystore.properties || (echo "keystore.properties is missing, see README.md" && exit 1)

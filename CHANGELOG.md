@@ -2,6 +2,12 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.4.6
+
+## 0.4.5
+
+- More cryptids across the United States.
+
 ## 0.4.4
 
 - More cryptids.

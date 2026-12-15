@@ -17,6 +17,12 @@ A tall tale from the Saratoga Valley in the 1890s. A skull had been found, five 
 - *Wyoming Livestock Roundup*, "Big Blood-Sucking Bats" (June 27, 2020), which reprints the story but names no newspaper or date. This is the only source found.
 - Look for the original in Wyoming Newspapers, probably a Saratoga paper of the 1890s.
 
+## Website
+
+A tall tale from Wyoming's Saratoga Valley, set in the 1890s. A strange skull had been found, five inches long, with almost no eye sockets, huge nasal cavities, a sucking muzzle and a pair of three-inch horns.
+
+The writer declared it the skull of a gigantic blood-sucking bat that had lived on young elk and deer, and explained the horns as the result of drinking the blood of horned animals. It was, the story said, "something new in 'batology'".
+
 ## Notes for the game
 
 - Wyoming has no flier, and a horned giant bat is new to the game. It would rate as strong if the original turns up.

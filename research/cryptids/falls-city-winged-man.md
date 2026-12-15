@@ -18,6 +18,12 @@ From Falls City, in the southeast corner of Nebraska, on an autumn afternoon in 
 - *The Daily Nebraskan*, July 2, 1987, "Bigfoot, demons, walking raccoons, sure... but in Nebraska?", which gives the place as Falls City and summarises it. Read on Nebraska Newspapers.
 - Cryptids State-by-State blog (November 23, 2022). It sets it at dusk on a country lane, which doesn't match the 1986 account.
 
+## Website
+
+On an autumn afternoon in 1956, in Falls City, Nebraska, a man unloading his truck saw what he took for a loose kite. It came closer. He described a figure eight or nine feet tall with a wrinkled, leathery face and large, watery blue eyes, gliding on stiff wings that shone like polished aluminum, with a row of colored lights underneath.
+
+The wings seemed to be held on by a harness with a panel of dials, which it kept adjusting. It hissed like escaping air, wobbled, nearly came down in the street, and went off behind some trees. The whole story rests on one unnamed witness, and it wasn't published until 1986.
+
 ## Notes for the game
 
 - The strangest thing found in either state, and well described, but it's one anonymous witness speaking thirty years later.

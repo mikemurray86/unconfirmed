@@ -19,6 +19,12 @@ A killer of dogs and livestock in Bladenboro, Bladen County, in the winter of 19
 - William G. Pomeroy Foundation historic marker, "Vampire Beast".
 - Secondary so far. Check the originals before writing case text. (Wikipedia, Historic Mysteries.)
 
+## Website
+
+In the winter of 1953–54 something was killing dogs and livestock around Bladenboro, North Carolina. The papers called it a vampire, on the strength of a few quotes about how little blood was left. The people who saw it described a cat: dark, low and long, with a long tail and a scream like a woman's.
+
+By the first week of January 1954 hundreds of hunters had come to search the swamps with their dogs. On January 13 a bobcat was trapped and hung up as the beast, and things calmed down, though not everyone believed it. Bladenboro now holds a Beast Fest every autumn.
+
 ## Notes for the game
 
 - Clue overlap is the problem: it's essentially a mystery big cat, and the black panther is already in North Carolina's guide. Padded prints, a scream, low on camera and a cat sketch would make the two identical.

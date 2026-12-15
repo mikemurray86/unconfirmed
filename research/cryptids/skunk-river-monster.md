@@ -20,6 +20,12 @@ A newspaper tall tale from the winter of 1884–85, set on the South Skunk River
 - Pine Barrens Institute, "The South Skunk River Monster Battle of 1884". The farm and the measurements come from here, and it's heavily dramatised.
 - Secondary so far. Check the originals before writing case text.
 
+## Website
+
+A newspaper yarn from the winter of 1884–85, set on the South Skunk River near Oskaloosa, Iowa. A farmer had lost some twenty hogs from a fenced pen by the river. He sat up one night in December and saw a huge thing walk out of the water on four legs, reach its long neck over the fence, and swallow a 300-pound hog.
+
+Armed men lined the bank, and rifle shots bounced off its hide. The papers said it was finally brought down by a cannon loaded with railroad spikes, and measured 81 feet. One expert declared it a giant lizard of a kind thought long extinct.
+
 ## Notes for the game
 
 - A proper 1880s newspaper yarn, long out of copyright, and unlike anything else in Iowa's guide.

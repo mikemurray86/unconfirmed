@@ -21,6 +21,12 @@ A group from North Idaho College looked into it in the 1980s. They put most sigh
 - *Spokesman-Review*, "Did Navy Use Fish Story As Cloak?" (November 15, 1996). Seen only as search excerpts.
 - James R. McLeod, *Mysterious Lake Pend Oreille and Its "Monster"* (1987). Not read.
 
+## Website
+
+The monster of Lake Pend Oreille, in northern Idaho. Fishermen told of a bumpy back longer than a rowboat in the early 1900s, and serpent reports began in 1944, when the Navy had a training station on the lake. Some described it as dark green, almost black, with shiny scales and a big bow wave. Others saw something a smooth, gunmetal grey.
+
+A group from North Idaho College looked into it in the 1980s. They put most sightings down to sturgeon, and found that a well-known photo showed a papier-mâché catfish from a play. They also noticed that sightings matched the Navy's submarine tests.
+
 ## Notes for the game
 
 - The secret-submarine angle is very X-Files, and no other lake monster in the game has it.

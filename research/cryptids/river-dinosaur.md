@@ -23,6 +23,12 @@ Suggested answers are collared lizards, which do run on their hind legs but are 
 - A search summary of a Cortez newspaper article dates the Yellow Jacket sighting to 2001, not 2000.
 - Photos passed round online are widely thought to be fakes. Don't rely on them.
 
+## Website
+
+Small dinosaurs that run on two legs have been reported around the Four Corners, mostly in Colorado and often near water. One summer night around 2000, three women driving near Yellow Jacket saw one cross their headlights: about three feet tall and five feet long, smooth-skinned, with a small head on a slender neck, tiny forelimbs and a long, tapering tail.
+
+Other reports come from Pagosa Springs and Pueblo. Escaped pets are one suggestion. Collared lizards are another. They really do run on their hind legs, but they're only about a foot long.
+
 ## Notes for the game
 
 - Colorado has nothing like it, and it's the right size to meet on a walk.

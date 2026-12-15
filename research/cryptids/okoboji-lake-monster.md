@@ -21,6 +21,12 @@ Later retellings move it to West Okoboji, name it Obojoki, and make it as much a
 - Little Village (Iowa City), "Sightings: Iowa", for the green hide and small head. It calls the legend part tourist industry invention.
 - KXRB and KHAK radio articles on Iowa monsters, for the rest of the later version. Weak.
 
+## Website
+
+In the summer of 1903 a couple were out in a boat on East Okoboji Lake, in northwest Iowa, when there was "a terrible commotion in the water" nearby. Something "as large as an overturned skiff" was moving fast just under the surface, and its waves nearly swamped them. The local paper remarked that nearly every fashionable summer resort has a sea serpent, so why not Okoboji?
+
+Later retellings give it a dark green hide and a head the size of a bowling ball, and say it brushes against boats. Nobody seems to have reported any of that in 1903.
+
 ## Notes for the game
 
 - The 1903 clipping is charming and well sourced, but it's one sighting of a disturbance, with no body, head or colour described. Those come only from the later retellings.

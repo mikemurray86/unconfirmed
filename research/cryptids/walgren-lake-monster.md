@@ -26,6 +26,12 @@ It was probably made up by John G. Maher, a Chadron newspaperman behind several 
 - Wikipedia, "Walgren Lake Monster", which cites all of these.
 - Secondary so far. Check the originals before writing case text.
 
+## Website
+
+From Walgren Lake, a small lake near Hay Springs on the edge of Nebraska's Sandhills. In 1923 the Omaha World-Herald printed the account of a man who said he'd seen it from 20 yards away: about 40 feet long, dull grey or brown, like an alligator but much heavier, with a horn between its eyes and nostrils.
+
+The story grew. By 1938 it made the earth shake until the farmers were seasick for miles around, and raised a thick green mist that made travelers lose their way. It was probably invented by John G. Maher, a newspaperman behind several Nebraska hoaxes, but Hay Springs has adopted it as its own.
+
 ## Notes for the game
 
 - The clear first pick for Nebraska, which has no local creatures. Its guide is Bigfoot, the jackalope, the hoop snake, the barking spider and the thunderbird.

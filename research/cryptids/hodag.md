@@ -18,6 +18,12 @@ The beast of Rhinelander, in Wisconsin's northwoods logging country. In October 
 - PBS Wisconsin, "The Hodag: How Fakelore Became Real".
 - Secondary so far. Check the originals before writing case text.
 
+## Website
+
+The beast of Rhinelander, in Wisconsin's northwoods. It had the head of a frog, the grinning face of an elephant, thick short legs with huge claws, a row of spikes down its back, and a terrible smell. Lumberjacks said it was born from the ashes of cremated oxen.
+
+In October 1893 Eugene Shepard, a timber cruiser and practical joker, announced that he'd killed one with dynamite. In 1896 he showed a live one at the Oneida County Fair. It was carved wood and ox hide, worked by wires from behind a curtain, with his sons doing the growls. He owned up after word went round that the Smithsonian wanted to see it. Rhinelander has kept it as the town's symbol ever since.
+
 ## Notes for the game
 
 - A classic fearsome critter, like the Squonk and the Hidebehind, which suits the game's naturalist-field-guide tone. It's Wisconsin-only lore. Some Michigan towns claim it, but that's weak.

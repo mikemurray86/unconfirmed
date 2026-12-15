@@ -21,6 +21,12 @@ The lake is up to eight times saltier than the sea, and averages about 16 feet d
 - Deseret News, "Whale of a salty tale swims through pages of old paper" (October 3, 1995).
 - Secondary so far.
 
+## Website
+
+The story goes that in 1875 a British scientist brought two young whales to Utah in special tank cars full of seawater, to start a whale-oil business on the Great Salt Lake. They broke out of their pen and vanished. Later tellings had them spouting and playing with a family of calves, and by 1890 they were 60 feet long.
+
+The lake is up to eight times saltier than the sea, and averages about 16 feet deep. When the Deseret News went back through its own files for 1875, it found no trace of the whales.
+
 ## Notes for the game
 
 - Playful and well loved in Utah, but it's a real animal in the wrong place. It may suit a false report or a newspaper filler better than a creature.

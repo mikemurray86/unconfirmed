@@ -22,6 +22,12 @@ The *Deseret News* ran it under "Quite 'Fishy'", and preferred "to take the whol
 - D. Robert Carter, *Daily Herald*, May 13, 2006, for the earlier Corinne joke.
 - Secondary so far. Check the originals before writing case text.
 
+## Website
+
+In early July 1877, workers at a saltworks near Monument Point, on the north shore of Utah's Great Salt Lake, heard a frightful bellow. They saw a huge creature with a body like a crocodile's and the head of a horse. It charged, and they ran for the hills and stayed there all night.
+
+In the morning they found boulders turned over and the ground torn up. One of the men, J.H. McNeil, put it at about 75 feet long and signed an affidavit. The Deseret News preferred "to take the whole story with a few grains of salt". Some blamed a buffalo.
+
 ## Notes for the game
 
 - A proper newspaper monster with a sworn statement, and it comes ashore, so it can leave tracks where the Bear Lake Monster can't.

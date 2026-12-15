@@ -18,6 +18,12 @@ A tall tale told by an unnamed old-timer, and dated August 22, 1868. He was cros
 - A Book of Creatures, "Swan Valley Monster", which the details above come from. It also cites B.C. Clough, *The American Imagination at Work* (1947).
 - No 1868 newspaper has been found. The date may be part of the tale.
 
+## Website
+
+An old-timer's tall tale from Idaho's Snake River, dated August 22, 1868. He was crossing the river when an elephant's trunk came up spouting water, followed by a snake's head as big as a washtub, with a single horn, black whiskers and ten-inch fangs.
+
+Twenty feet of it hauled out on the bank. The front was a snake, the middle a fish with rainbow scales, and the tail a crocodile's, all carried on twelve stubby legs, some with hooves and some with claws. He shot it twice and went for a wagon. When he came back there was only withered grass and a trail to the water.
+
 ## Notes for the game
 
 - The oddest creature in the region, and nothing else in the game looks like it.
