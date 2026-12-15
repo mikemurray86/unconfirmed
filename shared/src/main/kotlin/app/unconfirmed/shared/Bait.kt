@@ -112,6 +112,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "snallygaster",
         "dwayyo",
         "rougarou",
+        // The cave taken for its lair was said to be heaped with the bones of small animals.
+        "northfield-pigman",
         // Said to have carried off a horse.
         "stansbury-island-monster",
         // The ordinary animals behind false reports: bears and coyotes come to food left out.
@@ -147,6 +149,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "jackalope", "dark-watchers", "red-ghost", "hidebehind", "grafton-monster", "snarly-yow", "squonk",
         "barking-spider",
         "dover-demon",
+        // It lives on cactus sap, so meat is no use. It goes home screaming with delight, and answers anyone who joins in.
+        "cactus-cat",
         // Cranes answer a call, and come to look at whoever made it.
         "sandhill-crane",
     )

@@ -82,6 +82,7 @@ private const val SPIDER = "spider"
 private const val PENGUIN = "penguin"
 private const val MELON = "melon"
 private const val SERPENT = "serpent"
+private const val PIG = "pig"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
 private const val SLIME = "slime"
@@ -89,6 +90,7 @@ private const val SCALE = "scale"
 private const val SILK = "silk"
 private const val QUILL = "quill"
 private const val SALT = "salt"
+private const val THORN = "thorn"
 
 private val HairDark = Color(0xFF2E2119)
 private val HairMid = Color(0xFF4B3526)
@@ -147,6 +149,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SILK -> "A coil of thick, pale silk thread in an evidence bag"
         QUILL -> "A long grey quill with a dark, needle-sharp tip in an evidence bag"
         SALT -> "A thick flake of salt crust, shining in rainbow colors, in an evidence bag"
+        THORN -> "A stiff, pale thorn with a root like a hair's in an evidence bag"
         else -> "An empty evidence bag"
     }
     ClueType.FOOTPRINTS -> when (trait) {
@@ -193,6 +196,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
         PENGUIN -> "A pencil sketch of a fat bird standing upright, with flippers for wings"
         SERPENT -> "A pencil sketch of a long snake up in the air, its body bent in waves"
+        PIG -> "A pencil sketch of an upright figure with a pig's pointed ears and flat, round snout"
         MELON -> "A pencil sketch of a thin little figure with a huge, melon-shaped head and two big round eyes"
         else -> "A pencil sketch"
     }
@@ -366,6 +370,7 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
         SILK -> drawSilk()
         QUILL -> drawQuill()
         SALT -> drawSalt()
+        THORN -> drawThorn()
         else -> Unit
     }
     // The plastic itself: a sheen down one side and the seal across the top.
@@ -411,13 +416,14 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
             SILK -> "silk"
             QUILL -> "quill"
             SALT -> "salt"
+            THORN -> "thorn"
             else -> "none found"
         },
         Offset(tag.left + w * 0.02f, tag.top + h * 0.085f),
         TextStyle(fontFamily = HandFont, fontSize = 15.sp, color = BluePencil),
     )
 
-    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL, SALT)) {
+    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL, SALT, THORN)) {
         rotate(-12f, Offset(w * 0.58f, h * 0.42f)) {
             val stamp = text.measure(
                 "NOTHING FOUND",
@@ -695,6 +701,68 @@ private fun DrawScope.drawSalt() {
             drawRect(Ink.copy(alpha = 0.5f), at - Offset(side / 2, side / 2), Size(side, side), style = outline)
         }
     }
+}
+
+/**
+ * A single stout thorn: straw-pale, broad at its base and hooked a little on the way to a dark point. A small,
+ * pale root trails from the base where it pulled free, as a hair's does.
+ */
+private fun DrawScope.drawThorn() {
+    val w = size.width
+    val h = size.height
+    val base = Offset(w * 0.35f, h * 0.62f)
+    val tip = Offset(w * 0.68f, h * 0.28f)
+    val length = hypot(tip.x - base.x, tip.y - base.y)
+    val ahead = Offset((tip.x - base.x) / length, (tip.y - base.y) / length)
+    val side = Offset(-ahead.y, ahead.x)
+    fun at(along: Float, across: Float) = base + ahead * (length * along) + side * (length * across)
+    fun Path.to(a: Offset, b: Offset, c: Offset) = cubicTo(a.x, a.y, b.x, b.y, c.x, c.y)
+    val outline = Stroke(1.2.dp.toPx(), join = StrokeJoin.Round)
+
+    // The root: a thin neck out of the base, swelling to a little bulb.
+    val root = Path().apply {
+        val from = at(0.03f, 0.035f)
+        moveTo(from.x, from.y)
+        to(at(-0.06f, 0.015f), at(-0.09f, 0.04f), at(-0.14f, 0.035f))
+        to(at(-0.19f, 0.03f), at(-0.19f, -0.025f), at(-0.14f, -0.03f))
+        to(at(-0.09f, -0.03f), at(-0.06f, -0.012f), at(0.03f, -0.035f))
+        close()
+    }
+    drawPath(root, Color(0xFFF3E9DC))
+    drawPath(root, Ink.copy(alpha = 0.45f), style = outline)
+
+    val thorn = Path().apply {
+        val from = at(-0.01f, 0.10f)
+        moveTo(from.x, from.y)
+        to(at(0.16f, 0.02f), at(0.6f, -0.05f), at(1f, 0.06f))
+        to(at(0.66f, -0.14f), at(0.22f, -0.15f), at(-0.01f, -0.12f))
+        to(at(-0.05f, -0.06f), at(-0.05f, 0.05f), at(-0.01f, 0.10f))
+        close()
+    }
+    drawPath(
+        thorn,
+        Brush.linearGradient(
+            0f to Color(0xFFB79A62),
+            0.3f to Color(0xFFDCCB9A),
+            0.7f to Color(0xFFCDB57C),
+            1f to Color(0xFF5A3A22),
+            start = base,
+            end = tip,
+        ),
+    )
+    clipPath(thorn) {
+        // Light along its back, and the woody grain at its foot.
+        val light = Path().apply {
+            val from = at(0.06f, -0.085f)
+            moveTo(from.x, from.y)
+            to(at(0.3f, -0.11f), at(0.55f, -0.09f), at(0.78f, -0.035f))
+        }
+        drawPath(light, Color.White.copy(alpha = 0.6f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        for (across in listOf(-0.05f, 0f, 0.045f)) {
+            drawLine(Ink.copy(alpha = 0.25f), at(-0.02f, across), at(0.16f, across * 0.6f - 0.02f), 1.dp.toPx())
+        }
+    }
+    drawPath(thorn, Ink.copy(alpha = 0.6f), style = outline)
 }
 
 /**
@@ -1315,6 +1383,7 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
         }
         MELON -> sketchMelon(area)
         SERPENT -> sketchSerpent(area)
+        PIG -> sketchPig(area)
         FROG -> {
             val box = fit(FROG_MAN, area)
             val x = { f: Float -> box.left + box.width * f }
@@ -1365,6 +1434,44 @@ private fun DrawScope.sketchMelon(area: Rect) {
             drawPath(finger, Graphite, style = stroke)
         }
     }
+}
+
+/**
+ * A man's body with a pig's head set on it, seen from the front: a wide face with heavy jowls, two
+ * pointed ears tipping outward, small dots for eyes and a flat, round snout with two nostrils.
+ */
+private fun DrawScope.sketchPig(area: Rect) {
+    val box = fit(BIPED, Rect(area.left, area.top + size.height * 0.08f, area.right, area.bottom))
+    val x = { f: Float -> box.left + box.width * f }
+    val y = { f: Float -> box.top + box.height * f }
+    pencil(shapePath(BIPED, box))
+    val head = Path().apply {
+        moveTo(x(0.50f), y(-0.04f))
+        cubicTo(x(0.64f), y(-0.04f), x(0.68f), y(0.04f), x(0.69f), y(0.10f))
+        cubicTo(x(0.70f), y(0.17f), x(0.60f), y(0.21f), x(0.50f), y(0.21f))
+        cubicTo(x(0.40f), y(0.21f), x(0.30f), y(0.17f), x(0.31f), y(0.10f))
+        cubicTo(x(0.32f), y(0.04f), x(0.36f), y(-0.04f), x(0.50f), y(-0.04f))
+        close()
+    }
+    // Paper behind the head first, so the body's outline doesn't show through the face.
+    drawPath(head, Paper)
+    pencil(head)
+    for (side in listOf(-1f, 1f)) {
+        val out = { f: Float -> x(0.5f + side * f) }
+        val ear = Path().apply {
+            moveTo(out(0.07f), y(-0.03f))
+            quadraticTo(out(0.14f), y(-0.11f), out(0.27f), y(-0.10f))
+            quadraticTo(out(0.26f), y(-0.01f), out(0.17f), y(0.03f))
+            close()
+        }
+        drawPath(ear, Paper)
+        pencil(ear)
+        drawCircle(Graphite, box.width * 0.02f, Offset(out(0.09f), y(0.055f)))
+    }
+    val snout = Path().apply { addOval(Rect(x(0.40f), y(0.09f), x(0.60f), y(0.165f))) }
+    drawPath(snout, Paper)
+    drawPath(snout, Graphite, style = Stroke(1.5.dp.toPx()))
+    for (nostril in listOf(0.46f, 0.54f)) drawCircle(Graphite, box.width * 0.02f, Offset(x(nostril), y(0.127f)))
 }
 
 /** A snake bent into a hoop, the head biting down on the tail, with lines to show it rolling. */

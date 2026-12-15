@@ -407,6 +407,8 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "van-meter-visitor" -> CreatureFrames.vanMeterVisitor
     "flying-serpent" -> CreatureFrames.flyingSerpent
     "stansbury-island-monster" -> CreatureFrames.stansburyMonster
+    "cactus-cat" -> CreatureFrames.cactusCat
+    "northfield-pigman" -> CreatureFrames.northfieldPigman
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -601,6 +603,25 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // The two hunters made it 50 and 65 feet long, which wouldn't fit in the viewfinder. It's the biggest flier in
     // the game instead, a step up from the Winged Monster, and its wings beat the slowest.
     "stansbury-island-monster" -> CreatureProfile(CreatureMotion.FLIES, 5.0f, pace = 0.55, footprint = 0.45f)
+    // As big as a bobcat: 0.53 m at the top of its back, which is 39 units of the box, so a unit is 1.36 cm. The tip of
+    // its tail is 70.5 units up (fill 0.705), so 0.96 m. Its walk covers stride / duty = 20 / 0.64 = 31.3 units, 0.43 m.
+    "cactus-cat" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.96f,
+        strideMeters = 0.43,
+        fill = 0.705f,
+        footprint = 0.3f,
+        nearness = 0.6,
+    )
+    // Reported between five and a half and six feet tall, the size of a man: 1.8 m to the tips of its ears, which are 83
+    // units up, so a unit is 2.17 cm. Its walk covers stride / duty = 32 / 0.6 = 53.3 units, 1.16 m.
+    "northfield-pigman" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.8f,
+        strideMeters = 1.16,
+        fill = 0.83f,
+        footprint = 0.2f,
+    )
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
     "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
     "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f, fill = SERPENT_FILL)

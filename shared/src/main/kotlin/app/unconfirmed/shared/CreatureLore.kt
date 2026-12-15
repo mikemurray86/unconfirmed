@@ -251,6 +251,19 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 " in the 1850s and turned loose when the Camel Corps was disbanded.",
         ),
     ),
+    "cactus-cat" to CreatureLore(
+        listOf(
+            "William T. Cox put it in print in 1910, in Fearsome Creatures of the Lumberwoods, a field guide " +
+                "to the animals lumberjacks told greenhorns about. He called it \"particularly abundant between " +
+                "Prescott and Tucson\".",
+            "It works a circuit, slashing one giant cactus after another. By the time it's back at the first, " +
+                "days later, the sap has turned to drink. Cox has it \"fiddling drunk\" and waltzing off in the " +
+                "moonlight, rasping its blades together. A later telling says it flogs anyone who steals from it.",
+            "Bobcats really do live among the saguaros, and have been photographed sitting on top of them, " +
+                "spines and all. Their screams in the breeding season have sent plenty of campers home. " +
+                "None of them has been found drunk.",
+        ),
+    ),
     "chupacabra" to CreatureLore(
         listOf(
             "The first report came from Canóvanas, Puerto Rico, in August 1995. Madelyne Tolentino " +
@@ -577,6 +590,19 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "been chased off for trying.",
             "Pale moose are real: now and then one is born white or piebald. A rack ten feet wide " +
                 "isn't. Al Michaud's book Hunting Old Moxie collects what's left of the story.",
+        ),
+    ),
+    "northfield-pigman" to CreatureLore(
+        listOf(
+            "Northfield's story starts in 1971. Students out behind the high school during a dance came " +
+                "running back in, saying something hairy had walked up on them like a man. Around then a " +
+                "farmer heard an animal in his trash cans, put on the light, and saw it stand up.",
+            "Drivers then began to meet it near the Devil's Washbowl, a hollow of streams and mossy rock " +
+                "outside town. Teenagers who went looking said they found a cave with a bed of straw and " +
+                "heaps of small bones, and heard a screech that seemed to circle them in the dark.",
+            "Joseph Citro put it in print in 1999, in Green Mountains, Dark Tales, as a Northfield man had told " +
+                "it to him, and says every version since comes from that one. Farm pigs do get loose, and will " +
+                "go through anyone's trash. They don't do it standing up.",
         ),
     ),
     "goatman" to CreatureLore(

@@ -1569,7 +1569,8 @@ val NOT_A_CARP = CaseDefinition(
 
 /*
  * Texas's and Arizona's own creatures. The regional ones above join them. Texas has its own entry for the winged monster, Big Bird, which wins over
- * the regional one there.
+ * the regional one there. The Cactus Cat shares its scream with the Chupacabra and the Winged Monster, and its low shape on
+ * camera with the Chupacabra. Its prints, sketch and thorn are its own. Research notes are in research/cryptids/cactus-cat.md.
  */
 private val LAKE_WORTH_MONSTER = Suspect(
     "lake-worth-monster",
@@ -1607,9 +1608,19 @@ private val RED_GHOST = Suspect(
     traits(PRINTS_HOOVES, CALL_NONE, CAM_UPRIGHT, SKETCH_HUMPS, SAMPLE_HAIR),
 )
 
+private val CACTUS_CAT = Suspect(
+    "cactus-cat",
+    "Cactus Cat",
+    "The cat of the cactus country, said in 1910 to be commonest between Prescott and Tucson. It has " +
+        "thorns for hair, longest on its ears, a branched tail and blades of bone on its forearms. At night " +
+        "it slashes the giant cacti, comes back when the sap has fermented, and drinks until it's waltzing. " +
+        "Round prints with no claw marks, a low shape in the dark, a scream of delight and the odd shed thorn.",
+    traits(PRINTS_PADDED, CALL_SHRILL, CAM_LOW, SKETCH_CAT, SAMPLE_THORN),
+)
+
 private val TEXAS_SUSPECTS = fieldGuide("TX", listOf(LAKE_WORTH_MONSTER, TEXAS_BIGFOOT, BIG_BIRD), REGIONAL_CREATURES)
 
-private val ARIZONA_SUSPECTS = fieldGuide("AZ", listOf(RED_GHOST), REGIONAL_CREATURES)
+private val ARIZONA_SUSPECTS = fieldGuide("AZ", listOf(RED_GHOST, CACTUS_CAT), REGIONAL_CREATURES)
 
 val THE_TIRE_CAME_FLYING = CaseDefinition(
     id = "the-tire-came-flying",
@@ -1989,6 +2000,24 @@ private val SPECTER_MOOSE = Suspect(
 private val MAINE_SUSPECTS = fieldGuide("ME", listOf(SPECTER_MOOSE), REGIONAL_CREATURES)
 
 /*
+ * Vermont: the Northfield Pigman, with Bigfoot, Champ, the black panther, the Hidebehind and the barking
+ * spider. Research notes are in research/cryptids/northfield-pigman.md. It's the only one in the guide that leaves
+ * hoofprints or is drawn with a pig's head. It shares an upright shape with Bigfoot, a scream with the
+ * panther, and leaving hair with both. Only its sketch would tell it from the Goatman, so they must never share a state.
+ */
+private val NORTHFIELD_PIGMAN = Suspect(
+    "northfield-pigman",
+    "Northfield Pigman",
+    "Half man and half pig, seen round Northfield since 1971: behind the high school, in a farmer's trash, and " +
+        "in the headlights on the road by the Devil's Washbowl. As tall as a man and covered in thin white " +
+        "hair, with a pig's face and long claws on its hands. It walks upright on cloven feet, screeches in the " +
+        "dark, and leaves coarse hair behind it.",
+    traits(PRINTS_HOOVES, CALL_SHRILL, CAM_UPRIGHT, SKETCH_PIG, SAMPLE_HAIR),
+)
+
+private val VERMONT_SUSPECTS = fieldGuide("VT", listOf(NORTHFIELD_PIGMAN), REGIONAL_CREATURES)
+
+/*
  * Louisiana: the Rougarou, with Bigfoot, the Chupacabra, the black panther and the hoop snake.
  * Research notes are in research/cryptids/rougarou.md. It's the only one in the guide that leaves
  * dog prints, glows on camera or is drawn with a dog's head. It shares a howl with Bigfoot, and
@@ -2266,6 +2295,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "KY" to KENTUCKY_SUSPECTS,
         "MA" to MASSACHUSETTS_SUSPECTS,
         "ME" to MAINE_SUSPECTS,
+        "VT" to VERMONT_SUSPECTS,
         "LA" to LOUISIANA_SUSPECTS,
         "GA" to GEORGIA_SUSPECTS,
         "AR" to ARKANSAS_SUSPECTS,
@@ -6726,6 +6756,364 @@ private val THE_STOCK_TANK = CaseDefinition(
         "horse.",
 )
 
+private val THE_COOKOUT = CaseDefinition(
+    id = "the-cookout",
+    state = "AZ",
+    scene = Scene.PASTURE,
+    place = "A guest ranch outside Wickenburg",
+    headlines = listOf(
+        "Screams Break Up Guest Ranch Cookout",
+        "\"The Horses Heard It Before We Did\"",
+        "Wranglers Find the Corral Gate Kicked Down",
+        "Guests Ask to Sleep in the Main House",
+        "What's Out Past the Corral?",
+    ),
+    teasers = listOf(
+        "The singing had just started when something out in the dark joined in.",
+        "Eleven horses went through one gate, and not one would go back.",
+        "The cook has been there thirty years. He banked the fire and went inside.",
+        "It was going round the ranch, a guest says, not coming toward it.",
+        "Three nights running now, and always after moonrise.",
+    ),
+    lead = "A guest ranch outside Wickenburg was having its Saturday cookout when something began to " +
+        "scream out past the corral. The horses broke the gate down. A wrangler rode out with a lamp and saw " +
+        "something slip away through the brush, and the next night it was back, on the other side of the ranch.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft dirt by the broken gate, on top of the hoofprints: round prints, four toes and a " +
+                "broad pad, and no claw marks.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A guest was filming the singing. Two verses in, there's a scream from the dark, high and long, " +
+                "and then another, and then the horses.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the feed shed: something low and long going by behind the water trough, no " +
+                "higher than the second rail.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The wrangler's drawing, on the back of a trail map: a cat, low to the ground, with a long tail.",
+            Witness(WitnessFigure.FARMER, "The wrangler"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck in the gatepost: a stiff, pale thorn as long as a finger. At the thick end it has a " +
+                "soft little root, like a hair's.",
+        ),
+    ),
+    suspects = ARIZONA_SUSPECTS,
+    answerId = CACTUS_CAT.id,
+    solvedNote = "Out past the corral, every big cactus has a fresh slash at its foot, and the oldest have been " +
+        "licked clean. It was doing its rounds, and it was having a lovely time.",
+)
+
+private val THE_STAR_PARTY = CaseDefinition(
+    id = "the-star-party",
+    state = "AZ",
+    scene = Scene.RIDGE,
+    place = "The foothills north of Tucson",
+    headlines = listOf(
+        "Astronomy Club Packs Up Early",
+        "\"It Wasn't Coming From the Sky\"",
+        "Stargazers Leave a Telescope Behind",
+        "Something Is Crossing the Foothills at Night",
+        "Who Screamed at the Star Party?",
+    ),
+    teasers = listOf(
+        "Fourteen people were looking up. The trouble was lower down.",
+        "They had their lights off, for the stars. They put them on again.",
+        "The club's president went back for the telescope in daylight, with a friend.",
+        "It went right between the tripods, one member says.",
+        "The club has met up there for nine years and never heard a thing.",
+    ),
+    lead = "An astronomy club was up in the foothills north of Tucson with its lights off when something " +
+        "screamed from the rocks below. It came up the slope, they say, passed between the telescopes in " +
+        "the dark and went off along the ridge, still screaming. Nobody stayed for Saturn.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the dust between the tripod marks: a line of round prints, each with four toes and a wide " +
+                "pad. No claws show in any of them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One member was dictating notes on Jupiter. Behind her voice, a shrill scream goes up, stops, " +
+                "and goes up again farther along the ridge.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera left taking pictures of the stars caught the foot of one frame too: something low and " +
+                "long, blurred, going past the tripod legs.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by red flashlight, beside a chart of Saturn's moons: a cat with a long back and a long tail.",
+            Witness(WitnessFigure.WOMAN, "The club's president"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the padding of a telescope case: one long, stiff thorn, pale as straw, with a hair's " +
+                "root at the end of it.",
+        ),
+    ),
+    suspects = ARIZONA_SUSPECTS,
+    answerId = CACTUS_CAT.id,
+    solvedNote = "It was on its way home from a long night, and the telescopes were in the road. The cactus below " +
+        "the ridge has been cut at the base, as neatly as with a knife.",
+)
+
+private val THE_NIGHT_WATERING = CaseDefinition(
+    id = "the-night-watering",
+    state = "AZ",
+    scene = Scene.RIVER_TOWN,
+    place = "A garden street in Florence",
+    headlines = listOf(
+        "Florence Gardeners Keep Their Doors Shut",
+        "Something Was in the Yard at Two in the Morning",
+        "\"I Thought It Was the Neighbors\"",
+        "Every Dog on the Street Is Under a Bed",
+        "Who's Going Over the Garden Walls?",
+    ),
+    teasers = listOf(
+        "He waters at night to beat the heat. He's going to let the garden go dry.",
+        "It went along the top of the wall as if it did so every night.",
+        "Three neighbors called to complain about the noise. It wasn't him.",
+        "The dogs didn't bark. They went under the beds.",
+        "It has been seen at one end of the street, then the other, a few nights apart.",
+    ),
+    lead = "A retired mail carrier in Florence was watering the garden at two in the morning when something " +
+        "screamed on the other side of the wall. It came over the top, crossed the yard, and went out over the far " +
+        "wall into the next one. The neighbors heard it go down the whole street, one garden at a time.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Across the wet flowerbed, clear as a stamp: round prints, four toes set round a broad pad, with " +
+                "no claw marks in front.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A neighbor's doorbell recorded it: the hose running, a gate, and a piercing scream that slides up " +
+                "at the end.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera over a carport, two doors down: something long and low crossing the drive, under the " +
+                "bumper of the parked car.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The gardener drew it on a seed packet: a long, low cat, with its tail out behind it.",
+            Witness(WitnessFigure.GRANDFATHER, "The gardener"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "In the cuff of his gardening glove: a hard, pale thorn with a needle's point. The other end is a " +
+                "root, like a plucked hair.",
+        ),
+    ),
+    suspects = ARIZONA_SUSPECTS,
+    answerId = CACTUS_CAT.id,
+    solvedNote = "The old cactus at the end of the street was slashed four nights ago, and by now it had turned to " +
+        "something stronger. The cat had come back for its drink.",
+)
+
+private val BEHIND_THE_GYM = CaseDefinition(
+    id = "behind-the-gym",
+    state = "VT",
+    scene = Scene.TIMBER,
+    place = "The old sandpit, Northfield",
+    headlines = listOf(
+        "School Dance Ends in a Stampede for the Gym",
+        "\"We Thought It Was a Teacher\"",
+        "Something Came Out of the Trees at the Sandpit",
+        "Northfield Students Won't Go Back for Their Coats",
+        "Who Was at the Sandpit on Friday?",
+    ),
+    teasers = listOf(
+        "Six students slipped out of the dance. They came back in much faster.",
+        "The band stopped playing. Nobody had asked it to.",
+        "It walked up to them, they say, as if it had been invited.",
+        "Four coats and a guitar are still out there.",
+        "Their parents heard a story like it, at the same school.",
+    ),
+    lead = "Six students slipped out of a dance in Northfield and went down to the old sandpit in the trees. " +
+        "They were back inside within the quarter hour, white as paper. Something had come out of the woods and " +
+        "walked right up to them, they say, and it was no one they knew.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the loose sand, going in and coming out: a line of cloven prints, each one split down the " +
+                "middle.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One of them was recording the guitar. Halfway through the song there's a long, high screech from " +
+                "the trees, and then a lot of running.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The school's camera over the back field: well behind the last of the students, a blurred figure, " +
+                "standing upright at the edge of the trees.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of a dance ticket: a person's shape, but with a pig's ears and a flat, round snout.",
+            Witness(WitnessFigure.HIKER, "One of the students"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Snagged on the zipper of a coat they left behind: a tuft of coarse hair. None of the six has hair " +
+                "like it.",
+        ),
+    ),
+    suspects = VERMONT_SUSPECTS,
+    answerId = NORTHFIELD_PIGMAN.id,
+    solvedNote = "The grass round the sandpit was trampled flat, the same as in 1971. The Pigman never could stay " +
+        "away from a dance.",
+)
+
+private val THE_WASHBOWL_ROAD = CaseDefinition(
+    id = "the-washbowl-road",
+    state = "VT",
+    scene = Scene.RIDGE,
+    place = "The road by the Devil's Washbowl",
+    headlines = listOf(
+        "Driver Brakes Hard by the Devil's Washbowl",
+        "\"It Looked at Me Over the Hood\"",
+        "Third Near Miss on the Same Bend",
+        "Plumber Takes the Long Way Home Now",
+        "What's Crossing the Washbowl Road?",
+    ),
+    teasers = listOf(
+        "She was doing twenty. She says that's the only reason she missed it.",
+        "It put a hand on the hood, she says, and then it was gone.",
+        "The last driver to see it took it for a hitchhiker, for a second or so.",
+        "There's one bend where the headlights don't reach the bottom of the hollow.",
+        "The tow truck driver asked to be paid in advance.",
+    ),
+    lead = "A plumber driving home late past the Devil's Washbowl braked for something in the road. It stood in " +
+        "the headlights, she says, put a hand on the hood of her van as if to steady it, and went off down the " +
+        "bank into the rocks. She's the third driver to stop on that bend this fall.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Down the soft bank below the bend: cloven hoofprints, one in front of the other, sunk deep at " +
+                "the toes.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "She left her phone recording on the dash. A shrill screech starts up in the hollow, and seems to go " +
+                "right round the van.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A hunter's camera by the brook, the same night: a smear of a figure, upright, going between the rocks.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on an invoice: somebody standing in a pair of headlights, with a round snout and pointed " +
+                "ears, like a pig's.",
+            Witness(WitnessFigure.WOMAN, "The plumber"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the van's front grille: several long, coarse hairs. She'd washed the van that morning.",
+        ),
+    ),
+    suspects = VERMONT_SUSPECTS,
+    answerId = NORTHFIELD_PIGMAN.id,
+    solvedNote = "Below the bend there's a dry place under the rocks, with a bed of straw in it, and the straw is " +
+        "fresh. The Pigman is still at home in the Washbowl.",
+)
+
+private val THE_TRASH_CANS = CaseDefinition(
+    id = "the-trash-cans",
+    state = "VT",
+    scene = Scene.PASTURE,
+    place = "A hill farm above Northfield",
+    headlines = listOf(
+        "Northfield Farmer Puts On the Porch Light, Regrets It",
+        "\"I Went Out to Chase Off a Raccoon\"",
+        "Something's Been at the Trash on the Hill",
+        "Farm Dog Declines to Investigate",
+        "Who's Going Through the Cans at Midnight?",
+    ),
+    teasers = listOf(
+        "It had the lid off already, he says, and had set it down neatly.",
+        "He had a broom with him. He left it there.",
+        "The dog is eleven and afraid of nothing. It was under the stove.",
+        "Four farms along the hill have lost their trash this month.",
+        "He has started leaving the porch light on, and the curtains shut.",
+    ),
+    lead = "A farmer on the hill above Northfield heard his trash cans go over at midnight and went out with a " +
+        "broom, expecting a raccoon. He put on the porch light. Whatever was bent over the cans straightened up, " +
+        "looked at him, and went off across the pasture without any hurry.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Round the cans and off across the mud by the gate: split hoofprints. He keeps hens, and nothing " +
+                "with hooves.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The baby monitor in the back bedroom picked it up: the cans going over, the porch door, and then a " +
+                "thin, high screech, a long way up the hill.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera he put up for foxes at the henhouse: something walking by upright, too blurred and too " +
+                "close to make out.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "He drew it on a feed bill: it stands like a man, and it has a pig's snout and a pig's ears.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the rim of the biggest can, where something leaned in: a few stiff, coarse hairs.",
+        ),
+    ),
+    suspects = VERMONT_SUSPECTS,
+    answerId = NORTHFIELD_PIGMAN.id,
+    solvedNote = "It took the apple peelings, the stale bread and half a pie, and left the rest. Fifty years on, the " +
+        "Pigman still does his rounds on the hill.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -7292,6 +7680,12 @@ val ALL_CASES = listOf(
     THE_BRINE_BOAT,
     THE_SWITCHBACKS,
     THE_STOCK_TANK,
+    THE_COOKOUT,
+    THE_STAR_PARTY,
+    THE_NIGHT_WATERING,
+    BEHIND_THE_GYM,
+    THE_WASHBOWL_ROAD,
+    THE_TRASH_CANS,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

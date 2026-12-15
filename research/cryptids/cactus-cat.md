@@ -2,8 +2,7 @@
 id: cactus-cat
 name: Cactus Cat
 states: [AZ]
-status: candidate
-fit: strong
+status: added
 ---
 
 # Cactus Cat
@@ -22,8 +21,10 @@ Henry Tryon's later version adds that it flogs anyone who steals its drink, leav
 
 ## Notes for the game
 
-- One of the best finds: playful, nocturnal, the right size, and Arizona has no cat.
-- Cox gives nearly every trait: `PRINTS_PADDED`, `CALL_SHRILL` for the scream, `CAM_LOW`, `SKETCH_CAT`, and `SAMPLE_QUILL` for a thorn. A new "thorn" sample would be truer.
-- Slashed cactus would make a lovely scene detail, but it would give the answer away. Keep it to the clue that earns it.
-- Needs its own rig: a bobcat-sized cat, thorny, with a forked cactus tail and forearm blades. The walk is ordinary motion. A drunken sway would be a small extra.
-- The drink is fine for an adult audience.
+- Its own rig in `tools/cryptid_frames.py` (`cactus_cat`): a bobcat-sized cat with clusters of thorns, long ones on its ears, a tail forked like a cholla and a curved blade of bone on each forearm. Its head rolls a little as it walks, for the drink.
+- Cox gives no size or color. The bobcat's build and the dusty grey-green are ours.
+- The thorn (`SAMPLE_THORN`) is its own sample, with its own picture. Its root like a hair's is our idea, from "thorns for hair".
+- In Arizona it shares its scream with the Chupacabra and the Winged Monster, and `CAM_LOW` with the Chupacabra. Its padded prints, cat sketch and thorn are its own.
+- The slashed cacti, the drink and the rasping blades would give it away, so the leads and clues leave them out. They're in the field guide entry and the solved notes.
+- The whistle draws it. It drinks sap, so raw meat does nothing.
+- Arizona only. Weatherly's Nevada listing hasn't been checked.

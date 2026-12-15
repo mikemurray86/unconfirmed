@@ -2513,6 +2513,384 @@ def black_panther(phase):
     return art
 
 
+# ---- Cactus Cat --------------------------------------------------------------------------------------
+# The fearsome critter of the Arizona desert, as William T. Cox set it down in 1910: a cat with thorns for
+# hair, longest and stiffest on its ears, a branched tail, and knife-like blades of bone on its forearms. Cox gives
+# no size or colour. It's drawn as big and leggy as a bobcat, in the dusty grey-green of the cactus it lives among,
+# its thorns in clusters and its tail jointed and forked like a cholla. It's on its way home from the last cactus
+# of the night, so its head rolls a little as it goes.
+
+CC_COAT = "#7C8069"
+CC_FAR = "#565A4A"
+CC_PALE = "#A19F84"
+CC_DARK = "#4A4D3E"
+CC_THORN = "#DCCFA3"
+CC_THORN_FAR = "#9C9477"
+CC_BONE = "#E9E3D0"
+CC_BONE_FAR = "#A8A492"
+CC_BONE_EDGE = "#8C8671"
+CC_NOSE = "#6B4640"
+CC_EYE = "#E8C24A"
+
+
+def cactus_cat(phase):
+    art = Art()
+    stride, duty = 20.0, 0.64
+    tau = 2 * math.pi
+    rise = 0.6 * math.sin(2 * phase + 0.5)
+    body = Frame((49, 66 + rise), 1.0 * math.sin(2 * phase - 0.6))
+
+    def thorn(base, angle, length, width):
+        # A thin, straight triangle. The angle is as in ray(): 0 down, 90 forward, -90 back, 180 up.
+        tip = ray(base, angle, length)
+        return poly([ray(base, angle + 90, width / 2), tip, ray(base, angle - 90, width / 2)])
+
+    def cluster(at, angle, length):
+        # Thorns fan out from one spot, as a cactus's spines do, the longest lying back along the coat.
+        return "".join(segment(at, ray(at, angle + turn, length * part), 0, 1) for turn, part in ((-118, 0.5), (-58, 0.8), (-8, 1.15), (46, 0.75), (104, 0.5)))
+
+    def edge_thorns(points, count, length, lean, width=1.0):
+        # Thorns standing out from an outline, given in order along the top of it from front to back.
+        out = []
+        for k in range(count):
+            at = (k + 0.5) / count * (len(points) - 1)
+            i = min(int(at), len(points) - 2)
+            (x0, y0), (x1, y1) = points[i], points[i + 1]
+            base = (x0 + (x1 - x0) * (at - i), y0 + (y1 - y0) * (at - i))
+            along_edge = math.degrees(math.atan2(-(x1 - x0), y1 - y0))
+            size = length * (0.8 + 0.3 * math.sin(k * 5.3))
+            out.append(thorn(base, along_edge - lean + 9 * math.sin(k * 3.7), size, width))
+        return "".join(out)
+
+    def curve(fr, *beziers):
+        return [fr(*_bez(*b, k / 10)) for b in beziers for k in range(11)]
+
+    def paw(foot, color):
+        x, y = foot
+        art.fill(color, path([("M", x - 4.0, y + 2), ("C", x - 4.4, y - 0.8, x - 2, y - 1.8, x + 0.4, y - 1.8), ("C", x + 2.6, y - 1.6, x + 2.8, y + 1, x + 2.4, y + 2), ("Z",)]))
+
+    def fore_leg(ph, near):
+        color = CC_COAT if near else CC_FAR
+        ahead, lift = foot_cycle(ph, stride, 4.5, duty)
+        shoulder = body(-14, 1)
+        foot = (shoulder[0] - 1.0 - ahead, GROUND - 2 - lift)
+        wrist = (foot[0] + 0.8 + 0.5 * lift, foot[1] - 3.2)
+        elbow = reach(shoulder, wrist, 13.0, 13.4, 1)
+        art.fill(color, capsule(shoulder, elbow, 5.2, 3.2) + capsule(elbow, wrist, 3.0, 2.0) + capsule(wrist, foot, 2.0, 1.9))
+        paw(foot, color)
+        # The blade: rooted along the back of the forearm above the paw, curving up and back to its point.
+        dx, dy = elbow[0] - wrist[0], elbow[1] - wrist[1]
+        arm = Frame(wrist, math.degrees(math.atan2(-dx, -dy)))
+        blade = [("M", 0.6, -2.0), ("C", 5.0, -3.0, 8.6, -7.6, 9.4, -15.0), ("C", 6.6, -11.4, 4.4, -9.8, 1.2, -9.2), ("Z",)]
+        art.fill(CC_BONE if near else CC_BONE_FAR, shape(arm, blade))
+        art.stroke(CC_BONE_EDGE, shape(arm, [("M", 1.6, -4.6), ("C", 5.0, -5.6, 7.4, -9, 8.8, -13.4)]), 0.5, 0.9 if near else 0.5)
+        if near:
+            art.stroke(CC_THORN, "".join(cluster(p, a, 2.6) for p, a in (
+                (ray(elbow, 100, 1.6), 50), (((elbow[0] + wrist[0]) / 2 - 1.2, (elbow[1] + wrist[1]) / 2), 45), (wrist, 50))), 0.45, 0.9)
+        return elbow, wrist
+
+    def hind_leg(ph, near):
+        color = CC_COAT if near else CC_FAR
+        ahead, lift = foot_cycle(ph, stride, 4.5, duty)
+        hip = body(15, 0)
+        foot = (hip[0] + 2.5 - ahead, GROUND - 2 - lift)
+        # The heel comes up as the foot trails behind, and stays up through the swing.
+        pitch = -24 - 1.6 * max(0.0, -ahead) - 3.0 * lift
+        hock = (foot[0] + 9.5 * math.sin(math.radians(-pitch)), foot[1] - 9.5 * math.cos(math.radians(-pitch)))
+        knee = reach(hip, hock, 13.0, 12.0, -1)
+        art.fill(color, capsule(hip, knee, 7.6, 4.2) + capsule(knee, hock, 3.8, 2.1) + capsule(hock, foot, 2.0, 1.9))
+        paw(foot, color)
+        if near:
+            art.stroke(CC_THORN, "".join(cluster(p, a, 2.6) for p, a in (
+                (ray(knee, 60, 1.0), -20), (((knee[0] + hock[0]) / 2, (knee[1] + hock[1]) / 2), -20), (hock, -35))), 0.45, 0.9)
+            art.fill(CC_THORN, edge_thorns([ray(hock, -90, 1.6), ray(knee, -90, 2.4)][::-1], 3, 2.8, 70, 0.8))
+        return knee, hock
+
+    fore_leg(phase + math.pi / 2, False)
+    hind_leg(phase + math.pi, False)
+
+    # The tail: jointed like a cholla, held up behind, with two branches off it. It sways a beat late.
+    sway = math.sin(phase - 0.8)
+
+    def limb_of(start, angle, steps, length, r, bend):
+        pts = [start]
+        for k in range(steps):
+            angle += bend + 2.2 * math.sin(phase - 0.9 - 0.5 * k)
+            pts.append(ray(pts[-1], angle, length))
+        return pts, angle, r
+
+    trunk = limb_of(body(21, -5), -122 + 4 * sway, 6, 5.8, 2.9, -8)
+    low = limb_of(trunk[0][2], -78 + 5 * sway, 3, 5.2, 2.3, -20)
+    high = limb_of(trunk[0][3], 112 + 5 * sway, 3, 5.0, 2.2, 18)
+    for pts, _, r in (low, high, trunk):
+        n = len(pts) - 1
+        art.fill(CC_COAT, "".join(capsule(pts[k], pts[k + 1], r - 0.18 * k, r - 0.18 * k - 0.3) for k in range(n)))
+        art.stroke(CC_DARK, "".join(segment(ray(pts[k], math.degrees(math.atan2(-(pts[k][0] - pts[k - 1][0]), pts[k][1] - pts[k - 1][1])) + 90, r * 0.6),
+                                            ray(pts[k], math.degrees(math.atan2(-(pts[k][0] - pts[k - 1][0]), pts[k][1] - pts[k - 1][1])) - 90, r * 0.6), 0, 1)
+                                    for k in range(1, n)), 0.5, 0.6)
+        for k in range(n):
+            (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+            way = math.degrees(math.atan2(-(x1 - x0), y1 - y0))
+            mid = ((x0 + x1) / 2, (y0 + y1) / 2)
+            for side in (-1, 1):
+                art.fill(CC_THORN, thorn(ray(mid, way + 90 * side, r * 0.75), way + 62 * side, 4.0, 0.9)
+                         + thorn(ray(pts[k + 1], way + 90 * side, r * 0.6), way + 50 * side, 3.4, 0.8))
+        tip_way = math.degrees(math.atan2(-(pts[-1][0] - pts[-2][0]), pts[-1][1] - pts[-2][1]))
+        art.fill(CC_THORN, "".join(thorn(pts[-1], tip_way + turn, 5.2, 0.9) for turn in (-26, 0, 26)))
+
+    # The body: a bobcat's, high at the rump, deep at the chest and tucked up at the flank.
+    scap = 0.7 + 0.7 * math.cos(phase - math.pi / 2)
+    back = curve(body, ((-20, -7), (-17, -10.5 - scap), (-12, -10.6 - scap), (-6, -9.2)), ((-6, -9.2), (2, -8), (10, -11), (17, -10.4)),
+                 ((17, -10.4), (22, -9.6), (24.5, -5), (23, 1)))
+    belly = [("C", 21, 6, 16, 7, 12, 5), ("C", 6, 3.6, 0, 5, -6, 7.4), ("C", -12, 9.4, -18, 8, -21, 4), ("C", -23, 1, -23, -4, -20, -7), ("Z",)]
+    art.fill(CC_THORN, edge_thorns(back, 25, 5.2, 38 + 90 - 58, 1.1))
+    art.fill(CC_COAT, "M" + "L".join(f"{f(x)},{f(y)}" for x, y in back) + shape(body, belly))
+    art.fill(CC_PALE, shape(body, [("M", 5, 4.2), ("C", 1, 4.6, -3, 6.0, -6, 7.2), ("C", -12, 9.2, -18, 7.8, -20.8, 4), ("C", -16, 5.6, -8, 5.8, 5, 4.2), ("Z",)]), 0.75)
+
+    # The head rolls as it walks: it's had a good deal to drink.
+    head = Frame(body(-25 + 0.6 * math.sin(phase), -10 + 0.9 * math.sin(phase + 0.7)), 2 + 5 * math.sin(phase + 0.4))
+
+    def ear(x, y, tilt, color, thorns, size):
+        e = Frame(head(x, y), tilt)
+        art.fill(thorns, "".join(thorn(e(bx, by), 180 - tilt_by + tilt, length * size, 1.1) for bx, by, tilt_by, length in (
+            (-2.2, -3.0, -20, 8.0), (-1.0, -5.4, -9, 10.5), (0.2, -6.4, 2, 12.0), (1.3, -4.6, 14, 10.0), (2.4, -2.2, 27, 7.5))))
+        art.fill(color, shape(e, [("M", -3.4, 0.8), ("C", -3, -3, -1.4, -6, 0.2, -7.6), ("C", 2, -5.6, 3.2, -2.6, 3.4, 1.0), ("Z",)]))
+        return e
+
+    ear(-4.6, -6.4, 10, CC_FAR, CC_THORN_FAR, 0.9)
+    # The neck, with a ruff of thorns.
+    art.fill(CC_COAT, poly([head(3, -6.5), body(-12, -10.4 - scap), body(-11, 5), body(-20.5, 5.5), head(-1.5, 6.2)]))
+    art.fill(CC_COAT, shape(head, [
+        ("M", 5.4, 0), ("C", 5.6, -5.4, 1.6, -8.6, -3.0, -8.4), ("C", -6.4, -8.2, -8.6, -6.2, -9.4, -3.4),
+        ("C", -11.0, -2.8, -12.8, -1.8, -13.2, -0.2), ("C", -13.5, 1.4, -12.8, 2.6, -11.8, 3.2), ("C", -10.8, 5.0, -8.4, 5.8, -5.6, 5.9),
+        ("C", -1, 6.6, 5, 5.4, 5.4, 0), ("Z",)]))
+    art.fill(CC_THORN, "".join(thorn(head(x, y), a, n, 1.0) for x, y, a, n in (
+        (-1.0, 5.4, -10, 5.0), (1.4, 5.0, -24, 5.8), (3.6, 3.8, -38, 6.2), (5.0, 1.8, -54, 6.2), (5.2, -0.8, -70, 5.8), (4.4, -3.6, -88, 5.4), (3.0, -5.8, -106, 5.0))))
+    near_ear = ear(-0.4, -6.6, -6, CC_COAT, CC_THORN, 1.0)
+    art.fill(CC_DARK, shape(near_ear, [("M", -1.8, 0.2), ("C", -1.6, -2.4, -0.8, -4.2, 0.1, -5.4), ("C", 1.0, -4, 1.6, -2, 1.7, 0.2), ("Z",)]), 0.7)
+    # The face: a pale muzzle and cheek, the nose, the mouth turned up at its corner, and thorns for whiskers.
+    art.fill(CC_PALE, shape(head, [("M", -9.6, -1.6), ("C", -11.6, -1.6, -13.2, -0.4, -13.0, 1.0), ("C", -12.8, 2.6, -11.6, 3.4, -10.8, 4.0),
+                                   ("C", -9, 5.4, -6.4, 5.2, -5.8, 3.0), ("C", -5.6, 0.6, -7.4, -1.4, -9.6, -1.6), ("Z",)]), 0.9)
+    art.fill(CC_NOSE, shape(head, [("M", -13.4, -0.9), ("L", -11.4, -1.5), ("L", -11.9, 0.5), ("L", -13.3, 0.4), ("Z",)]))
+    art.stroke(CC_DARK, shape(head, [("M", -12.6, 0.6), ("C", -12.2, 2.4, -9.6, 3.2, -7.2, 1.2)])
+               + shape(head, [("M", -1.8, -7.6), ("C", -2.6, -6.6, -3, -5.8, -3.2, -4.8)]) + shape(head, [("M", -4.2, -7.8), ("C", -4.8, -7, -5.2, -6.4, -5.4, -5.6)])
+               + shape(head, [("M", -3.6, -1.2), ("C", -2, 0, 0, 0.4, 1.8, 0.2)]) + shape(head, [("M", -4.2, 1.4), ("C", -2.6, 2.6, -0.8, 3, 1, 2.8)]), 0.6, 0.85)
+    art.fill(CC_BONE, poly([head(-11.6, 2.3), head(-11.0, 4.4), head(-10.4, 2.8)]))
+    art.stroke(CC_THORN, "".join(segment(head(-9.4, 1.0 + 0.6 * k), head(-3.4 + 0.4 * k, -0.2 + 2.4 * k), 0, 1) for k in range(3)), 0.4, 0.95)
+
+    # Thorn clusters in rows over the coat.
+    def coat_cluster(x, y, turn, size=3.0):
+        return cluster(body(x, y), turn, size)
+
+    rows = [(-17 + 5.4 * k + 2.7 * (row % 2), -6.6 + 3.9 * row + 1.1 * math.sin(k * 4.1 + 2.3 * row)) for row in range(3) for k in range(8)]
+    fur = "".join(coat_cluster(x, y, -66 + 22 * math.sin(k * 2.3), 2.5 + 0.5 * math.sin(k * 1.7)) for k, (x, y) in enumerate(rows) if x < 22)
+
+    fe, fw = fore_leg(phase - math.pi / 2, True)
+    hk, hh = hind_leg(phase, True)
+    art.stroke(CC_DARK, shape(body, [("M", 8.5, -5), ("C", 6.4, 0, 7, 5, 10, 8.4)]) + shape(body, [("M", -9.6, -5), ("C", -7.8, -1, -8.2, 3, -10, 6)]), 0.7, 0.55)
+    art.stroke(CC_THORN, fur, 0.5, 0.9)
+    art.stroke(CC_BONE, "".join([
+        "M" + "L".join(f"{f(x)},{f(y)}" for x, y in back[2:24]),
+        shape(head, [("M", -4.6, -8.1), ("C", -7, -7.4, -8.6, -5.6, -9.3, -3.6)]),
+        side_stroke(hk, hh, 2.9, 0.1, 0.8, -1, inset=0.7),
+        side_stroke(fe, fw, 2.5, 0.1, 0.8, -1, inset=0.7),
+    ]), 0.6, 0.45)
+    # A heavy-lidded eye.
+    eyes(art, CC_EYE, [head(-7.2, -3.0)], 1.9, 0.95)
+    art.fill(CC_DARK, circle(head(-7.4, -2.9), 0.4))
+    art.stroke(CC_DARK, shape(head, [("M", -8.9, -3.5), ("C", -8, -4.4, -6.6, -4.4, -5.4, -3.3)]), 0.7)
+    return art
+
+
+# ---- Northfield Pigman -------------------------------------------------------------------------------
+# Vermont's half-man, half-pig, as the 1971 reports have it: a naked man's body of ordinary height, covered
+# in thin white hair, with a boar's face, beady eyes and hands that are neither a man's nor a pig's, ending in
+# long claws. The prints were cloven, so a man's legs come down to trotters. The skin shows pink where the hair
+# is thin: the face, the hands, the paunch and the shins. A hunched, heavy shamble with the head pushed forward.
+
+PIG_HAIR = "#C6BEB1"
+PIG_HAIR_FAR = "#948B81"
+PIG_LOCK = "#E4DED2"
+PIG_SKIN = "#BD9488"
+PIG_SKIN_FAR = "#8C6F67"
+PIG_DETAIL = "#7B6158"
+PIG_MOON = "#F3EEE3"
+PIG_HOOF = "#352C28"
+PIG_CLAW = "#4A3F38"
+PIG_TUSK = "#E6DDC6"
+
+
+def northfield_pigman(phase):
+    thigh, shin = 21.0, 20.5
+    stride, lift, duty = 32.0, 5.5, 0.6
+    hip = (54.0, 55.0 - 0.9 * math.cos(2 * phase))
+
+    def leg(ph):
+        fx, up = foot_cycle(ph, stride, lift, duty)
+        swing = up / lift
+        trail = max(0.0, -fx) / (stride / 2)
+        sole = (hip[0] - 1.0 - fx, GROUND - up)
+        hoof = Frame(sole, 34 * swing)
+        ankle = hoof(1.0 + 0.6 * trail, -4.6)
+        return reach(hip, ankle, thigh, shin, bend=-1), ankle, hoof
+
+    near_leg, far_leg = leg(phase), leg(phase + math.pi)
+
+    rock = 1.4 * math.sin(2 * phase)
+    torso = Frame(hip, 15 + rock)
+    shoulder = torso(0.5, -24)
+    nod = 2.4 * math.sin(2 * phase + 0.8)
+    head = Frame(torso(-8.5, -29.5), 10 + nod)
+
+    def arm(ph):
+        s = math.cos(ph)
+        fwd = max(0.0, s)
+        upper = 2 + 19 * s
+        elbow = ray(shoulder, upper, 15.5)
+        lower = upper + 13 + 15 * fwd
+        wrist = ray(elbow, lower, 14.5)
+        palm = lower + 6 + 8 * fwd
+        return elbow, wrist, ray(wrist, palm, 4.0), palm
+
+    # Each arm swings with the opposite leg.
+    near_arm, far_arm = arm(phase + math.pi), arm(phase)
+    art = Art()
+
+    def locks(p, q, r1, r2, count, side, length, t0=0.15, t1=0.9):
+        """Thin, pointed wisps off one edge of a tapered limb p→q, rooted inside its edge."""
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        n = math.hypot(dx, dy) or 1e-6
+        ux, uy = dx / n, dy / n
+        nx, ny = uy * side, -ux * side
+        out = ""
+        for i in range(count):
+            t = t0 + (t1 - t0) * i / max(1, count - 1)
+            r = r1 + (r2 - r1) * t - 1.2
+            bx, by = p[0] + dx * t + nx * r, p[1] + dy * t + ny * r
+            ln = length * (0.75 + 0.35 * ((i * 5) % 3) / 2) + 1.2
+            tx, ty = ux * 0.8 + nx * 0.7, uy * 0.8 + ny * 0.7 + 0.35 + 0.08 * math.sin(phase + i)
+            m = math.hypot(tx, ty) or 1e-6
+            out += poly([(bx - ux * 0.9, by - uy * 0.9), (bx + tx / m * ln, by + ty / m * ln), (bx + ux * 0.9, by + uy * 0.9)])
+        return out
+
+    def cuff(at, p, q, r, length):
+        """A ragged edge of hair across a limb p→q at a point on it, where the coat gives out over bare skin."""
+        way = math.degrees(math.atan2(-(q[0] - p[0]), q[1] - p[1]))
+        out = ""
+        for i, s in enumerate((-0.75, -0.28, 0.22, 0.7)):
+            base = ray(at, way + 90, r * s)
+            tip = ray(base, way + 10 * s, length + 1.6 * ((i * 3) % 4) / 3)
+            out += poly([ray(base, way + 90, r * 0.36), tip, ray(base, way - 90, r * 0.36)])
+        return out
+
+    def leg_parts(l, near):
+        knee, ankle, hoof = l
+        hair, skin = (PIG_HAIR, PIG_SKIN) if near else (PIG_HAIR_FAR, PIG_SKIN_FAR)
+        calf = (knee[0] + (ankle[0] - knee[0]) * 0.34 + 1.3, knee[1] + (ankle[1] - knee[1]) * 0.34)
+        # The shin's bare skin first, with the hair thinning out over it below the knee.
+        art.fill(skin, capsule(knee, ankle, 4.0, 2.3) + capsule(calf, ankle, 4.0, 2.2) + capsule(ankle, hoof(0.1, -2.6), 2.3, 2.5))
+        art.fill(hair, capsule(hip, knee, 7.6, 4.8) + capsule(knee, calf, 4.6, 4.2))
+        art.fill(hair, locks(hip, knee, 7.6, 4.8, 5, 1, 2.2, 0.3, 0.95) + locks(knee, ankle, 4.6, 2.4, 5, 1, 2.0, 0.1, 0.8)
+                 + locks(knee, ankle, 4.2, 2.4, 3, -1, 1.4, 0.15, 0.55) + cuff(calf, knee, ankle, 3.9, 6.0))
+        # A trotter: two toes with a cleft between them, and a dewclaw up behind.
+        art.fill(PIG_HOOF, shape(hoof, [("M", 2.9, 0), ("L", -3.4, 0), ("C", -3.2, -1.8, -2.6, -3, -1.9, -3.7), ("L", 2.3, -3.7), ("Z",)]))
+        art.fill(PIG_HOOF, shape(hoof, [("M", 2.0, -4.4), ("L", 4.0, -2.5), ("L", 2.2, -3.0), ("Z",)]))
+        art.stroke(skin, shape(hoof, [("M", -0.6, -3.1), ("L", -1.1, 0)]), 0.6)
+        if near:
+            art.stroke(PIG_MOON, side_stroke(hip, knee, 5.2, 0.45, 0.9, -1), 0.7, 0.4)
+
+    def arm_parts(a, near):
+        elbow, wrist, hand, palm = a
+        hair, skin = (PIG_HAIR, PIG_SKIN) if near else (PIG_HAIR_FAR, PIG_SKIN_FAR)
+        fingers = claws = ""
+        for d in (-26, -4, 18):
+            knuckle = ray(ray(hand, palm + d, 0.8), palm + d, 2.4)
+            tip = ray(knuckle, palm + d + 22, 1.8)
+            fingers += capsule(hand, knuckle, 1.2, 1.0) + capsule(knuckle, tip, 1.0, 0.8)
+            base = palm + d + 34
+            claws += poly([ray(tip, base - 90, 0.75), ray(tip, base + 8, 4.4), ray(tip, base + 90, 0.75)])
+        if near:
+            # A dark rim, so the arm stands out where it crosses the body.
+            art.stroke(PIG_DETAIL, side_stroke(shoulder, elbow, 4.4, 0.45, 1, 1, inset=0), 0.9, 0.45)
+            art.stroke(PIG_DETAIL, capsule(elbow, wrist, 3.9, 2.6) + capsule(wrist, hand, 2.5, 2.4) + fingers, 0.9, 0.45)
+        art.fill(PIG_CLAW, claws)
+        art.fill(skin, capsule(wrist, hand, 2.5, 2.4) + fingers)
+        art.fill(hair, capsule(shoulder, elbow, 5.4, 4.0) + capsule(elbow, wrist, 3.9, 2.6))
+        art.fill(hair, locks(shoulder, elbow, 5.4, 4.0, 4, 1, 2.0, 0.35, 0.95) + locks(elbow, wrist, 3.9, 2.6, 5, 1, 2.2, 0.1, 1.0)
+                 + cuff(wrist, elbow, wrist, 2.4, 4.0))
+        if near:
+            art.stroke(PIG_LOCK, tufts(shoulder, elbow, 2.6, 3, side=1, length=2.4) + tufts(elbow, wrist, 1.6, 3, side=1, length=2.2), 0.5, 0.8)
+            art.stroke(PIG_MOON, side_stroke(shoulder, elbow, 4.4, 0.3, 0.9, -1), 0.7, 0.4)
+
+    arm_parts(far_arm, False)
+    leg_parts(far_leg, False)
+
+    # The trunk: a man's, round-shouldered, with a paunch hanging over the hips.
+    art.fill(PIG_HAIR, shape(torso, [
+        ("M", 7.2, 3), ("C", 9.4, -3, 8.2, -8, 9.2, -14), ("C", 10.4, -21, 9.6, -28, 4, -31.5),
+        ("C", 0, -34, -6, -33, -9, -29), ("C", -12, -24.5, -11.4, -20, -10.8, -17),
+        ("C", -13.6, -12, -14, -5.5, -10.4, -1.4), ("C", -8, 1.6, -6.4, 3.4, -4.4, 5), ("Z",),
+    ]))
+    # Pink skin showing through down the paunch.
+    art.fill(PIG_SKIN, shape(torso, [
+        ("M", -10.6, -15), ("C", -13.2, -11, -13.4, -5.6, -10.2, -2), ("C", -7.6, -2.6, -6.4, -6, -7, -9.6), ("C", -7.4, -12.4, -8.8, -14.4, -10.6, -15), ("Z",),
+    ]), 0.75)
+    # Bristles standing along the spine, longest over the shoulders, and wisps under the chest and the paunch.
+    ridge = ""
+    for i, (x, y) in enumerate(((1.0, -32.6), (3.6, -31.4), (6.2, -29.6), (8.0, -27.0), (9.1, -24.0), (9.5, -20.6), (9.2, -17.2), (8.8, -13.8), (8.4, -10.4), (8.5, -7.0))):
+        ln = 4.2 - 0.26 * i + 0.5 * ((i * 7) % 3)
+        ridge += poly([torso(x - 1.6, y - 0.9), torso(x + 0.62 * ln, y - 0.5 * ln + 0.35 * i + 0.25 * math.sin(phase + i)), torso(x - 1.0, y + 1.5)])
+    for x, y in ((-10.6, -21.5), (-10.4, -18.6), (-9.0, -1.6), (-7.0, 1.0)):
+        ridge += poly([torso(x + 1.2, y - 1.0), torso(x - 1.5, y + 2.2), torso(x + 1.5, y + 1.0)])
+    art.fill(PIG_HAIR, ridge)
+
+    # The far ear, then a thick neck and a boar's head: a steep brow, a dished face, and a long snout cut off flat.
+    art.fill(PIG_SKIN_FAR, shape(head, [("M", -5.4, -7.4), ("C", -7.6, -11, -9.4, -13, -11.4, -13.6), ("C", -11.2, -10.2, -9.8, -7.4, -7.4, -5.6), ("Z",)]))
+    art.fill(PIG_HAIR, poly([torso(5.5, -31), head(4.2, -6.4), head(-2.4, 6.6), torso(-11, -23.5)]))
+    art.fill(PIG_SKIN, shape(head, [
+        ("M", 5.4, -1), ("C", 5.2, -6.6, 1.8, -9.8, -2.8, -9.4), ("C", -6.6, -9, -8.8, -6.8, -10.2, -4.2),
+        ("C", -11.6, -2.6, -14.2, -2.4, -17.2, -2.8), ("L", -18.6, -3.4), ("C", -20, -1.8, -20, 1.8, -18.8, 3.4),
+        ("L", -16.8, 3.2), ("C", -14.6, 4.6, -11.2, 6.2, -7.4, 7.4), ("C", -2.4, 8.8, 4.4, 6.6, 5.4, -1), ("Z",),
+    ]))
+    # White hair over the crown and down the jowl, leaving the face bare.
+    art.fill(PIG_HAIR, shape(head, [
+        ("M", 5.8, -1), ("C", 5.6, -7, 1.8, -10.4, -3, -9.8), ("L", -6.4, -8.4), ("L", -3.8, -7.2), ("L", -4.6, -5.0), ("L", -1.6, -4.6), ("L", -2.6, -1.4),
+        ("L", -0.4, 0), ("L", -2.8, 2.8), ("L", -1.4, 3.6), ("L", -5.8, 7.2), ("C", -1, 9.2, 5.2, 6.8, 5.8, -1), ("Z",),
+    ]))
+    for x, y in ((-6.6, 7.0), (-4.0, 7.8), (-1.2, 7.8)):
+        art.fill(PIG_HAIR, poly([head(x - 1.1, y - 1.0), head(x + 0.8, y + 3.2), head(x + 1.3, y - 0.8)]))
+    # The snout's flat disc, its nostril, the mouth, and a short tusk turned up over the lip.
+    art.fill(PIG_DETAIL, shape(head, [("M", -18.4, -3.6), ("C", -20.4, -2, -20.4, 2, -18.8, 3.6), ("C", -17.6, 2, -17.4, -2, -18.4, -3.6), ("Z",)]), 0.55)
+    art.fill(PIG_HOOF, circle(head(-19.1, -0.5), 0.75), 0.9)
+    art.stroke(PIG_DETAIL, "".join([
+        shape(head, [("M", -16.8, 3.0), ("C", -13.6, 2.6, -10.8, 3.8, -7.4, 2.6)]),
+        shape(head, [("M", -16.0, -2.2), ("C", -15.4, -1.2, -15.4, -0.2, -15.8, 0.6)]),
+        shape(head, [("M", -13.6, -2.2), ("C", -13.0, -1.2, -13.0, -0.4, -13.4, 0.4)]),
+    ]), 0.6, 0.85)
+    art.fill(PIG_TUSK, shape(head, [("M", -13.4, 3.4), ("C", -14.2, 2, -14.4, 0.8, -14.0, -0.8), ("C", -12.8, 0.4, -12, 1.8, -11.8, 3.5), ("Z",)]))
+    # The near ear: big and pointed, tipped forward over the brow, and flicking as it walks.
+    ear = Frame(head(-1.4, -7.4), 10 + 1.5 * nod)
+    art.fill(PIG_SKIN, shape(ear, [("M", 2.8, 0.6), ("C", 3.2, -4, 1, -7.6, -4.6, -9.8), ("C", -5.6, -5.6, -4.8, -1.8, -2.4, 1.2), ("Z",)]))
+    art.fill(PIG_DETAIL, shape(ear, [("M", 1.0, -0.4), ("C", 1, -3.6, -0.6, -6.2, -3.8, -8), ("C", -4.2, -5, -3.4, -2, -1.6, 0.2), ("Z",)]), 0.55)
+
+    art.stroke(PIG_LOCK, "".join(
+        shape(torso, [("M", x, y), ("L", x + 1.0, y + 3.0)])
+        for x, y in ((-5, -27), (4.6, -27), (6.2, -22), (-7.6, -22), (5.8, -16), (-4.6, -16), (2.6, -10), (6.2, -9), (-2.8, -7), (3.8, -3), (-5, -2))
+    ), 0.6, 0.85)
+    art.stroke(PIG_MOON, "".join([
+        shape(head, [("M", -4.6, -8.9), ("C", -7.4, -8, -9, -6.4, -10.2, -4.2), ("C", -11.6, -2.6, -14.2, -2.4, -17.2, -2.8)]),
+        shape(ear, [("M", -2.6, 0.4), ("C", -4.6, -2.4, -5.2, -5.6, -4.5, -9)]),
+        shape(torso, [("M", -12.6, -11), ("C", -13.4, -7, -12.4, -3.6, -10.2, -1.4)]),
+    ]), 0.7, 0.55)
+    # A small, beady eye under a heavy brow.
+    art.stroke(PIG_DETAIL, shape(head, [("M", -9.6, -4.8), ("L", -6.0, -5.2)]), 0.9)
+    eyes(art, "#E8A850", [head(-7.9, -3.5)], 1.6, 0.65)
+
+    leg_parts(near_leg, True)
+    arm_parts(near_arm, True)
+    return art
+
+
 # ---- Dogman -------------------------------------------------------------------------------------
 # A wolf's head on a man's body, seven feet tall. It walks upright with a forward stoop on a dog's
 # hind legs: the thigh forward to the knee, the shin back to a high heel, then a long foot down to the
@@ -8157,6 +8535,8 @@ CREATURES = {
     "van_meter_visitor": (van_meter_visitor, "fly", "The Van Meter Visitor: a gaunt, sinewy man's body, long arms and clawed fingers, great bat wings on its back, a huge hooked beak, a blunt horn shining a light from its forehead, and three-toed feet."),
     "flying_serpent": (flying_serpent, "fly", "The Flying Serpent, side-on: a great wingless snake writhing through the air, glistening bronze-green scales, a pale belly, bulging eyes and a flicking forked tongue."),
     "stansbury_monster": (stansbury_monster, "fly", "The Stansbury Island Monster, side-on: an alligator's head with saw-edged teeth and glowing eyes, great bat wings and a short, forked fish's tail, crusted in salt that glitters in rainbow colors."),
+    "cactus_cat": (cactus_cat, "walk", "The Cactus Cat: a bobcat-sized, grey-green cat with thorns for hair, long stiff thorns on its ears, curved blades of bone on its forearms and a forked tail like a branch of cholla, rolling home a little drunk."),
+    "northfield_pigman": (northfield_pigman, "walk", "The Northfield Pigman: a naked man's body covered in thin white hair, with a boar's head, beady eyes and small tusks, long claws on its hands and cloven trotters for feet, shambling along hunched."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),

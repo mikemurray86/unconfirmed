@@ -83,6 +83,9 @@ internal const val SKETCH_MELON = "melon"
 /** A long snake up in the air, its body bent in waves: the Flying Serpent. */
 internal const val SKETCH_SERPENT = "serpent"
 
+/** A man-shaped figure with a pig's ears and a flat, round snout: the Northfield Pigman. */
+internal const val SKETCH_PIG = "pig"
+
 internal const val SAMPLE_HAIR = "hair"
 internal const val SAMPLE_SLIME = "slime"
 internal const val SAMPLE_FEATHER = "feather"
@@ -97,6 +100,9 @@ internal const val SAMPLE_QUILL = "quill"
 
 /** A flake of salt crust with a rainbow sheen: the Stansbury Island Monster. */
 internal const val SAMPLE_SALT = "salt"
+
+/** A stiff, pale thorn with a root like a hair's: the Cactus Cat. */
+internal const val SAMPLE_THORN = "thorn"
 
 internal fun traits(prints: String, call: String, cam: String, sketch: String, sample: String) = mapOf(
     ClueType.FOOTPRINTS to prints,

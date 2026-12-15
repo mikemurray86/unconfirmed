@@ -421,7 +421,7 @@ class GameRulesTest {
             local("TX"),
         )
         assertEquals(
-            setOf("Red Ghost", "Mogollon Monster", "Winged Monster", "Chupacabra", "Tommyknocker"),
+            setOf("Red Ghost", "Cactus Cat", "Mogollon Monster", "Winged Monster", "Chupacabra", "Tommyknocker"),
             local("AZ"),
         )
         assertEquals(
@@ -467,6 +467,10 @@ class GameRulesTest {
         assertEquals(
             setOf("Specter Moose", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),
             local("ME"),
+        )
+        assertEquals(
+            setOf("Northfield Pigman", "Bigfoot", "Champ", "Black Panther", "Hidebehind"),
+            local("VT"),
         )
         assertEquals(
             setOf(
