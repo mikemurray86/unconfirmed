@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -80,6 +81,7 @@ private const val FROG = "frog"
 private const val SPIDER = "spider"
 private const val PENGUIN = "penguin"
 private const val MELON = "melon"
+private const val SERPENT = "serpent"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
 private const val SLIME = "slime"
@@ -188,6 +190,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         FROG -> "A pencil sketch of an upright figure with a wide, flat frog's head and bulging eyes"
         SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
         PENGUIN -> "A pencil sketch of a fat bird standing upright, with flippers for wings"
+        SERPENT -> "A pencil sketch of a long snake up in the air, its body bent in waves"
         MELON -> "A pencil sketch of a thin little figure with a huge, melon-shaped head and two big round eyes"
         else -> "A pencil sketch"
     }
@@ -1246,6 +1249,7 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
             drawCircle(Graphite, box.width * 0.035f, Offset(box.left + box.width * 0.33f, box.top + box.height * 0.10f))
         }
         MELON -> sketchMelon(area)
+        SERPENT -> sketchSerpent(area)
         FROG -> {
             val box = fit(FROG_MAN, area)
             val x = { f: Float -> box.left + box.width * f }
@@ -1326,6 +1330,63 @@ private fun DrawScope.sketchHoop(area: Rect) {
             cap = StrokeCap.Round,
         )
     }
+}
+
+/**
+ * A long snake up in the air: its body runs in waves from a blunt head down to a thin tail, with
+ * clouds round it and the treetops small along the bottom of the page.
+ */
+private fun DrawScope.sketchSerpent(area: Rect) {
+    val thick = area.height * 0.06f
+    val steps = 60
+    val left = area.left + area.width * 0.14f
+    val span = area.width * 0.82f
+    val middle = area.top + area.height * 0.42f
+    val spine = (0..steps).map { k ->
+        val f = k / steps.toFloat()
+        // The bends grow from the neck back.
+        val swing = area.height * (0.05f + 0.1f * minOf(1f, f * 2f))
+        Offset(left + span * f, middle + swing * sin(f * 3.6f * PI.toFloat()))
+    }
+    val upper = mutableListOf<Offset>()
+    val lower = mutableListOf<Offset>()
+    spine.forEachIndexed { k, p ->
+        val along = spine[minOf(steps, k + 1)] - spine[maxOf(0, k - 1)]
+        val length = hypot(along.x, along.y)
+        val f = k / steps.toFloat()
+        val half = thick * (0.7f + 0.3f * minOf(1f, f * 4f)) * (1f - f.pow(3)) + thick * 0.06f
+        val across = Offset(along.y / length, -along.x / length) * half
+        upper += p + across
+        lower += p - across
+    }
+    val body = Path().apply {
+        (upper + lower.reversed()).forEachIndexed { k, p -> if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+        close()
+    }
+    val neck = spine.first()
+    val skull = Rect(neck + Offset(-thick * 2.7f, -thick * 1.3f), Size(thick * 3.4f, thick * 2.3f))
+    val head = Path().apply { addOval(skull) }
+    pencil(Path.combine(PathOperation.Union, body, head))
+    drawCircle(Graphite, thick * 0.26f, neck + Offset(-thick * 1.4f, -thick * 0.5f))
+
+    val line = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // A cloud above and one below, each a row of bumps on a flat base.
+    for ((x, y) in listOf(0.62f to 0.1f, 0.2f to 0.72f)) {
+        val bump = area.width * 0.06f
+        val cloud = Path().apply {
+            moveTo(area.left + area.width * x, area.top + area.height * y)
+            repeat(3) { relativeQuadraticTo(bump / 2, -bump * 1.1f, bump, 0f) }
+            close()
+        }
+        drawPath(cloud, Graphite.copy(alpha = 0.6f), style = line)
+    }
+    // Treetops, far below.
+    val tree = area.width / 14
+    val woods = Path().apply {
+        moveTo(area.left, area.bottom)
+        repeat(14) { k -> relativeQuadraticTo(tree / 2, -tree * (0.7f + 0.35f * (k % 3)), tree, 0f) }
+    }
+    drawPath(woods, Graphite.copy(alpha = 0.7f), style = line)
 }
 
 /**

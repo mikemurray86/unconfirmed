@@ -3095,6 +3095,123 @@ def van_meter_visitor(phase):
     return art
 
 
+# ---- Flying serpent -------------------------------------------------------------------------------
+# The great writhing serpent of Bedford, Iowa, in 1887: as much as a foot wide, with glistening scales,
+# a forked tongue and big protruding eyes, and no wings. It swims through the air like a snake through
+# water. Bends run down the body from the neck to the tail, wider as they go, while the head leads
+# steadily. The reports give no colour, so the bronze-green is ours.
+
+FS_COAT = "#46503A"
+FS_SADDLE = "#2B3226"
+FS_BELLY = "#9C9470"
+FS_SCALE = "#222820"
+FS_GLINT = "#C9CFA8"
+FS_MOUTH = "#1B1512"
+FS_TONGUE = "#A5403A"
+FS_EYE = "#E8C24A"
+
+
+def flying_serpent(phase):
+    art = Art()
+    n = 120
+    length = 120.0
+    step = length / n
+
+    def heading(s):
+        # How far the body is turned from level at s, 0 at the neck and 1 at the tail's tip, in radians.
+        return math.radians(24 + 54 * smooth(0.0, 0.4, s)) * math.sin(2 * math.pi * 1.9 * s - phase)
+
+    pts = [(0.0, 0.0)]
+    for k in range(n):
+        a = heading((k + 0.5) / n)
+        pts.append((pts[-1][0] + math.cos(a) * step, pts[-1][1] + math.sin(a) * step))
+    # Its weight hangs level in the air, so the bends move through it and it doesn't bob about.
+    mx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
+    my = sum(p[1] for p in pts) / len(pts)
+    pts = [(x - mx + 57.5, y - my + 74.0) for x, y in pts]
+
+    def radius(k):
+        s = k / n
+        return (2.5 + 1.5 * smooth(0.0, 0.3, s)) * (1 - smooth(0.42, 1.0, s)) + 0.25
+
+    def normal(k):
+        # The unit normal at point k, on the snake's back.
+        (ax, ay), (bx, by) = pts[max(0, k - 1)], pts[min(n, k + 1)]
+        d = math.hypot(bx - ax, by - ay) or 1e-6
+        return (by - ay) / d, -(bx - ax) / d
+
+    def at(k, across):
+        # A point on the body: across runs from 1 on its back to -1 on its belly.
+        nx, ny = normal(k)
+        r = radius(k) * across
+        return pts[k][0] + nx * r, pts[k][1] + ny * r
+
+    def line(points):
+        return "M" + "L".join(f"{f(x)},{f(y)}" for x, y in points)
+
+    def band(k0, k1, high, low):
+        ks = range(k0, k1 + 1)
+        return poly([at(k, high) for k in ks] + [at(k, low) for k in reversed(ks)])
+
+    art.fill(FS_COAT, band(0, n, 1.0, -1.0))
+    # The pale belly, crossed by its broad plates.
+    art.fill(FS_BELLY, band(0, n - 6, -0.5, -1.0), 0.85)
+    art.stroke(FS_SCALE, "".join(line([at(k, -0.52), at(k, -0.95)]) for k in range(2, n - 12, 2)), 0.35, 0.6)
+    # Dark saddles over the back.
+    saddles = ""
+    for k in range(5, n - 10, 8):
+        edge = [(k + j, 1.0) for j in range(6)]
+        saddles += poly([at(*p) for p in edge + [(k + 4, 0.35), (k + 3, 0.2), (k + 2, 0.2), (k + 1, 0.35)]])
+    art.fill(FS_SADDLE, saddles, 0.85)
+    # Rows of scales, each a little chevron, pointing back towards the tail.
+    scales = ""
+    for row, across in enumerate((0.62, 0.2, -0.22)):
+        for k in range(2 + row % 2, n - 16, 2):
+            scales += line([at(k, across + 0.2), at(k + 1, across), at(k, across - 0.2)])
+    art.stroke(FS_SCALE, scales, 0.35, 0.65)
+    # Glistening: moonlight from the upper left catches the back where it turns that way, so the shine
+    # slides along the body as it writhes.
+    for k in range(0, n - 8, 2):
+        nx, ny = normal(k + 1)
+        shine = max(0.0, -0.55 * nx - 0.84 * ny)
+        if shine > 0.45:
+            art.fill(MOON, band(k, k + 2, 0.94, 0.76), round(0.65 * shine ** 2, 2))
+        if shine > 0.86 and k % 6 == 0:
+            art.fill(FS_GLINT, circle(at(k + 1, 0.4), 0.38), 0.9)
+
+    # The head carries on from the neck, held nearer level than the body behind it.
+    tilt = math.degrees(heading(0.0))
+    neck = pts[0]
+    head = Frame(neck, -0.55 * tilt)
+    # The tongue flicks out twice in each cycle, its fork quivering.
+    flick = max(0.0, math.sin(2 * phase + 0.9)) ** 0.6
+    if flick > 0.1:
+        root, fork = head(-9.6, 1.1), head(-9.6 - 3.6 * flick, 1.5)
+        wave = 0.5 * math.sin(6 * phase)
+        tips = [head(-9.6 - 6.4 * flick, 1.5 + side * 1.2 * flick + wave) for side in (-1, 1)]
+        art.stroke(FS_TONGUE, line([root, fork]) + "".join(line([fork, tip]) for tip in tips), 0.6)
+    # A snake's wedge of a head: broad at the jaw, pinched at the neck, blunt at the snout.
+    art.fill(FS_COAT, shape(head, [
+        ("M", 2.4, -2.4), ("C", 0.4, -3.0, -1.6, -4.1, -4.0, -3.8), ("C", -6.6, -3.4, -8.8, -2.0, -10.2, -0.7),
+        ("C", -10.8, 0.1, -10.5, 1.0, -9.6, 1.4), ("C", -7.0, 2.4, -4.2, 3.6, -1.8, 3.7),
+        ("C", 0.2, 3.7, 1.4, 2.8, 2.4, 2.4), ("Z",)]))
+    art.fill(FS_BELLY, shape(head, [
+        ("M", -9.4, 1.5), ("C", -6.8, 1.7, -4.0, 2.2, -1.6, 2.3), ("C", -0.4, 2.3, 1.2, 2.0, 2.4, 1.4),
+        ("L", 2.4, 2.4), ("C", 1.4, 2.8, 0.2, 3.7, -1.8, 3.7), ("C", -4.2, 3.6, -7.0, 2.4, -9.4, 1.5), ("Z",)]), 0.85)
+    art.stroke(FS_MOUTH, shape(head, [("M", -10.1, 1.0), ("C", -7.2, 1.3, -4.0, 1.9, -1.4, 1.5)])
+               + shape(head, [("M", -9.3, -0.5), ("L", -8.9, -0.3)]), 0.5, 0.9)
+    # A dark stripe back from the eye.
+    art.stroke(FS_SADDLE, shape(head, [("M", -3.4, -1.6), ("C", -1.6, -0.9, 0.4, -0.7, 2.6, -0.8)]), 1.0, 0.85)
+    art.stroke(MOON, shape(head, [("M", 1.6, -2.4), ("C", 0.0, -2.8, -1.0, -3.3, -2.4, -3.5)])
+               + shape(head, [("M", -6.8, -2.9), ("C", -8.2, -2.2, -9.2, -1.4, -9.9, -0.7)]), 0.6, 0.6)
+    # The eye stands out from the skull, bulging above the line of the brow.
+    eye = head(-4.6, -3.0)
+    art.fill(FS_SADDLE, circle(eye, 2.0))
+    eyes(art, FS_EYE, [eye], 2.7, 1.45)
+    art.fill(FS_MOUTH, capsule(head(-4.8, -4.0), head(-4.8, -2.0), 0.32, 0.32))
+    return art
+
+
 # ---- Hoop snake ---------------------------------------------------------------------------------
 # A snake with its tail in its mouth, rolling along like a wheel. One full stride is one turn, so
 # the stride is the hoop's circumference. Bands round the body and the head turning over show the roll.
@@ -7845,6 +7962,7 @@ CREATURES = {
     "dogman": (dogman, "walk", "Dogman: a wolf's head on a man's body, stooped and upright on a dog's hind legs."),
     "rougarou": (rougarou, "walk", "Rougarou: a burly man with a wolf's head, red eyes and a shaggy mane, in ragged trousers."),
     "van_meter_visitor": (van_meter_visitor, "fly", "The Van Meter Visitor: a gaunt, sinewy man's body, long arms and clawed fingers, great bat wings on its back, a huge hooked beak, a blunt horn shining a light from its forehead, and three-toed feet."),
+    "flying_serpent": (flying_serpent, "fly", "The Flying Serpent, side-on: a great wingless snake writhing through the air, glistening bronze-green scales, a pale belly, bulging eyes and a flicking forked tongue."),
     "hoop_snake": (hoop_snake, "walk", "A hoop snake rolling along with its tail in its mouth."),
     "hidebehind": (hidebehind, "stand", "A Hidebehind leaning out from behind a dead snag, and drawing back."),
     "tommyknocker": (tommyknocker, "walk", "A Tommyknocker: a little bearded miner with a pick and a swinging lantern."),

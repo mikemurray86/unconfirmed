@@ -137,6 +137,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "pukwudgie",
         // It carries a light of its own, and comes to look at another.
         "van-meter-visitor",
+        // Told of hanging over a steamboat as it came in to land.
+        "flying-serpent",
     )
     add(
         Lure.WHISTLE,

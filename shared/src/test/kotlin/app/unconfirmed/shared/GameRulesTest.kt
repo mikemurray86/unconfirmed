@@ -453,8 +453,12 @@ class GameRulesTest {
             local("RI"),
         )
         assertEquals(
-            setOf("Van Meter Visitor", "Bigfoot", "Thunderbird", "Black Panther", "Hoop Snake"),
+            setOf("Van Meter Visitor", "Flying Serpent", "Bigfoot", "Thunderbird", "Black Panther", "Hoop Snake"),
             local("IA"),
+        )
+        assertEquals(
+            setOf("Flying Serpent", "Bigfoot", "Thunderbird", "Jackalope", "Hoop Snake"),
+            local("NE"),
         )
         assertEquals(
             setOf("Specter Moose", "Bigfoot", "Black Panther", "Hidebehind", "Atlantic Sea Serpent"),

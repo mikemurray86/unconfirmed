@@ -2069,10 +2069,11 @@ private val CARBUNCLE = Suspect(
 private val RHODE_ISLAND_SUSPECTS = fieldGuide("RI", listOf(CARBUNCLE), REGIONAL_CREATURES)
 
 /*
- * Iowa: the Van Meter Visitor, with Bigfoot, the thunderbird, the black panther, the hoop snake and the
- * barking spider. Research notes are in research/cryptids/van-meter-visitor.md. It's the only cryptid in
+ * Iowa: the Van Meter Visitor and the Flying Serpent, with Bigfoot, the thunderbird, the black panther,
+ * the hoop snake and the barking spider. Research notes are in research/cryptids/van-meter-visitor.md and
+ * research/cryptids/flying-serpent.md. The Van Meter Visitor is the only cryptid in
  * the guide that leaves a bird's prints, glows on camera, is drawn with wings or leaves nothing behind,
- * and it shares having no call with the hoop snake. With false reports on, the sandhill crane shares its
+ * and it shares having no call with the hoop snake and the Flying Serpent. With false reports on, the sandhill crane shares its
  * prints and its wings, and the other three clues tell them apart. The 1903 papers give no call, only a
  * noise down a mine, so it has none here.
  */
@@ -2086,7 +2087,25 @@ private val VAN_METER_VISITOR = Suspect(
     traits(PRINTS_BIRD, CALL_NONE, CAM_GLOW, SKETCH_WINGED, SAMPLE_NOTHING),
 )
 
-private val IOWA_SUSPECTS = fieldGuide("IA", listOf(VAN_METER_VISITOR), REGIONAL_CREATURES)
+/*
+ * Iowa and Nebraska: the Flying Serpent. It leaves no prints, a scale and no sound, as the hoop snake does
+ * in both states, so only the trail cam and the sketch tell those two apart. It shares the shadow with the
+ * thunderbird, which has a call, prints and feathers. No report gives it a sound, so it has none here.
+ */
+private val FLYING_SERPENT = Suspect(
+    "flying-serpent",
+    "Flying Serpent",
+    "A great snake that swims through the air with no wings at all. Near Bedford, Iowa, in the summer of " +
+        "1887, a man watched what he took for a buzzard come down as a writhing serpent, as much as a " +
+        "foot wide, with glistening scales, bulging eyes and a forked tongue. Nebraska has a story of " +
+        "one hanging over a Missouri River steamboat. It leaves no tracks, makes no sound, and shows as " +
+        "a shadow going over. Now and then it drops a scale.",
+    traits(PRINTS_NONE, CALL_NONE, CAM_SHADOW, SKETCH_SERPENT, SAMPLE_SCALE),
+)
+
+private val IOWA_SUSPECTS = fieldGuide("IA", listOf(VAN_METER_VISITOR, FLYING_SERPENT), REGIONAL_CREATURES)
+
+private val NEBRASKA_SUSPECTS = fieldGuide("NE", listOf(FLYING_SERPENT), REGIONAL_CREATURES)
 
 /*
  * Florida: the Skunk Ape, Two-Toed Tom, Pinky and the giant penguin, with the Chupacabra, the black
@@ -2232,6 +2251,7 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "AR" to ARKANSAS_SUSPECTS,
         "RI" to RHODE_ISLAND_SUSPECTS,
         "IA" to IOWA_SUSPECTS,
+        "NE" to NEBRASKA_SUSPECTS,
         "FL" to FLORIDA_SUSPECTS,
         "NJ" to NEW_JERSEY_SUSPECTS,
         "AK" to ALASKA_SUSPECTS,
@@ -6255,6 +6275,250 @@ private val THE_CAPPED_SHAFT = CaseDefinition(
         "The town boarded up a mine on a pair of them in 1903. The boards haven't held.",
 )
 
+private val THUD_IN_THE_CORN = CaseDefinition(
+    id = "thud-in-the-corn",
+    state = "IA",
+    scene = Scene.PASTURE,
+    place = "A farm outside Bedford, Taylor County",
+    headlines = listOf(
+        "Something Comes Down in the Corn",
+        "\"I Took It for a Buzzard\"",
+        "Thud Heard Across Two Farms",
+        "Nobody Wants to Walk the Back Forty",
+        "What Landed Outside Bedford?",
+    ),
+    teasers = listOf(
+        "A farmer watched a buzzard come down over his corn. It kept getting bigger.",
+        "It never flapped once, he says, the whole way down.",
+        "His wife heard the thud from the kitchen.",
+        "The neighbors came to look, and stopped at the fence.",
+        "The combine is still parked where he left it.",
+    ),
+    lead = "A farmer outside Bedford was watching what he took for a buzzard, high up over his corn. It " +
+        "came down without flapping once, and it was a good deal bigger than a buzzard by the time it " +
+        "reached the field. It landed with a thud that his wife heard from the kitchen. Nobody has cared " +
+        "to go in and look.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The soft ground between the rows, walked from end to end. Broken stalks where something " +
+                "heavy came down, and not one track leading in or out.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The farmer left his phone recording on the fence post for an hour. Dry leaves, crickets, " +
+                "the wind in the corn. Nothing calls, near or far.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A camera on the grain bin: a dark shadow crossing the tops of the corn, with nothing in the " +
+                "frame to cast it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The farmer's drawing, on the back of a seed invoice: a great snake up in the sky, its body " +
+                "bent in waves, with the corn a long way below it.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in a broken stalk: one hard, glossy scale as big as a thumbnail.",
+        ),
+    ),
+    suspects = IOWA_SUSPECTS,
+    answerId = FLYING_SERPENT.id,
+    solvedNote = "No tracks, no sound and a scale in the corn. Bedford saw something like it come down in " +
+        "1887, and nobody went to look then either.",
+)
+
+private val OVER_THREE_FIRES = CaseDefinition(
+    id = "over-three-fires",
+    state = "IA",
+    scene = Scene.LAKE_SHORE,
+    place = "Lake of Three Fires, near Bedford",
+    headlines = listOf(
+        "Campers Watch the Stars Go Out",
+        "Something Long Passes Over the Lake",
+        "\"It Took a Whole Minute to Go By\"",
+        "Campground Empties by Midnight",
+        "Who Turned Off the Stars?",
+    ),
+    teasers = listOf(
+        "Two campers on the shore were counting stars when some of them went out.",
+        "Whatever it was went over the water, low and in no hurry.",
+        "Every frog on the lake stopped at once.",
+        "They slept in the car, with the doors locked.",
+        "The old-timers at the cafe in Bedford only nodded.",
+    ),
+    lead = "Two campers lying out on the shore of Lake of Three Fires saw the stars go dark in a line, " +
+        "one after another, and come back again. Something was passing over, low above the water, and it " +
+        "took its time. The frogs went quiet until it was gone.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The mud right round the swimming beach, checked at first light. Raccoons, a heron and the " +
+                "campers themselves, and nothing else.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One camper was recording the frogs. They stop all at once, and for two minutes there is no " +
+                "wingbeat, no cry and no splash.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The park's camera at the boat ramp: a dark shadow sliding over the moonlit water from one " +
+                "bank to the other.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Her drawing by flashlight: a long snake in the air over the trees, bent in one curve after " +
+                "another, its head held out in front.",
+            Witness(WitnessFigure.HIKER, "The camper"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the picnic table in the morning, among the acorns: a single scale, hard and shiny, too " +
+                "big for any fish in the lake.",
+        ),
+    ),
+    suspects = IOWA_SUSPECTS,
+    answerId = FLYING_SERPENT.id,
+    solvedNote = "A shadow on the water and a scale on the table. It came down in the corn in 1887, and " +
+        "it still goes over Taylor County.",
+)
+
+private val THE_EVENING_BOAT = CaseDefinition(
+    id = "the-evening-boat",
+    state = "NE",
+    scene = Scene.RIVER_TOWN,
+    place = "The old steamboat landing at Brownville",
+    headlines = listOf(
+        "Dinner Boat Has Company Coming In",
+        "Something in the Clouds Over the Landing",
+        "\"It Kept Pace With Us to the Dock\"",
+        "River Cruise Ends With the Lights Off",
+        "What Followed the Boat to Brownville?",
+    ),
+    teasers = listOf(
+        "The evening boat was coming in to the landing when the crew looked up.",
+        "It went into the low cloud and came out again, twice.",
+        "The captain put out the deck lights, and it moved off.",
+        "Half the passengers thought it was part of the cruise.",
+        "River people told a story like this in steamboat days.",
+    ),
+    lead = "A dinner boat coming in to the old steamboat landing at Brownville had something over it for " +
+        "the last half mile. It hung above the deck lights, slid up into the low cloud and came out again " +
+        "on the other side. When the captain put the lights out, it drifted off across the Missouri.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The landing and the sandbar below it, searched at low water. Deer, a dog and the deckhands' " +
+                "boots. Nothing else has touched the ground.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A passenger's video, with the sound turned up: the engine, the band, people asking each " +
+                "other what it is. The thing itself never makes a sound.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The landing's security camera: a dark shadow passing over the dock, the gangway and the " +
+                "parked cars, and gone.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The deckhand's drawing on a dinner menu: a great snake up among the clouds, its body " +
+                "rolling in waves, and the boat small underneath.",
+            Witness(WitnessFigure.DECKHAND, "The deckhand"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the top deck, stuck in the wet paint of the rail: one large scale that flashes when it " +
+                "is turned to the light.",
+        ),
+    ),
+    suspects = NEBRASKA_SUSPECTS,
+    answerId = FLYING_SERPENT.id,
+    solvedNote = "A shadow on the dock and a scale on the rail. They told it on the Missouri in steamboat " +
+        "days, and it still likes a lighted boat.",
+)
+
+private val THE_NIGHT_FREIGHT = CaseDefinition(
+    id = "the-night-freight",
+    state = "NE",
+    scene = Scene.PASTURE,
+    place = "The rail line through the Platte valley",
+    headlines = listOf(
+        "Night Freight Stops for Something Overhead",
+        "\"It Was Longer Than My Truck\"",
+        "Track Crew Sent Home Early",
+        "Something Keeps Pace With the Grain Train",
+        "What Flies the Platte Valley Line?",
+    ),
+    teasers = listOf(
+        "A freight train stopped dead in open country, and not for a signal.",
+        "The crew says something was keeping up with the engine.",
+        "It crossed over the cab from one side to the other.",
+        "The track foreman walked the line himself, and wrote it down.",
+        "The railroad says it was a cloud.",
+    ),
+    lead = "The crew of a night freight in the Platte valley stopped their train in open country because " +
+        "something was flying alongside the engine. It kept level with the cab for a mile or more, they " +
+        "say, then crossed over the top to the other side. It was longer than a pickup truck, and it had " +
+        "gone by the time the track foreman got there.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The ballast and the soft ditch on both sides, walked with a lantern for half a mile. Cattle " +
+                "and a coyote, both old. Nothing fresh at all.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The cab recorder, after the engine is shut down: hot metal ticking, the wind in the fence, " +
+                "the crew whispering. No cry of any kind from above.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The engine's forward camera: the rails in the headlight, and a dark shadow pouring across " +
+                "them from left to right.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The foreman took it down from the engineer, and drew it in his track log: a long snake in " +
+                "the air beside the train, all loops and bends.",
+            Witness(WitnessFigure.FARMER, "The track foreman"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the roof of the cab, wedged under a bolt: a hard, shiny scale, bigger than a thumbnail.",
+        ),
+    ),
+    suspects = NEBRASKA_SUSPECTS,
+    answerId = FLYING_SERPENT.id,
+    solvedNote = "Nothing on the ground, and a scale on the roof. The men who built this line are said to " +
+        "have sung about something like it.",
+)
+
 private val THE_APPLES_ON_THE_PORCH = CaseDefinition(
     id = "the-apples-on-the-porch",
     state = "FL",
@@ -6814,6 +7078,10 @@ val ALL_CASES = listOf(
     CARBUNCLE_HILL,
     LIGHT_OVER_MAIN_STREET,
     THE_CAPPED_SHAFT,
+    THUD_IN_THE_CORN,
+    OVER_THREE_FIRES,
+    THE_EVENING_BOAT,
+    THE_NIGHT_FREIGHT,
     THE_APPLES_ON_THE_PORCH,
     THE_AIRBOAT_TOUR,
     THE_CALF_AT_THE_POND,

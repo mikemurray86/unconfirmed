@@ -328,6 +328,20 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "forgiven the story since, and holds a festival for its Visitor every year.",
         ),
     ),
+    "flying-serpent" to CreatureLore(
+        listOf(
+            "Newspapers of the 1800s loved a sky serpent, and ran them from California to the Midwest. " +
+                "Iowa's is credited to the Bedford Times-Independent in August 1887. Only one witness is " +
+                "named in the retellings. It landed in a cornfield with a thud, and nobody was inclined " +
+                "to take a closer look.",
+            "The Nebraska writer Mari Sandoz told of one that hung over a Missouri River steamboat in " +
+                "the hard times of 1857 and 1858. She gave no source. A later writer went looking for " +
+                "one and found nothing, and a Nebraska folklorist they asked had never heard of it.",
+            "There are real snakes that take to the air. The paradise tree snake of Southeast Asia " +
+                "flattens its body, jumps from a branch and glides, writhing the whole way down. It's " +
+                "about as thick as a finger, and none has ever been found near Bedford.",
+        ),
+    ),
     "ogua" to CreatureLore(
         listOf(
             "The name is said to come from the Lenape or the Shawnee. The tellings put it in more " +

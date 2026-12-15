@@ -405,6 +405,7 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "white-river-monster" -> CreatureFrames.whiteRiverMonster
     "carbuncle" -> CreatureFrames.carbuncle
     "van-meter-visitor" -> CreatureFrames.vanMeterVisitor
+    "flying-serpent" -> CreatureFrames.flyingSerpent
     "dover-demon" -> CreatureFrames.doverDemon
     "barking-spider" -> CreatureFrames.barkingSpider
     // Florida's own.
@@ -592,6 +593,10 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
     // bank's window. It's drawn a little bigger than a man, 2.4 m from the tip of its horn to its toes,
     // about 81 units of art. Its wings are big, so they beat slowly.
     "van-meter-visitor" -> CreatureProfile(CreatureMotion.FLIES, 2.4f, pace = 0.75, fill = 0.81f, footprint = 0.3f)
+    // "As much as a foot wide" in 1887. Its body is 8 units thick at the widest, so a 4 m box makes that 32 cm,
+    // and the serpent some 4.5 m long round its bends. They reach 37 units up from the ground line. A cycle is one
+    // bend running down the body, and something that big writhes slowly.
+    "flying-serpent" -> CreatureProfile(CreatureMotion.FLIES, 1.5f, pace = 0.6, fill = 0.375f, footprint = 0.42f)
     "goatman" -> CreatureProfile(CreatureMotion.WALKS, 2.3f, strideMeters = 1.24, fill = 0.93f, footprint = 0.2f)
     "champ", "south-bay-bessie", "sea-serpent" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
     "bear-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.0f, fill = SERPENT_FILL)

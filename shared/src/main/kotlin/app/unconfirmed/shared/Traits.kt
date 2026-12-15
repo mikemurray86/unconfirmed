@@ -80,6 +80,9 @@ internal const val SKETCH_PENGUIN = "penguin"
 /** A thin little figure with a huge head shaped like a melon and big round eyes: the Dover Demon. */
 internal const val SKETCH_MELON = "melon"
 
+/** A long snake up in the air, its body bent in waves: the Flying Serpent. */
+internal const val SKETCH_SERPENT = "serpent"
+
 internal const val SAMPLE_HAIR = "hair"
 internal const val SAMPLE_SLIME = "slime"
 internal const val SAMPLE_FEATHER = "feather"
