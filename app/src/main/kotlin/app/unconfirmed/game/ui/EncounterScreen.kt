@@ -568,7 +568,9 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.28f,
         footprint = 0.4f,
     )
-    "batsquatch" -> CreatureProfile(CreatureMotion.FLIES, 2.7f, pace = 0.7, footprint = 0.3f)
+    // Nine feet, 2.7 m, from its ear tufts to its talons, which is about 76 units of art. Its wings are huge, so they
+    // beat slowly.
+    "batsquatch" -> CreatureProfile(CreatureMotion.FLIES, 2.7f, pace = 0.7, fill = 0.76f, footprint = 0.3f)
     "dark-watchers" -> CreatureProfile(CreatureMotion.STANDS, 2.3f, fill = 0.89f, footprint = 0.18f)
     "jackalope" -> CreatureProfile(
         CreatureMotion.WALKS,

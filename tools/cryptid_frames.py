@@ -1162,61 +1162,221 @@ def lake_chelan(phase):
 
 
 # ---- Batsquatch -------------------------------------------------------------------------------------
-# A winged ape, nine feet tall: a heavy, broad-chested body in bluish fur, with arms that hang and
-# swing as well as great leathery bat wings, short bowed legs dangling, a heavy-browed face with a
-# jutting muzzle, and yellow eyes. Its beats are slow and laboured for something so heavy.
+# The winged ape of Mount Rainier, nine feet tall: huge shoulders and a deep chest in shaggy bluish fur, a
+# wolf's face with yellow eyes, sharp straight teeth and tufted ears, long arms with clawed hands, and
+# furred thighs on bare bird's feet. The great leathery wings grow from its back, behind the arms. It's
+# seen from the front, with its head turned a little to the left so the muzzle shows, and its beats are
+# slow and laboured for something so heavy.
 
-BAT_FUR = "#1C2333"
-BAT_FUR_DETAIL = "#3C4864"
-BAT_WING_SHAPE = [(0, -2), (10, -4.5), (19, -7), (30, -5), (44, -3), (37, 3.5), (38, 12), (31.5, 11.5),
-                  (27, 19), (19.5, 14), (11, 18), (5, 14.5), (0, 13)]
-BAT_WING_FINGERS = [[(1, -1.5), (19, -6)], [(19, -6), (43, -3)], [(19, -6), (37.5, 11)], [(19, -6), (27, 17.5)]]
+BAT_FUR = "#33415F"
+BAT_FAR = "#293550"
+BAT_SHADE = "#1D263B"
+BAT_LIT = "#506286"
+BAT_WING = "#20242F"
+BAT_WING_DARK = "#171A23"
+BAT_BONE = "#434B5F"
+BAT_SKIN = "#5A5C69"
+BAT_SKIN_DARK = "#40424E"
+BAT_CLAW = "#12131A"
+BAT_TEETH = "#EDE9DC"
+BAT_EYE = "#F2C14E"
+BAT_SIZE = 0.89  # the body against its wings, which fill the box from side to side
+
+BAT_WRIST = (17, -8)
+BAT_TIPS = [(46, -1), (43.5, 12), (35, 22), (23, 27.5), (11, 29), (0, 25)]
+
+
+def bat_membrane():
+    """The wing's outline, its trailing edge hung in curves between the finger tips."""
+    edge = []
+    for (x0, y0), (x1, y1) in zip(BAT_TIPS, BAT_TIPS[1:]):
+        for k in range(6):
+            t = k / 6
+            pull = 0.62 * t * (1 - t)
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            # Each stretch of skin is drawn in towards the wrist, where the fingers meet.
+            edge.append((x + (BAT_WRIST[0] - x) * pull, y + (BAT_WRIST[1] - y) * pull))
+    return [(0, -2), (8, -4), BAT_WRIST, (27, -7.6), (37, -5)] + edge + [BAT_TIPS[-1]]
+
+
+BAT_WING_SHAPE = bat_membrane()
 
 
 def batsquatch(phase):
-    bob = 3.8 * math.sin(phase - 0.7)
-    angle = wingbeat(phase, 14, 34, 44, 1.0, droop=9)
-    chord = 0.84 - 0.16 * math.cos(phase)
-    wl, wr = pair((41, 33 + bob), (59, 33 + bob), angle, chord, size=0.9)
+    bob = 3.0 * math.sin(phase - 0.7)
+    beat = wingbeat(phase, 15, 31, 46, 1.0, droop=9)
+    # The wing bends a few units out from its root, so the root stays along the back.
+    angle = lambda x: beat(x) * smooth(0, 9, x)
+    chord = 0.92 - 0.12 * math.cos(phase)
+    k = BAT_SIZE
+    trunk = Frame((50.5, 58.5 + bob), 2 + 1.2 * math.sin(phase - 1.2))
+    torso = lambda x, y: trunk(x * k, y * k)
+    wl, wr = pair(torso(-5, -25), torso(5, -25), angle, chord, size=0.93)
     art = Art()
-    art.fill(INK, wl.poly(BAT_WING_SHAPE) + wr.poly(BAT_WING_SHAPE))
-    art.stroke(DETAIL, "".join(w.line(b) for w in (wl, wr) for b in BAT_WING_FINGERS), 0.9, 0.9)
-    art.stroke(INK, "".join(w.line([(19, -6), (18, -10), (16.5, -11)], 3) for w in (wl, wr)), 1.2)
-    art.stroke(MOON, wl.line([(1, -2), (10, -4.6), (19, -7.1), (30, -5.1), (43.5, -3.1)]), 0.8, 0.45)
-    art.stroke(MOON, wr.line([(1, -2), (10, -4.6), (19, -7.1), (30, -5.1)]), 0.7, 0.25)
 
-    # Short, heavy legs dangling a beat behind the body.
+    # The wings: dark skin over long finger bones, with a darker fold behind each finger.
+    art.fill(BAT_WING, wl.poly(BAT_WING_SHAPE) + wr.poly(BAT_WING_SHAPE))
+    for w in (wl, wr):
+        for (x0, y0), (x1, y1) in zip(BAT_TIPS[:-1], BAT_TIPS[1:]):
+            mid = (x0 * 0.62 + x1 * 0.38, y0 * 0.62 + y1 * 0.38)
+            mid = (mid[0] + (BAT_WRIST[0] - mid[0]) * 0.17, mid[1] + (BAT_WRIST[1] - mid[1]) * 0.17)
+            art.fill(BAT_WING_DARK, w.poly([BAT_WRIST, (x0, y0), mid]), 0.85)
+        art.stroke(BAT_BONE, "".join(w.line([BAT_WRIST, tip]) for tip in BAT_TIPS[1:-1]), 0.8, 0.95)
+        art.stroke(BAT_BONE, w.line([BAT_WRIST, (27, -7.6), (37, -5), BAT_TIPS[0]]), 1.2)
+        art.stroke(BAT_BONE, w.line([(0, -1), (8, -3.4), BAT_WRIST]), 2.6)
+        art.stroke(BAT_CLAW, w.line([BAT_WRIST, (17.6, -11.4), (20.2, -13)], 3), 1.3)
+    art.stroke(MOON, wl.line([(3, -3.2), (8, -4.6), (17, -9), (27, -8), (37, -5.4), (45, -1.8)]), 0.7, 0.5)
+    art.stroke(MOON, wr.line([(8, -4.6), (17, -9), (27, -8), (37, -5.4)]), 0.6, 0.28)
+
+    # The shared helpers, at the body's own size.
+    def go(origin, a, length):
+        return ray(origin, a, length * k)
+
+    def bone(p, q, r0, r1):
+        return capsule(p, q, r0 * k, r1 * k)
+
+    def rim(p, q, r0, t0, t1):
+        return side_stroke(p, q, r0 * k, t0, t1, -1)
+
+    def ticks(p, q, r0, count, side, length, t0, t1):
+        return tufts(p, q, r0 * k, count, side=side, length=length * k, t0=t0, t1=t1)
+
+    def shag(p, q, r0, r1, count, side, length, width, t0, t1):
+        """Locks of fur down one edge of a tapering limb, rooted well inside it, longer and shorter by turns."""
+        out = ""
+        for n in range(count):
+            t = t0 + (t1 - t0) * n / max(1, count - 1)
+            long = length * (1.35 if n % 2 == 0 else 1.0)
+            out += fringe(p, q, (r0 + (r1 - r0) * t - 0.5) * k, 1, side=side, length=(long + 0.6) * k, width=width * k, t0=t, t1=t)
+        return out
+
+    # The legs hang a beat behind the body: shaggy bent thighs, then a bare shank and a bird's foot, its
+    # three front toes spread and tipped with talons.
     swing = 4 * math.sin(phase - 1.6)
-    for side in (-1, 1):
-        hip = (50 + side * 6, 64 + bob)
-        knee, ankle = dangle(hip, side * (6 + 2 * math.sin(phase - 2.0)) + swing * 0.4, 11, 11, 6 + swing)
-        foot = (ankle[0] + side * 1.5, ankle[1] + 2.5)
-        art.fill(BAT_FUR, capsule(hip, knee, 5.4, 4.0) + capsule(knee, ankle, 4.0, 3.0) + capsule(ankle, foot, 3.2, 2.8))
-    # The arms hang below the wings and swing with the beat, big hands open.
-    reach = 6 * math.sin(phase - 1.2)
-    arms = []
-    for side in (-1, 1):
-        sh = (50 + side * 9.5, 38 + bob)
-        el = (50 + side * (14 + reach * 0.3), 50 + bob)
-        wr_ = (50 + side * (13 + reach * 0.5), 61 + bob - reach * 0.4)
-        hand = (wr_[0] + side * 0.5, wr_[1] + 4.5)
-        arms.append((sh, el, wr_, hand))
-        art.fill(BAT_FUR, capsule(sh, el, 4.4, 3.6) + capsule(el, wr_, 3.6, 3.0) + capsule(wr_, hand, 3.0, 2.6))
-    body = [("M", 50, 26), ("C", 55, 26, 58, 29, 60, 33), ("C", 63, 36, 63, 44, 61, 52), ("C", 60, 58, 58.5, 63, 57, 67),
-            ("L", 43, 67), ("C", 41.5, 63, 40, 58, 39, 52), ("C", 37, 44, 37, 36, 40, 33), ("C", 42, 29, 45, 26, 50, 26), ("Z",)]
-    head = [("M", 50, 16), ("C", 54.5, 16, 57, 19.5, 56.5, 24), ("C", 56, 28, 54, 31, 50, 31.5), ("C", 46, 31, 44, 28, 43.5, 24),
-            ("C", 43, 19.5, 45.5, 16, 50, 16), ("Z",)]
-    ear = [("M", 45, 19.5), ("L", 42, 13.5), ("L", 47, 17.5), ("Z",)]
-    art.fill(BAT_FUR, path(body, 0, bob) + path(head, 0, bob) + path(ear, 0, bob) + path(mirror_x(ear), 0, bob))
-    # A heavy brow, a jutting muzzle, fur on the chest, shoulders and arms.
-    art.fill(INK, path([("M", 46.5, 25.5), ("C", 47, 29.5, 53, 29.5, 53.5, 25.5), ("C", 52, 26.5, 48, 26.5, 46.5, 25.5), ("Z",)], 0, bob))
-    art.stroke(BAT_FUR_DETAIL, path([("M", 45.5, 21), ("Q", 50, 19.5, 54.5, 21), ("M", 44.5, 38), ("L", 46, 41.5), ("M", 50, 37.5),
-                                     ("L", 50, 41.5), ("M", 55.5, 38), ("L", 54, 41.5), ("M", 43, 47), ("Q", 50, 50, 57, 47),
-                                     ("M", 43.5, 55), ("Q", 50, 57.5, 56.5, 55)], 0, bob)
-               + "".join(tufts(a[1], a[2], 3.6, 2, side=-1 if a[0][0] < 50 else 1, t0=0.2, t1=0.7) for a in arms), 0.8, 0.9)
-    art.stroke(MOON, path([("M", 45, 18.5), ("C", 46.5, 16.5, 48, 16, 50, 16), ("M", 40, 34), ("C", 37.5, 40, 37.6, 47, 39, 52)], 0, bob),
-               0.8, 0.45)
-    eyes(art, "#F2C14E", [(47.4, 23 + bob), (52.6, 23 + bob)], 2.2, 0.85)
+
+    def leg(side, fur, skin):
+        hip = torso(side * 5.4, 0)
+        thigh_a = -side * 21 + swing * 0.5
+        knee = go(hip, thigh_a, 11.5)
+        shin_a = side * 11 + swing
+        hock = go(knee, shin_a, 7.5)
+        ankle = go(knee, shin_a, 12.5)
+        art.fill(skin, bone(knee, ankle, 2.6, 1.5))
+        for spread, length in ((-36, 5.8), (0, 6.8), (36, 5.8)):
+            joint = go(ankle, shin_a * 0.3 + 4 + spread, length)
+            tip = go(joint, shin_a * 0.3 + spread * 0.2, 2.9)
+            art.fill(BAT_CLAW, bone(joint, tip, 0.8, 0.18))
+            art.fill(skin, bone(ankle, joint, 1.35, 1.0))
+        art.stroke(BAT_SKIN_DARK, "".join(
+            shape(Frame(go(hock, shin_a, d), -shin_a), [("M", -1.2, 0), ("Q", 0, 0.8, 1.2, 0)]) for d in (1.4, 2.9, 4.4)), 0.45, 0.9)
+        art.fill(fur, bone(hip, knee, 6.0, 4.0) + bone(knee, hock, 4.0, 2.3)
+                 + shag(hip, knee, 6.0, 4.0, 4, side, 3.0, 1.9, 0.3, 0.95)
+                 + shag(knee, hock, 4.0, 2.3, 3, side, 3.0, 1.6, 0.1, 0.95)
+                 + shag(knee, hock, 4.0, 2.3, 3, -side, 2.6, 1.6, 0.2, 0.95)
+                 + shag(knee, hock, 0.6, 0.6, 1, side, 3.4, 1.9, 1.0, 1.0))
+        art.stroke(BAT_LIT, ticks(hip, knee, 2.6, 2, -1, 2.4, 0.45, 0.85)
+                   + ticks(hip, knee, 0.6, 2, 1, 2.4, 0.6, 1.0), 0.6, 0.6)
+        if side < 0:
+            art.stroke(MOON, rim(hip, knee, 5.2, 0.35, 0.85), 0.7, 0.4)
+
+    leg(1, BAT_FAR, BAT_SKIN_DARK)
+    leg(-1, BAT_FUR, BAT_SKIN)
+
+    # The trunk: an ape's great shoulders and chest over a narrower waist, ragged with fur at the sides.
+    half = [("C", 5, -32, 10, -30, 12.6, -26.5), ("C", 14, -23.5, 12.8, -19.5, 11.8, -16.5), ("L", 12.6, -14.6),
+            ("L", 10.6, -14), ("L", 11, -11.4), ("L", 9.2, -11), ("L", 9.6, -8.2), ("L", 8.2, -8),
+            ("C", 7.6, -5, 8.2, -2.5, 8.6, 0.5), ("C", 7.6, 4.2, 3.4, 5.6, 0, 6.4), ("L", 0, -32), ("Z",)]
+    art.fill(BAT_FUR, shape(torso, [("M", 0, -32)] + half) + shape(torso, [("M", 0, -32)] + mirror_x(half, 0))
+             + shape(torso, [("M", -2, -32), ("L", 2, -32), ("L", 2, 5.6), ("L", -2, 5.6), ("Z",)]))
+    # The side away from the moon is in shadow, and so is the belly under the chest.
+    art.fill(BAT_SHADE, shape(torso, [("M", 10, -29), ("C", 14, -26, 13.6, -21, 11.8, -16.5), ("L", 12.6, -14.6), ("L", 10.6, -14),
+                                      ("L", 11, -11.4), ("L", 9.2, -11), ("L", 9.6, -8.2), ("L", 8.2, -8), ("C", 7.6, -5, 8.2, -2.5, 8.6, 0.5),
+                                      ("C", 7.8, 3.2, 6, 4.4, 4, 5.2), ("C", 5.6, 0, 3.6, -6, 5.4, -12), ("C", 8, -17, 9.6, -22, 10, -29), ("Z",)]), 0.5)
+    art.fill(BAT_SHADE, shape(torso, [("M", -9.4, -15.6), ("C", -6, -13.4, -2.4, -13.4, 0, -15.4), ("C", 2.4, -13.4, 6, -13.4, 9.4, -15.6),
+                                      ("C", 7.4, -11.5, 4, -9.6, 0, -9.2), ("C", -4, -9.6, -7.4, -11.5, -9.4, -15.6), ("Z",)]), 0.6)
+    # The two slabs of the chest, the near one catching the light.
+    slab = [("M", -0.8, -24), ("C", -4.4, -26.4, -9, -25.6, -10.8, -22), ("C", -10.8, -17.6, -5.4, -14.8, -0.8, -16.6), ("Z",)]
+    art.fill(BAT_LIT, shape(torso, slab), 0.45)
+    art.fill(BAT_LIT, shape(torso, mirror_x(slab, 0)), 0.2)
+    # Loose strokes of fur, hanging outward from the middle, over the chest and down the belly.
+    fur = ""
+    for x, y, length in ((-8, -22.6, 2.6), (-5.4, -20.4, 2.8), (-3, -22.4, 2.2), (4, -21.6, 2.4), (7.2, -22, 2.4), (-5, -8.4, 2.6),
+                         (-1.4, -7.4, 3.0), (3, -8.2, 2.6), (-6.2, -3.8, 2.4), (-2.6, -2.4, 2.8), (1.4, -3, 2.4), (5.2, -3.6, 2.6),
+                         (-0.6, 1.4, 2.6), (3.2, 0.8, 2.2)):
+        fur += shape(torso, [("M", x, y), ("Q", x + x * 0.02, y + length * 0.6, x + x * 0.12, y + length)])
+    art.stroke(BAT_LIT, fur, 0.6, 0.7)
+    art.stroke(MOON, shape(torso, [("M", -8.4, -10.4), ("C", -7.4, -7.4, -7.2, -5, -7.5, -2.4)]), 0.7, 0.4)
+
+    # The arms hang clear of the body, elbows out, and swing with the beat, the clawed hands open.
+    reach_ = 5 * math.sin(phase - 1.2)
+
+    def arm(side, fur_color, skin):
+        sh = torso(side * 12, -24.5)
+        upper = -side * (33 + reach_ * 0.6)
+        lower = -side * (9 + reach_)
+        elbow = go(sh, upper, 14)
+        wrist = go(elbow, lower, 13)
+        palm = go(wrist, lower, 2.6)
+        for spread, length in ((-30, 6.8), (-10, 8.2), (10, 8.2), (30, 6.8), (64 * side, 5.0)):
+            knuckle = go(palm, lower + spread, length * 0.75)
+            tip = go(knuckle, lower + spread * 0.4, 2.8)
+            art.fill(BAT_CLAW, bone(knuckle, tip, 0.7, 0.18))
+            art.fill(skin, bone(palm, knuckle, 1.0, 0.75))
+        art.fill(skin, bone(wrist, palm, 1.9, 2.0))
+        art.fill(fur_color, bone(sh, elbow, 5.4, 3.7) + bone(elbow, wrist, 3.8, 2.5)
+                 + shag(sh, elbow, 5.4, 3.7, 4, side, 3.0, 1.9, 0.25, 0.95)
+                 + shag(elbow, wrist, 3.8, 2.5, 4, side, 3.6, 1.7, 0.1, 0.95)
+                 + shag(elbow, wrist, 3.8, 2.5, 3, -side, 2.6, 1.5, 0.45, 0.95))
+        art.stroke(BAT_LIT, ticks(sh, elbow, 2.0, 2, 1, 2.4, 0.4, 0.8)
+                   + ticks(elbow, wrist, 1.2, 2, 1, 2.2, 0.25, 0.65), 0.6, 0.6)
+        if side < 0:
+            art.stroke(MOON, rim(sh, elbow, 4.9, 0.0, 0.8) + rim(elbow, wrist, 3.3, 0.1, 0.75), 0.7, 0.5)
+
+    arm(1, BAT_FAR, BAT_SKIN_DARK)
+    arm(-1, BAT_FUR, BAT_SKIN)
+
+    # The head sits low between the shoulders, on a ragged ruff, and nods a little with the beat.
+    nod = Frame(torso(-1, -34), 3 + 3 * math.sin(phase - 1.3))
+    head = lambda x, y: nod(x * k, y * k)
+    art.fill(BAT_SHADE, shape(head, [
+        ("M", -7, 1), ("L", -8.6, 5.6), ("L", -6.4, 5.2), ("L", -6.6, 9), ("L", -4, 8), ("L", -3, 12), ("L", -0.6, 9.6), ("L", 1.4, 12.6),
+        ("L", 3.4, 9.2), ("L", 6, 10.6), ("L", 6.6, 7), ("L", 9.4, 7), ("L", 8, 1), ("Z",)]))
+    # Tall ears, each with a tuft at the tip and the hollow showing.
+    for tip, inner, outer, color in (((-7.4, -14.4), (-0.8, -6.6), (-6.4, -2.4), BAT_FAR), ((9, -14), (2, -6.6), (7.4, -1.6), BAT_FUR)):
+        art.fill(color, shape(head, [("M", *inner), ("Q", (inner[0] + tip[0]) / 2 - 0.3, -11.4, *tip),
+                                     ("Q", outer[0] * 1.22, -7.6, *outer), ("Z",)]))
+        c = (inner[0] * 0.42 + outer[0] * 0.58, -5.4)
+        art.fill(BAT_SHADE, shape(head, [("M", c[0] - 1.3, c[1]), ("L", tip[0] * 0.9, tip[1] * 0.83), ("L", c[0] + 1.3, c[1] + 0.6), ("Z",)]))
+        # The tuft: three dark locks fanning from the point of the ear.
+        x, y = tip
+        art.fill(BAT_SHADE, "".join(shape(head, [("M", x - 0.75, y + 2.4), ("Q", x - 0.7 + d * 0.2, y - 0.6, x + d, y - h), ("Q", x + 0.7 + d * 0.2, y - 0.6, x + 0.75, y + 2.4), ("Z",)])
+                                    for d, h in ((-1.5, 2.6), (1.5, 2.6), (0, 4.6))))
+    # The skull, with shaggy cheeks.
+    art.fill(BAT_FUR, shape(head, [
+        ("M", -6, -3.6), ("C", -4.6, -7.4, -1, -8.4, 1.4, -8), ("C", 5, -7.6, 7.4, -5, 7.6, -1.4), ("L", 9.2, 1.6), ("L", 7.4, 1.6),
+        ("L", 8.4, 4.8), ("L", 6, 4.4), ("L", 6, 7.4), ("L", 3.4, 6.2), ("L", 0, 7.4), ("L", -5.4, 4), ("L", -7.4, 2.6), ("L", -6.4, 1.2), ("Z",)]))
+    # The lower jaw, hung open a little on the dark of the mouth, with straight teeth above and below.
+    art.fill(BAT_FAR, shape(head, [("M", 2.6, 4.6), ("C", 1.6, 8.6, -2.4, 10.4, -5.4, 9.8), ("C", -7, 9.4, -7.4, 8, -6.8, 6.8), ("Z",)]))
+    art.fill(BAT_CLAW, shape(head, [("M", 2, 4), ("C", 1, 7, -2.6, 8.8, -5.2, 8.6), ("C", -6.8, 8.4, -7, 7, -6.8, 5), ("Z",)]))
+    art.fill(BAT_TEETH, "".join(poly([head(x - 0.55, y - 0.5), head(x, y + l), head(x + 0.55, y - 0.5)])
+                                for x, y, l in ((-6.2, 6.4, 1.5), (-4.9, 6.6, 1.1), (-3.6, 6.6, 1.1), (-2.2, 6.3, 1.6), (-0.8, 5.7, 1.1)))
+             + "".join(poly([head(x - 0.5, y + 0.3), head(x, y - 1.2), head(x + 0.5, y + 0.3)])
+                       for x, y in ((-5.6, 8.7), (-4.2, 8.8), (-2.8, 8.5), (-1.4, 7.8))))
+    # The long muzzle, lit along its bridge, with a broad dark nose at the end.
+    art.fill(BAT_LIT, shape(head, [("M", -2.8, -3.2), ("C", -4.4, -1, -7, 1.4, -8, 3), ("C", -8.8, 4.6, -8.2, 6.2, -6.8, 6.6),
+                                   ("C", -4.6, 7.2, -1.8, 6.8, 0.4, 5.4), ("C", 2, 4.2, 2, 1.6, 0.8, -0.6), ("C", 0.2, -2, -1, -3.2, -2.8, -3.2), ("Z",)]))
+    art.fill(BAT_SHADE, shape(head, [("M", 0.2, -1.6), ("C", 0, 1.4, -2.2, 4, -5.2, 5.2), ("L", -5, 6.9), ("C", -3, 6.9, -1, 6.3, 0.4, 5.4),
+                                     ("C", 2, 4.2, 2, 1.6, 0.8, -0.6), ("Z",)]), 0.45)
+    art.fill(BAT_CLAW, shape(head, [("M", -8.3, 2.5), ("C", -7.6, 1.5, -5.6, 1.7, -5, 2.7), ("C", -5, 4, -6.2, 4.8, -7.2, 4.8), ("C", -8.4, 4.6, -8.9, 3.4, -8.3, 2.5), ("Z",)]))
+    art.stroke(BAT_SHADE, shape(head, [("M", -3.4, 1), ("L", -4.6, 2), ("M", -1.6, 1.4), ("L", -2.8, 2.8)]), 0.45, 0.8)
+    # Eyes sunk under a heavy brow that slants down to the muzzle.
+    far_eye, near_eye = head(-4.9, -1.9), head(2.5, -1.7)
+    art.fill(BAT_SHADE, circle(far_eye, 1.5) + circle(near_eye, 1.9))
+    eyes(art, BAT_EYE, [far_eye, near_eye], 2.0, 0.95)
+    art.stroke(BAT_SHADE, shape(head, [("M", -6.4, -3.8), ("L", -3.4, -2.2), ("M", 5.2, -4.2), ("L", 0.6, -2.4)]), 1.3)
+    art.stroke(BAT_LIT, shape(head, [("M", -0.6, -6.6), ("L", -1, -4.8), ("M", 1.6, -6.4), ("L", 1.4, -4.8), ("M", 5.2, 1), ("L", 6, 3),
+                                     ("M", 3.6, 2.6), ("L", 4.2, 4.8)]), 0.55, 0.8)
+    art.stroke(MOON, shape(head, [("M", -5.6, -4.2), ("C", -4.4, -6.8, -1.6, -8, 1, -7.7)]), 0.7, 0.5)
     return art
 
 
@@ -8519,7 +8679,7 @@ CREATURES = {
     "billiwhack": (billiwhack, "walk", "The Billiwhack Monster: upright goat-ape, ram's horns, bearded goat face, shaggy grey-white hair, clawed hands, goat legs on cloven hooves."),
     "nightcrawler": (nightcrawler, "walk", "A pair of Fresno Nightcrawlers: small, white, all legs and a head."),
     "lake_chelan": (lake_chelan, "walk", "The Lake Chelan Monster: a bone-white alligator-bodied dragon, low on sprawling clawed legs, with a serpent's head on a lifted neck, plated back and long dragging tail."),
-    "batsquatch": (batsquatch, "fly", "Batsquatch: a bluish-furred ape with bat wings as well as arms."),
+    "batsquatch": (batsquatch, "fly", "Batsquatch: a bluish-furred ape with a wolf's face, tufted ears and bird's feet, and great bat wings as well as arms."),
     "jackalope": (jackalope, "walk", "A Jackalope bounding: a jackrabbit with a small rack of antlers."),
     "wimpus": (wimpus, "walk", "The Wimpus: a lead-grey salamander with three feathery horns each side of its head."),
     "chupacabra": (chupacabra, "walk", "The Chupacabra: hairless, grey and hunched, head slung low, spines down its back, fangs and red eyes."),
