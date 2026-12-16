@@ -5,6 +5,7 @@ import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -94,6 +95,40 @@ class CryptipediaTest {
         val debunked = page(JournalRank.SIGHTED, ordinary = true, entries = listOf(named))
         assertEquals(LoreView(listOf("one", "two", "three"), 0), loreFor(debunked, lore))
         assertNull(loreFor(page(JournalRank.CONFIRMED).copy(creatureId = "unwritten"), lore))
+    }
+
+    @Test
+    fun onlyAConfirmedCreatureIsSketched() {
+        fun page(score: Int, named: String = FLAT_WATER.answerId) =
+            journalPages(listOf(entry(FLAT_WATER, named, score, "a")), "MT")
+                .first { it.creatureId == FLAT_WATER.answerId }
+        assertTrue(page(75).sketched)
+        assertFalse(page(74).sketched, "a documented creature waits on a better photo")
+        assertFalse(page(100, named = "bigfoot").sketched, "nor does a perfect photo of the wrong name earn it")
+        assertFalse(journalPages(emptyList(), "MT").any { it.sketched })
+
+        // It's kept once it's earned, whatever comes after.
+        val later = listOf(
+            entry(FLAT_WATER, FLAT_WATER.answerId, 90, "a"),
+            entry(FLAT_WATER, "bigfoot", 10, "b", at = 60 * 60_000L),
+        )
+        assertTrue(journalPages(later, "MT").first { it.creatureId == FLAT_WATER.answerId }.sketched)
+
+        val animal = journalPages(listOf(entry(animalCase, animalCase.answerId, 100, "c")), "MT")
+        assertFalse(animal.first { it.ordinary }.sketched, "an ordinary animal is debunked, not confirmed")
+    }
+
+    @Test
+    fun onlyTheFirstReportToConfirmACreatureEarnsItsSketch() {
+        val blurry = entry(FLAT_WATER, FLAT_WATER.answerId, 50, "blurry")
+        val sharp = entry(FLAT_WATER, FLAT_WATER.answerId, 80, "sharp", at = 60 * 60_000L)
+        val sharper = entry(FLAT_WATER, FLAT_WATER.answerId, 95, "sharper", at = 90 * 60_000L)
+        val animal = entry(animalCase, animalCase.answerId, 100, "animal")
+        assertFalse(earnedSketch(listOf(blurry), "blurry"))
+        assertTrue(earnedSketch(listOf(blurry, sharp), "sharp"))
+        assertFalse(earnedSketch(listOf(blurry, sharp, sharper), "sharper"), "it's only earned once")
+        assertFalse(earnedSketch(listOf(animal), "animal"), "an ordinary animal has no sketch")
+        assertFalse(earnedSketch(listOf(sharp), "missing"))
     }
 
     @Test

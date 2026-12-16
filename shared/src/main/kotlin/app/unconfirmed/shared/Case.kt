@@ -286,6 +286,8 @@ data class ActiveCase(
     val camSetAtMeters: Double? = null,
     /** How far the player had walked at their last recording, or null if they haven't made one. */
     val recordedAtMeters: Double? = null,
+    /** Whether the player has been shown the sketch this case earned. See [earnedSketch]. */
+    val sketchShown: Boolean = false,
 ) {
     /** The headline the player took the case under, kept for the whole case and its journal entry. */
     fun title(definition: CaseDefinition): String = definition.headline(headline)

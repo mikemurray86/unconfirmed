@@ -29,6 +29,7 @@ Run `just` to list every task. The common ones:
 | `just install` | Install the debug build |
 | `just reinstall` | Uninstall, then install the debug build. Use it when a release build is in the way. Wipes saved progress. |
 | `just cryptipedia` | Rebuild the website's Cryptipedia: a page for each creature and state, share pictures and the sitemap |
+| `just sketches` | Make the game's copies of the pencil sketches in `docs/img/sketches/`, after adding or changing one |
 | `just gps 47.608 -122.335` | Set the emulator's GPS position |
 | `just gps-off` | Undo `just gps`, so the emulator's own GPS and location panel work again |
 | `just fire` | Start a Fire-tablet stand-in emulator (no Google services, no geocoder) |

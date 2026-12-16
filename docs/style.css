@@ -141,8 +141,8 @@ section.guide { background: var(--newsprint); color: var(--ink); padding-block: 
 .guide .section-head p { color: #1c1814b8; }
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; list-style: none; margin: 0; padding: 0; }
 .guide-grid li { background: var(--card); border: 1px solid #1c181426; padding: .8rem .8rem .7rem; text-align: center; }
-.guide-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; }
-.guide-grid li.pale img { background: #2b2620; border-radius: 2px; }
+/* Drawings on white paper: multiplying them lets the card show through. */
+.guide-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
 .guide-grid span { display: block; font-family: var(--type); font-size: .82rem; margin-top: .4rem; line-height: 1.3; }
 .guide-grid a { color: inherit; text-decoration: none; }
 .guide-grid li:hover { border-color: var(--red-pencil); }
@@ -240,6 +240,9 @@ footer nav { display: flex; gap: 1.4rem; flex-wrap: wrap; }
 /* A misty plate, light enough for the black creatures and dark enough for the white ones. */
 .plate { display: block; aspect-ratio: 1; background: linear-gradient(#93a6a3, #cbbe9a); border: 1px solid #1c181466; outline: 1px solid #1c181433; outline-offset: 3px; overflow: hidden; }
 .plate img { width: 100%; height: 100%; object-fit: contain; padding: 5%; }
+/* A drawing on white paper: multiplying it lets the plate's own paper show through. */
+.plate.sketch { background: var(--paper); }
+.plate.sketch img { mix-blend-mode: multiply; padding: 2%; }
 .plate.empty { display: grid; place-items: center; background: repeating-linear-gradient(-45deg, #d9ceb2 0 10px, #d3c7a8 10px 20px); }
 .plate.empty span { font-family: var(--type); font-size: .8rem; line-height: 1.3; text-align: center; color: #1c1814b0; padding: .5rem; rotate: -6deg; }
 

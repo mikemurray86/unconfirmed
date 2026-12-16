@@ -19,6 +19,7 @@ import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.FameChange
 import app.unconfirmed.shared.JournalEntry
+import app.unconfirmed.shared.earnedSketch
 import app.unconfirmed.shared.fameChangeFrom
 import app.unconfirmed.shared.fameOf
 import app.unconfirmed.shared.fameTitle
@@ -35,6 +36,7 @@ fun ResultScreen(
     journal: List<JournalEntry>,
     onAnotherCase: () -> Unit,
     onOpenJournal: () -> Unit,
+    onSketchShown: () -> Unit,
 ) {
     val answer = definition.answer
     val correct = case.deductionId == answer.id
@@ -52,6 +54,12 @@ fun ResultScreen(
     // The report this case filed, to say what it did for the player's name.
     val entry = journal.lastOrNull { it.caseId == case.caseId && it.finishedAtMillis == case.finishedAtMillis }
     val change = entry?.let { fameChangeFrom(journal, it.id) }
+
+    // Confirming a creature for the first time earns its sketch, which comes before the results.
+    if (entry != null && !case.sketchShown && earnedSketch(journal, entry.id)) {
+        SketchReveal(answer.id, answer.name, onSketchShown)
+        return
+    }
 
     MessageScreen(
         title = "Journal: ${answer.name} — $stamp",

@@ -963,6 +963,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         refreshFame()
     }
 
+    /** The player has seen the sketch they earned by confirming a creature, so it isn't shown again. */
+    fun sketchShown() {
+        val case = _state.value.activeCase ?: return
+        if (case.phase == CasePhase.DONE) saveCase(case.copy(sketchShown = true))
+    }
+
     fun takeAnotherCase() {
         prefs.edit { putInt(KEY_SLOT, prefs.getInt(KEY_SLOT, 0) + 1) }
         saveCase(null)

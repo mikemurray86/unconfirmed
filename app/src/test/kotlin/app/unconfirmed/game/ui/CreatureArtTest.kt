@@ -19,6 +19,13 @@ class CreatureArtTest {
         assertTrue(missing.isEmpty(), "No art or profile for: $missing. See tools/cryptid_frames.py")
     }
 
+    /** Confirming any creature earns its sketch, so none can be missing one. See tools/cryptid_sketches.py. */
+    @Test
+    fun everyCryptidHasASketch() {
+        val missing = ALL_CASES.map { it.answerId }.distinct().filter { creatureSketch(it) == null }
+        assertTrue(missing.isEmpty(), "No sketch for: $missing. See tools/cryptid_sketches.py")
+    }
+
     /** Every animal that can go by in the background is drawn, each its own. */
     @Test
     fun everyAnimalGoingByHasItsOwnFrames() {

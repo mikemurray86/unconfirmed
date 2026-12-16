@@ -4,6 +4,11 @@ What's new for players in each release, newest first. `just release-notes` print
 
 ## 0.4.6
 
+- Confirm a cryptid to earn its portrait: a finished pencil sketch that's drawn and stamped before your eyes, then kept in your Cryptipedia.
+- Every cryptid in the game has a sketch to earn. Name it right and bring back a sharp photo.
+- Already confirmed a few? Their sketches are waiting in your journal.
+- Out in the Montana timber, a new witness has a drawing to show you.
+
 ## 0.4.5
 
 - More cryptids across the United States.

@@ -75,6 +75,16 @@ fun journalEntryFor(case: ActiveCase, definition: CaseDefinition, id: String): J
     )
 }
 
+/**
+ * Whether the report [id] is the one that earned its creature's finished sketch: the first in
+ * [journal] to confirm it. Seeing through a false report confirms nothing, however good the photo.
+ */
+fun earnedSketch(journal: List<JournalEntry>, id: String): Boolean {
+    val entry = journal.firstOrNull { it.id == id } ?: return false
+    if (entry.rank != JournalRank.CONFIRMED || caseById(entry.caseId)?.answer?.ordinary == true) return false
+    return journal.none { it.id != id && it.creatureId == entry.creatureId && it.rank == JournalRank.CONFIRMED }
+}
+
 /** A clue the player found on a case, with what it showed of the creature that was really there. */
 data class Evidence(val caseId: String, val clue: Clue, val trait: String?)
 
@@ -116,6 +126,9 @@ data class CreaturePage(
 
     /** Whether the player has seen through a false report about it: named it right at least once. */
     val debunked: Boolean get() = ordinary && entries.any { it.correct }
+
+    /** Whether the player has earned the creature's finished sketch, the prize for confirming it. */
+    val sketched: Boolean get() = !ordinary && best == JournalRank.CONFIRMED
 }
 
 /**

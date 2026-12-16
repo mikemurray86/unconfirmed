@@ -305,8 +305,9 @@ val KNOCKS_IN_THE_TIMBER = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "Drawn from memory: tall and upright, shaped like a man but bigger, with its arms " +
+            "Her drawing, from memory: tall and upright, shaped like a man but bigger, with its arms " +
                 "hanging at its sides.",
+            Witness(WitnessFigure.GIRL, "The girl camped by the trailhead"),
         ),
         Clue(
             "sample",

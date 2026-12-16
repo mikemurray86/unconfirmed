@@ -11,7 +11,10 @@ keeps back stays back: the later lore, the bait, and which cases it answers. A c
 
 Everything in docs/cryptipedia/ is generated, so change this script or the text it reads, not the pages.
 The art is the rigs' own, brought up to date by art.py in the cryptid-art skill. Needs Pillow and
-rsvg-convert.
+rsvg-convert. A creature with a drawing in docs/img/sketches/ shows that in the grids, and its rig at the
+top of its own page. A sketch has the same name as the picture in docs/img/cryptids/ it was drawn from, so
+creatures that share art share a sketch. The drawings are made by hand, so nothing here writes or deletes
+them, only the grids' smaller copies in docs/img/sketches/small/.
 
 Run from the project root:  just cryptipedia
 """
@@ -35,6 +38,9 @@ DATA = os.path.join(ROOT, "shared", "build", "cryptid-review.json")
 DOCS = os.path.join(ROOT, "docs")
 OUT = os.path.join(DOCS, "cryptipedia")
 SHARE = os.path.join(DOCS, "img", "share")
+SKETCHES = os.path.join(DOCS, "img", "sketches")
+SMALL = os.path.join(SKETCHES, "small")
+SMALL_SIZE = 480  # sharp on a high-density screen at a grid plate's usual width
 ART = os.path.join(ROOT, ".claude", "skills", "cryptid-art", "scripts", "art.py")
 SITE = "https://mikemurray86.github.io/unconfirmed/"
 
@@ -200,12 +206,20 @@ def page(title, description, path, body, depth, share="img/share/home.png"):
 
 
 def plate(creature, up, size, lazy=True):
-    """The creature's picture, or an empty plate for one that has no art of its own yet."""
+    """The creature as the game draws it, or an empty plate for one that has no art of its own yet."""
     if not creature["img"]:
         return '<span class="plate empty"><span>No photograph on file</span></span>'
     load_how = ' loading="lazy"' if lazy else ""
     return (f'<span class="plate"><img src="{up}img/cryptids/{creature["img"]}.svg" '
             f'alt="{esc(creature["name"])}"{load_how} width="{size}" height="{size}"></span>')
+
+
+def thumbnail(creature, up):
+    """The creature's picture in a grid: its sketch if it has one, or else its plate."""
+    if not creature["img"] or not os.path.exists(os.path.join(SKETCHES, creature["img"] + ".webp")):
+        return plate(creature, up, 150)
+    return (f'<span class="plate sketch"><img src="{up}img/sketches/small/{creature["img"]}.webp" '
+            f'alt="Pencil sketch of {esc(creature["name"])}" loading="lazy" width="150" height="150"></span>')
 
 
 def where(creature, names):
@@ -220,7 +234,7 @@ def card(creature, names, up, text=None):
     status = "" if creature["in_game"] else '<span class="open">Open file</span>'
     blurb = f"<span class=\"blurb\">{esc(summary(text, 170))}</span>" if text else ""
     return (f'        <li data-name="{esc(creature["name"].lower())}" data-states="{" ".join(creature["states"])}">'
-            f'<a href="{up}cryptipedia/{creature["id"]}.html">{plate(creature, up, 150)}'
+            f'<a href="{up}cryptipedia/{creature["id"]}.html">{thumbnail(creature, up)}'
             f'<span class="name">{esc(creature["name"])}</span>'
             f'<span class="where">{esc(where(creature, names))}</span>{blurb}{status}</a></li>')
 
@@ -428,6 +442,19 @@ def share_picture(path, title, line, img):
         fh.write(out.getvalue())
 
 
+def small_sketches(names):
+    """The grids' copies of the sketches: the full drawings are too heavy to show by the dozen."""
+    from PIL import Image
+
+    os.makedirs(SMALL, exist_ok=True)
+    for name in names:
+        out = io.BytesIO()
+        with Image.open(os.path.join(SKETCHES, name)) as image:
+            image.convert("L").resize((SMALL_SIZE, SMALL_SIZE), Image.LANCZOS).convert("RGB").save(out, "WEBP", quality=50, method=6)
+        with open(os.path.join(SMALL, name), "wb") as fh:
+            fh.write(out.getvalue())
+
+
 def clear(folder, keep):
     """Deletes generated files in [folder] that this run didn't write, such as a renamed creature's."""
     for file in os.listdir(folder):
@@ -452,6 +479,10 @@ def main():
         write(os.path.join(OUT, "states", file), text)
     clear(OUT, pages)
     clear(os.path.join(OUT, "states"), states)
+
+    sketches = {c["img"] + ".webp" for c in creatures if c["img"]} & set(os.listdir(SKETCHES))
+    small_sketches(sorted(sketches))
+    clear(SMALL, sketches)
 
     addresses = ["", "cryptipedia/", "privacy-policy"]
     addresses += [f"cryptipedia/{file}" for file in pages if file != "index.html"]

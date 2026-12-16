@@ -220,7 +220,14 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                     onBack = null,
                     onDeduce = viewModel::nameCreature,
                 )
-                CasePhase.DONE -> ResultScreen(case, definition, state.journal, viewModel::takeAnotherCase, openJournal)
+                CasePhase.DONE -> ResultScreen(
+                    case = case,
+                    definition = definition,
+                    journal = state.journal,
+                    onAnotherCase = viewModel::takeAnotherCase,
+                    onOpenJournal = openJournal,
+                    onSketchShown = viewModel::sketchShown,
+                )
             }
             else -> WorldStatusScreen(
                 state = state,

@@ -493,46 +493,71 @@ private fun investigated(page: CreaturePage): String {
 /**
  * The creature engraved as a plate, in sepia inside a ruled frame. Until it's been seen it's only a
  * shape, drawn from what witnesses said; a sighting brings it out blurred, as half-remembered, and
- * anything better shows it sharp.
+ * better evidence shows it sharp. Confirming it earns the finished sketch in its place.
  */
 @Composable
 private fun Plate(page: CreaturePage, folio: Int, modifier: Modifier = Modifier) {
     val rank = page.best
     val seen = page.debunked || (rank != null && rank != JournalRank.RUMORED)
     val hazy = !page.debunked && rank == JournalRank.SIGHTED
+    val sketch = if (page.sketched) creatureSketch(page.creatureId) else null
     Column(
         modifier.semantics(mergeDescendants = true) {
-            contentDescription = if (seen) "Plate: the ${page.name}" else "Plate: the outline of the ${page.name}"
+            contentDescription = when {
+                sketch != null -> "Plate: a finished sketch of the ${page.name}"
+                seen -> "Plate: the ${page.name}"
+                else -> "Plate: the outline of the ${page.name}"
+            }
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).background(PlatePaper).framed()) {
-            Image(
-                painterResource(creatureArt(page.creatureId)),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = if (seen) Sepia else ColorFilter.tint(Color(0xFF4A3F33).copy(alpha = 0.85f)),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .then(if (hazy) Modifier.blur(2.5.dp) else Modifier),
-            )
+            if (sketch != null) {
+                Image(
+                    painterResource(sketch),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = PencilOnPaper,
+                    modifier = Modifier.fillMaxSize().padding(6.dp),
+                )
+            } else {
+                Image(
+                    painterResource(creatureArt(page.creatureId)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    colorFilter = if (seen) Sepia else ColorFilter.tint(Color(0xFF4A3F33).copy(alpha = 0.85f)),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                        .then(if (hazy) Modifier.blur(2.5.dp) else Modifier),
+                )
+            }
         }
         BookItalic(
             "Plate $folio. The ${page.name}" + when {
                 !seen -> ", from witnesses' accounts."
                 hazy -> ", after a sighting."
+                sketch != null -> ", drawn from life."
                 else -> "."
             },
             size = 12,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 6.dp),
         )
+        if (rank == JournalRank.DOCUMENTED && !page.ordinary) {
+            BookItalic(
+                "A sharper photograph will finish this sketch.",
+                size = 12,
+                color = Rubric,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }
 
 /** A plate's paper, a shade lighter than the page, as if printed on coated stock. */
-private val PlatePaper = Color(0xFFF9F4E6)
+internal val PlatePaper = Color(0xFFF9F4E6)
 
 /** The best photograph taken of the creature, set as a figure with the date it was taken. */
 @Composable
@@ -558,7 +583,7 @@ private fun PhotoFigure(
 }
 
 /** A plate's frame: a thick rule and a thin one inside it. */
-private fun Modifier.framed(): Modifier = drawBehind {
+internal fun Modifier.framed(): Modifier = drawBehind {
     drawRect(Ink.copy(alpha = 0.75f), style = Stroke(1.4.dp.toPx()))
     val inset = 3.5.dp.toPx()
     drawRect(
@@ -577,6 +602,21 @@ private val Sepia = ColorFilter.colorMatrix(
             0.349f, 0.686f, 0.168f, 0f, 0f,
             0.272f, 0.534f, 0.131f, 0f, 0f,
             0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/**
+ * Lays a black-on-white drawing on the page as warm ink: the darker the pencil, the more it covers,
+ * and bare paper lets the plate show through.
+ */
+internal val PencilOnPaper = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0f, 0f, 0f, 0f, 36f,
+            0f, 0f, 0f, 0f, 29f,
+            0f, 0f, 0f, 0f, 22f,
+            -1f, 0f, 0f, 0f, 255f,
         ),
     ),
 )

@@ -133,6 +133,10 @@ cryptipedia:
     ./gradlew :shared:test --tests '*CatalogExportTest*' --rerun -q
     @python3 -B tools/cryptipedia.py
 
+# Make the game's smaller copies of the sketches in docs/img/sketches/, after adding or changing one
+sketches:
+    @python3 -B tools/cryptid_sketches.py
+
 # Uninstall the game and install the signed release build, for when a debug build is in the way. Wipes its saved data
 reinstall-release:
     @test -f keystore.properties || (echo "keystore.properties is missing, see README.md" && exit 1)
