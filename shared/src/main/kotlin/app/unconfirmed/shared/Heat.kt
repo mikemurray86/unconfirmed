@@ -47,7 +47,9 @@ fun heatOf(case: ActiveCase, definition: CaseDefinition): Double {
     val lures = CREATURE_LURES[definition.answerId].orEmpty()
     val rightLures = case.luresUsed.count { it in lures }
     val wrongLures = case.luresUsed.size - rightLures
-    val heat = case.cluesFound * HEAT_PER_CLUE +
+    val start = if (definition.isLetter) LETTER_HEAT else 0.0
+    val heat = start +
+        case.cluesFound * HEAT_PER_CLUE +
         right * HEAT_PER_RIGHT_GUESS -
         wrong * HEAT_PER_WRONG_GUESS +
         rightLures * HEAT_PER_RIGHT_LURE -

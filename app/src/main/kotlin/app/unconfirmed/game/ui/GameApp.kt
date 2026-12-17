@@ -79,6 +79,8 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         access = locationAccess(context)
         if (access == LocationAccess.PRECISE) promptBlocked = false
+        // Letters keep coming while the game is closed.
+        viewModel.checkMail()
     }
     val hasLocation = access == LocationAccess.PRECISE
 
@@ -94,6 +96,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
 
     var showingJournal by rememberSaveable { mutableStateOf(false) }
     val openJournal = { showingJournal = true }
+    var showingMail by rememberSaveable { mutableStateOf(false) }
     var showingAbout by rememberSaveable { mutableStateOf(false) }
     var showingRequest by rememberSaveable { mutableStateOf(false) }
     var showingOptions by rememberSaveable { mutableStateOf(false) }
@@ -192,6 +195,14 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                     showingJournal = false
                 },
             )
+            showingMail && case == null -> MailbagScreen(
+                letters = state.waitingLetters.orEmpty(),
+                onChoose = {
+                    showingMail = false
+                    viewModel.chooseLetter(it)
+                },
+                onBack = { showingMail = false },
+            )
             // Without location, the player can still pick their state and play by scouting.
             !hasLocation && !state.homeStatePicked -> LocationNeededScreen(
                 access = access,
@@ -233,6 +244,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 state = state,
                 viewModel = viewModel,
                 onOpenJournal = openJournal,
+                onOpenMail = { showingMail = true },
                 onPickState = pickHome,
             )
         }
@@ -291,6 +303,8 @@ private fun InvestigationRoute(
             onStartRecording = viewModel::startRecording,
             onFinishRecording = viewModel::finishRecording,
             onTapeHeard = viewModel::tapeHeard,
+            onMark = viewModel::markSuspect,
+            onNotes = viewModel::writeNotes,
         )
     }
 }
@@ -300,6 +314,7 @@ private fun WorldStatusScreen(
     state: GameState,
     viewModel: GameViewModel,
     onOpenJournal: () -> Unit,
+    onOpenMail: () -> Unit,
     onPickState: () -> Unit,
 ) {
     when (val status = state.status) {
@@ -314,7 +329,7 @@ private fun WorldStatusScreen(
             onBack = null,
         )
         WorldStatus.Ready -> LoadingScreen("Opening the case file...")
-        is WorldStatus.ChoosingCase -> CasePapers(state, status, viewModel, onOpenJournal)
+        is WorldStatus.ChoosingCase -> CasePapers(state, status, viewModel, onOpenJournal, onOpenMail)
     }
 }
 
@@ -330,6 +345,7 @@ private fun CasePapers(
     status: WorldStatus.ChoosingCase,
     viewModel: GameViewModel,
     onOpenJournal: () -> Unit,
+    onOpenMail: () -> Unit,
 ) {
     var changingWire by rememberSaveable { mutableStateOf(false) }
     val fame = state.fame
@@ -357,6 +373,8 @@ private fun CasePapers(
             onChoose = viewModel::chooseCase,
             onResume = viewModel::resumeCase,
             onOpenJournal = onOpenJournal,
+            letters = state.waitingLetters?.size,
+            onOpenMail = onOpenMail,
             onChangeWire = if (choosing) ({ changingWire = true }) else null,
             fame = fame,
         )

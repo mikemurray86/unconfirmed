@@ -7697,8 +7697,11 @@ val ALL_CASES = listOf(
     OVER_THE_SUWANNEE,
 ) + ALASKA_HAWAII_CASES + REGIONAL_STORIES.flatMap { it.cases(FIELD_GUIDES) }
 
-/** The case [id], a false report included. */
-fun caseById(id: String): CaseDefinition? =
+/** The case [id], whether it's from the paper or behind a reader's letter. */
+fun caseById(id: String): CaseDefinition? = letterCase(id) ?: paperCaseById(id)
+
+/** The paper's case [id], a false report included. */
+internal fun paperCaseById(id: String): CaseDefinition? =
     ALL_CASES.firstOrNull { it.id == id } ?: FALSE_REPORT_CASES.firstOrNull { it.id == id }
 
 /** Cases whose cryptid is reported in [state]. An area with no state gets none. */

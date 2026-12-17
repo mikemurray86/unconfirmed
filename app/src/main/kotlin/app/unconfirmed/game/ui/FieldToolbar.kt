@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +68,7 @@ class FieldTool(
 /** What's drawn for a tool. */
 sealed interface ToolIcon {
     data object CaseFile : ToolIcon
+    data object Notes : ToolIcon
     data object Guess : ToolIcon
     data object TrailCam : ToolIcon
     data object Recorder : ToolIcon
@@ -101,6 +104,8 @@ fun FieldToolRail(tools: List<FieldTool>, modifier: Modifier = Modifier) {
             .toolbarEdge(side = true)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
             .width(TOOL_RAIL_WIDTH)
+            // A short window, such as a tablet's split screen, hasn't the height for every tool.
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
@@ -151,6 +156,7 @@ private fun ToolButton(tool: FieldTool, modifier: Modifier = Modifier) {
                 else -> Canvas(Modifier.size(TOOL_ICON)) {
                     when (icon) {
                         ToolIcon.CaseFile -> drawFolder(color)
+                        ToolIcon.Notes -> drawNotebook(color)
                         ToolIcon.Guess -> drawMagnifier(color)
                         ToolIcon.TrailCam -> drawTrailCam(color)
                         ToolIcon.Recorder -> drawRecorder(color)
@@ -297,6 +303,30 @@ private fun DrawScope.drawFolder(color: Color) {
     }
     drawPath(front, color.copy(alpha = color.alpha * 0.25f))
     drawPath(front, color, style = ink())
+}
+
+/** A pocket notebook, spiral bound along the top, with a few lines written in it. */
+private fun DrawScope.drawNotebook(color: Color) {
+    val w = size.width
+    val h = size.height
+    val page = Rect(w * 0.16f, h * 0.16f, w * 0.84f, h * 0.94f)
+    drawRoundRect(color.copy(alpha = color.alpha * 0.25f), page.topLeft, page.size, CornerRadius(w * 0.07f))
+    drawRoundRect(color, page.topLeft, page.size, CornerRadius(w * 0.07f), style = ink())
+    repeat(4) { k ->
+        val x = w * (0.29f + k * 0.14f)
+        drawLine(color, Offset(x, h * 0.06f), Offset(x, h * 0.25f), 1.6.dp.toPx(), StrokeCap.Round)
+    }
+    repeat(3) { k ->
+        val y = h * (0.44f + k * 0.15f)
+        val end = if (k == 2) 0.52f else 0.7f
+        drawLine(
+            color.copy(alpha = color.alpha * 0.7f),
+            Offset(w * 0.3f, y),
+            Offset(w * end, y),
+            1.4.dp.toPx(),
+            StrokeCap.Round,
+        )
+    }
 }
 
 /** A magnifying glass, for naming what it is. */

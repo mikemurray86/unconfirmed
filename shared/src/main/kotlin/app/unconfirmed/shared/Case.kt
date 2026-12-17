@@ -288,6 +288,10 @@ data class ActiveCase(
     val recordedAtMeters: Double? = null,
     /** Whether the player has been shown the sketch this case earned. See [earnedSketch]. */
     val sketchShown: Boolean = false,
+    /** What the player has pencilled beside each suspect, by the suspect's id. See [withMark]. */
+    val suspectMarks: Map<String, SuspectMark> = emptyMap(),
+    /** What the player has written down about the case. See [withNotes]. */
+    val notes: String = "",
 ) {
     /** The headline the player took the case under, kept for the whole case and its journal entry. */
     fun title(definition: CaseDefinition): String = definition.headline(headline)

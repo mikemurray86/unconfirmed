@@ -4,25 +4,32 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -35,21 +42,32 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -74,6 +93,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -81,8 +101,10 @@ import app.unconfirmed.game.WorldStatus
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.FameStanding
+import app.unconfirmed.shared.FollowUp
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.Scene
+import app.unconfirmed.shared.TimeOfDay
 import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.mastheadCredit
 import app.unconfirmed.shared.photoCaption
@@ -103,6 +125,8 @@ import kotlinx.coroutines.launch
  *
  * Once neighboring states' papers reach the player, each is a stack of its own below the local
  * one, and scrolling up or down moves between the stacks. Debug builds print every state's papers.
+ * [letters] is how many readers' letters are waiting in the mailbag, or null before it has opened.
+ *
  * Once the player picks whose reports to follow up each day, the picked state's stack is on top,
  * over their own, and [onChangeWire] takes them back to the map to pick another; it's null before then. [fame] is shown as a press card on the desk.
  */
@@ -113,6 +137,8 @@ fun CaseSelectionScreen(
     onChoose: (String) -> Unit,
     onResume: (String) -> Unit,
     onOpenJournal: () -> Unit,
+    letters: Int? = null,
+    onOpenMail: () -> Unit = {},
     onChangeWire: (() -> Unit)? = null,
     fame: FameStanding? = null,
 ) {
@@ -147,7 +173,7 @@ fun CaseSelectionScreen(
                     if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume) else title(-1f)
                 }
                 onChangeWire?.let { InkButton("Change state", it, Modifier.padding(end = 8.dp), fill = Card) }
-                InkButton("Field journal", onOpenJournal)
+                DeskButtons(letters, onOpenMail, onOpenJournal)
             }
             Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth())
         }
@@ -159,7 +185,7 @@ fun CaseSelectionScreen(
         Row(desk, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(Modifier.width(RAIL_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 title(-1.5f)
-                InkButton("Field journal", onOpenJournal)
+                DeskButtons(letters, onOpenMail, onOpenJournal)
                 onChangeWire?.let { WireLink(status, it) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume, stacked = true)
@@ -173,13 +199,108 @@ fun CaseSelectionScreen(
     Column(desk, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { title(-1f) }
-            InkButton("Field journal", onOpenJournal)
+            DeskButtons(letters, onOpenMail, onOpenJournal)
         }
         if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume)
         // A tall, narrow desk has no height to spare for a line of its own: the way back to the map
         // goes on the line above the papers.
         Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth(), onChangeWire)
     }
+}
+
+/**
+ * The mailbag and the field journal, side by side as drawn icons. The mailbag is only there once it's
+ * open ([letters] isn't null), with how many letters are waiting on its corner.
+ */
+@Composable
+private fun DeskButtons(letters: Int?, onOpenMail: () -> Unit, onOpenJournal: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        letters?.let { count ->
+            val waiting = if (count == 1) "1 letter waiting" else "$count letters waiting"
+            DeskIcon("Mailbag, $waiting", count, onOpenMail) { drawEnvelope(it) }
+        }
+        DeskIcon("Field journal", null, onOpenJournal) { drawJournal(it) }
+    }
+}
+
+/** A square paper card on the desk with a drawing on it, and a count on its corner when [badge] is over 0. */
+@Composable
+private fun DeskIcon(description: String, badge: Int?, onClick: () -> Unit, draw: DrawScope.(Color) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sink = if (pressed) 2.dp else 0.dp
+    Box {
+        Box(
+            Modifier
+                .offset(sink, sink)
+                .size(DESK_ICON)
+                .inkPanel(Newsprint, description.hashCode(), shadow = 3.dp - sink)
+                .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description }
+                .padding(11.dp),
+        ) {
+            Canvas(Modifier.fillMaxSize()) { draw(Ink) }
+        }
+        if (badge != null && badge > 0) {
+            Text(
+                "$badge",
+                fontFamily = HandFont,
+                fontSize = 15.sp,
+                lineHeight = 15.sp,
+                color = Paper,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 7.dp, y = (-7).dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(RedPencil)
+                    .wrapContentHeight(),
+            )
+        }
+    }
+}
+
+private val DESK_ICON = 50.dp
+
+private fun DrawScope.deskInk() = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/** An envelope seen from the back, its flap folded down to a point. */
+private fun DrawScope.drawEnvelope(ink: Color) {
+    val w = size.width
+    val h = size.height
+    val body = androidx.compose.ui.geometry.Rect(0f, h * 0.18f, w, h * 0.86f)
+    drawRoundRect(Paper, body.topLeft, body.size, CornerRadius(w * 0.06f))
+    drawRoundRect(ink, body.topLeft, body.size, CornerRadius(w * 0.06f), style = deskInk())
+    val flap = Path().apply {
+        moveTo(w * 0.02f, h * 0.22f)
+        lineTo(w * 0.5f, h * 0.58f)
+        lineTo(w * 0.98f, h * 0.22f)
+    }
+    drawPath(flap, ink, style = deskInk())
+    drawLine(ink.copy(alpha = 0.5f), Offset(w * 0.04f, h * 0.82f), Offset(w * 0.38f, h * 0.5f), 1.4.dp.toPx())
+    drawLine(ink.copy(alpha = 0.5f), Offset(w * 0.96f, h * 0.82f), Offset(w * 0.62f, h * 0.5f), 1.4.dp.toPx())
+}
+
+/** A field journal, closed: its cover and spine, a label, and a ribbon hanging out of the bottom. */
+private fun DrawScope.drawJournal(ink: Color) {
+    val w = size.width
+    val h = size.height
+    val ribbon = Path().apply {
+        moveTo(w * 0.62f, h * 0.84f)
+        lineTo(w * 0.62f, h)
+        lineTo(w * 0.68f, h * 0.95f)
+        lineTo(w * 0.74f, h)
+        lineTo(w * 0.74f, h * 0.84f)
+    }
+    drawPath(ribbon, RedPencil)
+    val cover = androidx.compose.ui.geometry.Rect(w * 0.14f, 0f, w * 0.9f, h * 0.88f)
+    drawRoundRect(Paper, cover.topLeft, cover.size, CornerRadius(w * 0.06f))
+    drawRoundRect(ink, cover.topLeft, cover.size, CornerRadius(w * 0.06f), style = deskInk())
+    drawLine(ink, Offset(w * 0.28f, 0f), Offset(w * 0.28f, h * 0.88f), 2.2.dp.toPx())
+    val label = androidx.compose.ui.geometry.Rect(w * 0.4f, h * 0.22f, w * 0.8f, h * 0.42f)
+    drawRect(ink, label.topLeft, label.size, style = Stroke(1.4.dp.toPx()))
+    drawLine(ink.copy(alpha = 0.6f), Offset(w * 0.46f, h * 0.32f), Offset(w * 0.74f, h * 0.32f), 1.4.dp.toPx())
 }
 
 /** Whose reports the player is following up today, and the way back to the map to pick another. */
@@ -453,15 +574,49 @@ private fun Piles(
     }
 }
 
-/** One state's papers: the cases reported in [state], each printed on a front page of its own. */
-private data class Edition(val state: String?, val cases: List<CaseDefinition>)
+/** What one paper in a pile is about. */
+private sealed interface Page {
+    val key: String
+
+    /** A case to take. */
+    data class Story(val case: CaseDefinition) : Page {
+        override val key get() = case.id
+    }
+
+    /** The paper's follow-up on the player's own report. */
+    data class Report(val followUp: FollowUp) : Page {
+        override val key get() = "report-${followUp.entry.id}"
+    }
+
+    data object SlowNews : Page {
+        override val key get() = "slow-news"
+    }
+}
+
+/**
+ * One state's papers: the cases reported in [state], each printed on a front page of its own. A
+ * [followUp] is one more page, over the cases or under them, and never stands in for one.
+ */
+private data class Edition(val state: String?, val cases: List<CaseDefinition>, val followUp: FollowUp? = null) {
+    val pages: List<Page> = run {
+        val stories = cases.map { Page.Story(it) }.ifEmpty { listOf(Page.SlowNews) }
+        val report = listOfNotNull(followUp?.let { Page.Report(it) })
+        if (followUp?.leads == true) report + stories else stories + report
+    }
+}
 
 /**
  * The player's own state's papers first, then each neighboring state's whose stories have reached
  * them, nearest first. In debug builds it's every state's papers instead, in alphabetical order by
- * the state's name. The player's state is always there, even on a slow news day.
+ * the state's name. The player's state is always there, even on a slow news day. The follow-up on
+ * the player's own report goes in whichever pile they see first.
  */
 private fun editionsOf(status: WorldStatus.ChoosingCase): List<Edition> {
+    val opening = status.wireFrom ?: status.state
+    return stateEditions(status).map { if (it.state == opening) it.copy(followUp = status.followUp) else it }
+}
+
+private fun stateEditions(status: WorldStatus.ChoosingCase): List<Edition> {
     val home = Edition(status.state, status.local)
     if (status.elsewhere.isEmpty()) {
         val wire = status.wire.groupBy { it.state }.map { (state, cases) -> Edition(state, cases) }
@@ -511,7 +666,7 @@ private fun CoroutineScope.turnPile(pile: PileState, paper: Int, count: Int) {
 }
 
 /** How many papers are in [edition]'s pile: a slow news day still has its one. */
-private fun paperCount(edition: Edition) = edition.cases.size.coerceAtLeast(1)
+private fun paperCount(edition: Edition) = edition.pages.size
 
 /** One state's pile of papers with its arrows under it, for when it's the only pile on the desk. */
 @Composable
@@ -530,7 +685,7 @@ private fun LonePile(
 }
 
 /**
- * A pile of papers, one per case in [edition], placed from [pile]. The top one can be read and
+ * A pile of papers, one per page in [edition], placed from [pile]. The top one can be read and
  * tapped; swiping it left slides it off to show the one beneath, and swiping right brings the last
  * one back on top. Only the papers: the arrows under them are [PileControls].
  */
@@ -545,7 +700,6 @@ private fun PaperStack(
     /** False for a pile lying under another state's: its papers can't be tapped, and show no live ad. */
     active: Boolean = true,
 ) {
-    val cases = edition.cases
     val count = paperCount(edition)
     val last = (count - 1).toFloat()
     val position = pile.position
@@ -611,9 +765,9 @@ private fun PaperStack(
             // Drawn from the bottom of the pile up, so the top paper is drawn last, over the rest.
             val lowest = (base + PILE_DEPTH).coerceAtMost(count - 1)
             for (index in lowest downTo base) {
-                val case = cases.getOrNull(index)
-                key(case?.id ?: "slow-news") {
-                    val seed = case?.id?.hashCode() ?: edition.state.hashCode()
+                val page = edition.pages[index]
+                key(page.key) {
+                    val seed = page.seedIn(edition)
                     // Only the top two can be seen; the rest are just edges showing under them.
                     val printed = index <= base + 1
                     LoosePaper(
@@ -624,7 +778,7 @@ private fun PaperStack(
                     ) {
                         FrontPage(
                             edition = edition,
-                            case = case,
+                            page = page,
                             status = status,
                             number = index + 1,
                             hasPaused = hasPaused,
@@ -693,15 +847,17 @@ private fun LoosePaper(index: Int, seed: Int, position: () -> Float, width: Floa
     }
 }
 
+/** What sets how this page's paper is cut and how it lies. */
+private fun Page.seedIn(edition: Edition): Int = if (this is Page.SlowNews) edition.state.hashCode() else key.hashCode()
+
 /**
- * The front page for [case]: masthead, the story with its photo, and the ad below it. Papers deep
+ * The front page for [page]: masthead, the story with its photo, and the ad below it. Papers deep
  * in the pile, which can't be read, are left blank ([printed] false) so they cost nothing to draw.
- * A null [case] is the slow-news-day paper.
  */
 @Composable
 private fun FrontPage(
     edition: Edition,
-    case: CaseDefinition?,
+    page: Page,
     status: WorldStatus.ChoosingCase,
     number: Int,
     hasPaused: Boolean,
@@ -709,7 +865,7 @@ private fun FrontPage(
     onTop: Boolean,
     onChoose: (String) -> Unit,
 ) {
-    val seed = case?.id?.hashCode() ?: edition.state.hashCode()
+    val seed = page.seedIn(edition)
     PaperSheet(fill = Newsprint, seed = seed, shadow = 3.dp, modifier = Modifier.fillMaxSize()) {
         if (!printed) return@PaperSheet
         val name = stateName(edition.state)
@@ -730,14 +886,14 @@ private fun FrontPage(
             // fills up, but it's tall for its width, and the report still fits under the headline.
             val compact = maxHeight < COMPACT_PAGE_HEIGHT && maxWidth > maxHeight * 0.8f
             val story: @Composable (Modifier) -> Unit = { modifier ->
-                if (case == null) {
-                    SlowNewsDay(name, hasPaused, modifier)
-                } else {
-                    LeadStory(
-                        case = case,
-                        region = status.regionOf(case),
-                        headline = status.headlineOf(case),
-                        teaser = status.teaserOf(case),
+                when (page) {
+                    Page.SlowNews -> SlowNewsDay(name, hasPaused, modifier)
+                    is Page.Report -> FollowUpStory(page.followUp, onTop, photoHeight, compact, modifier)
+                    is Page.Story -> LeadStory(
+                        case = page.case,
+                        region = status.regionOf(page.case),
+                        headline = status.headlineOf(page.case),
+                        teaser = status.teaserOf(page.case),
                         enabled = onTop,
                         onChoose = onChoose,
                         photoHeight = photoHeight,
@@ -817,10 +973,7 @@ private fun Masthead(stateName: String, number: Int, compact: Boolean = false, c
     }
 }
 
-/**
- * The paper's one story: a big headline across the page, then a photo and the start of the report.
- * The photo takes whatever height the page has left, so the story always fits on a single sheet.
- */
+/** The story of a case to take, with a picture of the kind of place it's set in. */
 @Composable
 private fun LeadStory(
     case: CaseDefinition,
@@ -836,6 +989,155 @@ private fun LeadStory(
     /** The caption under the photo. */
     caption: String = photoCaption(0),
     modifier: Modifier = Modifier,
+) {
+    NewsStory(
+        headline = headline,
+        teaser = teaser,
+        report = remember(case.id, region) { datelined(case, region, case.lead) },
+        caption = caption,
+        note = "Investigate →",
+        onClick = { onChoose(case.id) }.takeIf { enabled },
+        photoHeight = photoHeight,
+        compact = compact,
+        modifier = modifier,
+    ) { NewsPhoto(case.scene, region, case.id.hashCode(), it) }
+}
+
+/**
+ * The paper's follow-up on the player's own report, with their photo. The page only has room for
+ * the start of it, so tapping it opens the whole story as a clipping.
+ */
+@Composable
+private fun FollowUpStory(
+    followUp: FollowUp,
+    enabled: Boolean,
+    photoHeight: Dp,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // The paper only follows up cases that are still in the game.
+    val case = caseById(followUp.entry.caseId) ?: return
+    val region = followUp.entry.region ?: case.region
+    var reading by rememberSaveable(followUp.entry.id) { mutableStateOf(false) }
+    NewsStory(
+        headline = followUp.headline,
+        teaser = followUp.teaser,
+        report = remember(followUp) { datelined(case, region, followUp.report) },
+        caption = followUp.caption,
+        note = "Read on →",
+        onClick = { reading = true }.takeIf { enabled },
+        photoHeight = photoHeight,
+        compact = compact,
+        photoAspect = followUp.photoAspect,
+        modifier = modifier,
+    ) { FollowUpPhoto(followUp, case, region, it) }
+    if (reading) FollowUpClipping(followUp, case, region) { reading = false }
+}
+
+/** The player's photo as the paper prints it, or a picture of the place when none came out. */
+@Composable
+private fun FollowUpPhoto(followUp: FollowUp, case: CaseDefinition, region: Region, modifier: Modifier = Modifier) {
+    val photo = followUp.photo
+    if (photo == null) {
+        NewsPhoto(case.scene, region, followUp.entry.id.hashCode(), modifier)
+    } else {
+        Box(modifier.printedInInk(photo.timeOfDay)) {
+            PhotoImage(photo, followUp.entry.creatureId, case.scene, region, Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** A player's photo is square. */
+private val FollowUp.photoAspect: Float get() = if (photo != null) 1f else NEWS_PHOTO_ASPECT
+
+/** The whole follow-up, cut out of the paper: all of the story, with the corrections and briefs under it. */
+@Composable
+private fun FollowUpClipping(followUp: FollowUp, case: CaseDefinition, region: Region, onClose: () -> Unit) {
+    val photo = followUp.photo
+    var viewing by rememberSaveable { mutableStateOf(false) }
+    Dialog(onDismissRequest = onClose) {
+        PaperSheet(fill = Newsprint, seed = followUp.entry.id.hashCode(), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    followUp.headline.uppercase(),
+                    fontFamily = HeadlineFont,
+                    fontSize = 22.sp,
+                    lineHeight = 24.sp,
+                    textAlign = TextAlign.Center,
+                )
+                val open = if (photo != null) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = "Open the photo") { viewing = true }
+                } else {
+                    Modifier
+                }
+                FollowUpPhoto(followUp, case, region, open.width(200.dp).aspectRatio(followUp.photoAspect))
+                Text(followUp.caption, style = CaptionStyle)
+                Text(datelined(case, region, followUp.report), style = ReportStyle)
+                Column { ThickRule() }
+                followUp.briefs.forEach {
+                    Text(it, style = ReportStyle, fontStyle = FontStyle.Italic, modifier = Modifier.fillMaxWidth())
+                }
+                InkButton("Back to the papers", onClose, fill = Card)
+            }
+        }
+    }
+    if (viewing && photo != null) {
+        PhotoViewer(photo, followUp.entry.creatureId, case.scene, region) { viewing = false }
+    }
+}
+
+/**
+ * Prints a color picture the way the paper does: in grey, in halftone dots, with a ruled edge. A
+ * photo taken in the dark is printed a good deal lighter than life, since ink only darkens it.
+ */
+private fun Modifier.printedInInk(time: TimeOfDay): Modifier = drawWithCache {
+    val gain = if (time == TimeOfDay.DAY) 1.1f else 2.1f
+    val grey = Paint().apply {
+        colorFilter = ColorFilter.colorMatrix(
+            ColorMatrix().apply {
+                setToSaturation(0f)
+                timesAssign(ColorMatrix().apply { setToScale(gain, gain, gain, 1f) })
+            },
+        )
+    }
+    onDrawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(size.toRect(), grey)
+            drawContent()
+            canvas.restore()
+        }
+        halftone()
+        drawRect(Ink, style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+/** How wide a news photo is for its height. */
+private const val NEWS_PHOTO_ASPECT = 0.8f
+
+/**
+ * A page's one story: a big headline across the page, then a photo and the start of the report.
+ * The [photo] takes whatever height the page has left, so the story always fits on a single sheet.
+ * [note] is the red-pencil line at its foot, saying what tapping it does, if anything.
+ */
+@Composable
+private fun NewsStory(
+    headline: String,
+    teaser: String,
+    report: AnnotatedString,
+    caption: String,
+    note: String?,
+    onClick: (() -> Unit)?,
+    /** The tallest the photo may be. */
+    photoHeight: Dp,
+    /** True on a short page, such as a phone on its side: the headline and teaser take less room. */
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    photoAspect: Float = NEWS_PHOTO_ASPECT,
+    photo: @Composable (Modifier) -> Unit,
 ) {
     // The teaser is left off when the story has too little height for it under the headline.
     val heads: @Composable (Boolean) -> Unit = { withTeaser ->
@@ -872,7 +1174,7 @@ private fun LeadStory(
     val story = modifier
         .fillMaxWidth()
         .semantics { contentDescription = "$headline. $teaser" }
-        .clickable(enabled = enabled, role = Role.Button) { onChoose(case.id) }
+        .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
 
     if (compact) {
         // A short page has no height for the photo under the headline, so it stands down the left
@@ -882,12 +1184,7 @@ private fun LeadStory(
             val photoWidth = minOf(maxHeight * 0.8f, maxWidth * 0.35f)
             val withTeaser = maxHeight >= 150.dp
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NewsPhoto(
-                    case.scene,
-                    region,
-                    case.id.hashCode(),
-                    Modifier.align(Alignment.CenterVertically).width(photoWidth).height(photoWidth / 0.8f),
-                )
+                photo(Modifier.align(Alignment.CenterVertically).width(photoWidth).height(photoWidth / photoAspect))
                 // No room for the report itself: the teaser tells enough, and the note to investigate
                 // always shows.
                 Column(
@@ -898,7 +1195,7 @@ private fun LeadStory(
                     Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         heads(withTeaser)
                     }
-                    Investigate(Modifier.align(Alignment.End))
+                    note?.let { RedNote(it, Modifier.align(Alignment.End)) }
                 }
             }
         }
@@ -907,7 +1204,15 @@ private fun LeadStory(
 
     Column(story, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         heads(true)
-        WrappedReport(case, region, photoHeight, caption, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+        WrappedReport(
+            report,
+            photoHeight,
+            caption,
+            note,
+            photoAspect,
+            Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp),
+            photo,
+        )
     }
 }
 
@@ -926,7 +1231,7 @@ private val CaptionStyle = TextStyle(
 /** The most room the caption takes under the photo: three lines, on the narrowest photo. */
 private val CAPTION_MAX_HEIGHT = 38.dp
 
-/** Room for the red-pencil note to investigate, at the foot of the report. */
+/** Room for the red-pencil note, such as the one to investigate, at the foot of the report. */
 private val INVESTIGATE_HEIGHT = 30.dp
 
 /** The narrowest a news photo can be and still have its caption set under it. */
@@ -938,30 +1243,31 @@ private val GUTTER = 12.dp
 /**
  * The report set the way a paper sets it: the photo and its caption in the top left corner, the
  * report running down beside them, and once it's past them, on across the whole column. Whatever
- * doesn't fit is cut off with an ellipsis, and the note to investigate always shows under it.
+ * doesn't fit is cut off with an ellipsis, and the [note] always shows under it.
  */
 @Composable
 private fun WrappedReport(
-    case: CaseDefinition,
-    region: Region,
+    report: AnnotatedString,
     photoMaxHeight: Dp,
     caption: String,
+    note: String?,
+    photoAspect: Float,
     modifier: Modifier = Modifier,
+    photo: @Composable (Modifier) -> Unit,
 ) {
-    val report = remember(case.id, region) { datelined(case, region, case.lead) }
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         // Two fifths of the column, and short enough to leave room for its caption and the note.
-        val widest = maxWidth * 0.42f / 0.8f
+        val widest = maxWidth * 0.42f / photoAspect
         val captioned = minOf(photoMaxHeight, maxHeight - CAPTION_MAX_HEIGHT - INVESTIGATE_HEIGHT, widest)
         // A photo too narrow to set its caption under drops the caption, and takes its room instead.
-        val hasCaption = captioned * 0.8f >= MIN_CAPTIONED_PHOTO_WIDTH
+        val hasCaption = captioned * photoAspect >= MIN_CAPTIONED_PHOTO_WIDTH
         val photoHeight = if (hasCaption) {
             captioned
         } else {
             minOf(photoMaxHeight, maxHeight - INVESTIGATE_HEIGHT, widest)
         }.coerceAtLeast(0.dp)
-        val photoWidth = photoHeight * 0.8f
+        val photoWidth = photoHeight * photoAspect
         val besideWidth = (maxWidth - photoWidth - GUTTER).coerceAtLeast(0.dp)
         val density = LocalDensity.current
         val captionHeight = remember(photoWidth, density, caption) {
@@ -998,7 +1304,7 @@ private fun WrappedReport(
         Column(Modifier.fillMaxSize()) {
             Row(horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
                 Column(Modifier.width(photoWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    NewsPhoto(case.scene, region, case.id.hashCode(), Modifier.size(photoWidth, photoHeight))
+                    photo(Modifier.size(photoWidth, photoHeight))
                     if (hasCaption) Text(caption, style = CaptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 if (split < report.length && !wrap.runsOn) {
@@ -1014,7 +1320,9 @@ private fun WrappedReport(
                     Column(Modifier.width(besideWidth)) {
                         Text(report.subSequence(0, split), style = ReportStyle)
                         // A report that fits beside the photo has the note right under its end.
-                        if (split >= report.length) Investigate(Modifier.align(Alignment.End).padding(top = 4.dp))
+                        if (split >= report.length) {
+                            note?.let { RedNote(it, Modifier.align(Alignment.End).padding(top = 4.dp)) }
+                        }
                     }
                 }
             }
@@ -1026,7 +1334,9 @@ private fun WrappedReport(
                     modifier = Modifier.weight(1f, fill = false),
                 )
             }
-            if (split < report.length) Investigate(Modifier.align(Alignment.End).padding(top = 4.dp))
+            if (split < report.length) {
+                note?.let { RedNote(it, Modifier.align(Alignment.End).padding(top = 4.dp)) }
+            }
         }
     }
 }
@@ -1047,8 +1357,8 @@ private fun datelined(case: CaseDefinition, region: Region, body: String) = buil
 
 /** A note in red pencil in the margin, so the story reads as something to tap. */
 @Composable
-private fun Investigate(modifier: Modifier = Modifier) {
-    Text("Investigate →", fontFamily = HandFont, fontSize = 18.sp, color = RedPencil, modifier = modifier)
+private fun RedNote(text: String, modifier: Modifier = Modifier) {
+    Text(text, fontFamily = HandFont, fontSize = 18.sp, color = RedPencil, modifier = modifier)
 }
 
 @Composable

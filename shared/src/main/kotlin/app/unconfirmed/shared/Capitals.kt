@@ -55,9 +55,9 @@ val STATE_CAPITALS: Map<String, GeoPoint> = mapOf(
 )
 
 /**
- * Whose sky a case opened in [caseState] is under, for its daylight and weather. That's [here], where the player
- * really is, unless they're a [traveler] on a case from a state other than [homeState]: then it's
- * that state's capital, so the sky matches the place they're reading about.
+ * Whose sky a case from [caseState] is under, for its daylight and weather. That's [here], where the
+ * player really is, unless the case is from a state other than [homeState], the one they're in: then
+ * it's that state's capital, so the sky matches the place they're reading about.
  */
-fun skyPoint(caseState: String, homeState: String?, traveler: Boolean, here: GeoPoint?): GeoPoint? =
-    if (traveler && caseState != homeState) STATE_CAPITALS[caseState] ?: here else here
+fun skyPoint(caseState: String, homeState: String?, here: GeoPoint?): GeoPoint? =
+    if (caseState != homeState) STATE_CAPITALS[caseState] ?: here else here

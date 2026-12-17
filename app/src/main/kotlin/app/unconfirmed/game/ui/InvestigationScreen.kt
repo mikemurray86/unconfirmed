@@ -53,13 +53,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -86,6 +84,7 @@ import app.unconfirmed.shared.MAX_PAUSED_CASES
 import app.unconfirmed.shared.RECORDER_REST_METERS
 import app.unconfirmed.shared.SIGHTING_SECONDS
 import app.unconfirmed.shared.SeededRandom
+import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.TimeOfDay
 import app.unconfirmed.shared.Weather
@@ -108,7 +107,6 @@ import app.unconfirmed.shared.walkingTension
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
-import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -155,6 +153,8 @@ fun InvestigationScreen(
     onStartRecording: () -> Unit,
     onFinishRecording: () -> Unit,
     onTapeHeard: () -> Unit,
+    onMark: (String, SuspectMark?) -> Unit,
+    onNotes: (String) -> Unit,
 ) {
     // The number (from 1) of the clue on show, if any.
     var openClue by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -162,6 +162,7 @@ fun InvestigationScreen(
     var confirmingDrop by rememberSaveable { mutableStateOf(false) }
     var choosingBait by rememberSaveable { mutableStateOf(false) }
     var caseFileOpen by rememberSaveable { mutableStateOf(false) }
+    var notesOpen by rememberSaveable { mutableStateOf(false) }
     // A short line over the scene after picking up or setting out bait. It says what the player
     // did, never whether it worked.
     var notice by remember { mutableStateOf<String?>(null) }
@@ -232,9 +233,14 @@ fun InvestigationScreen(
     }
 
     // The creature showing itself: where it stands, and how far through its few seconds it is.
-    // It waits while a clue is open, so it's never hidden behind one.
+    // It waits while a clue or the field notes are open, so it's never hidden behind them.
     val glimpse = rememberSighting(
-        showing = state.sighting && investigating && openClue == null && waitingClue == null && witnessClue == null,
+        showing = state.sighting &&
+            investigating &&
+            openClue == null &&
+            waitingClue == null &&
+            witnessClue == null &&
+            !notesOpen,
         heading = heading ?: 0.0,
         call = definition.answer.traits[ClueType.AUDIO] ?: "silent",
         creatureId = definition.answerId,
@@ -437,6 +443,7 @@ fun InvestigationScreen(
         foundAny = found.isNotEmpty(),
         allFound = case.allCluesFound(definition),
         onCaseFile = { caseFileOpen = true },
+        onNotes = { notesOpen = true },
         onDeduce = onDeduce,
         onSetCam = {
             onSetCam()
@@ -596,16 +603,19 @@ fun InvestigationScreen(
             }
             if (tip == Tip.SIGHTING) {
                 // The creature moves every frame, so this is read afresh each time it does.
-                TipUnder(
+                SceneTip(
                     hit.bounds,
                     "Something's out there! Tap it to raise your camera.",
                     Modifier.fillMaxSize().headBob(headBob),
                 )
             } else if (tip == Tip.LANDMARK) {
-                TipUnder(
+                SceneTip(
                     landmarkHit.bounds,
-                    "Something up ahead. Tap it to take a look.",
+                    landmarkHit.shown?.let { (mark, _) ->
+                        "There's ${mark.inWords} up ahead. Tap it to take a look."
+                    }.orEmpty(),
                     Modifier.fillMaxSize().headBob(headBob),
+                    framed = true,
                 )
             }
             // Everything said over the scene goes in one column under the readout, so however many come
@@ -746,6 +756,7 @@ fun InvestigationScreen(
         investigating &&
         openClue == null &&
         waitingClue == null &&
+        !notesOpen &&
         glimpse == null &&
         shownSign == null
     ) {
@@ -774,6 +785,21 @@ fun InvestigationScreen(
                 confirmingDrop = true
             },
             onClose = { caseFileOpen = false },
+        )
+    }
+
+    if (notesOpen && investigating) {
+        FieldNotesSheet(
+            case = case,
+            definition = definition,
+            // The clue opens over the notes, so they're still there when it's put away.
+            onReread = {
+                openClue = it
+                justFound = false
+            },
+            onMark = onMark,
+            onNotes = onNotes,
+            onClose = { notesOpen = false },
         )
     }
 
@@ -956,8 +982,8 @@ private fun CaseFileSheet(
 }
 
 /**
- * The tools along the toolbar for [case]: the case file always, and while investigating, making a
- * guess, the trail cam, the recorder, and bait when there's any to use. A tool that's waiting
+ * The tools along the toolbar for [case]: the case file always, and while investigating, the field
+ * notes, making a guess, the trail cam, the recorder, and bait when there's any to use. A tool that's waiting
  * still answers a tap, with a line from [onExplain] saying what it's waiting for.
  */
 private fun fieldTools(
@@ -966,6 +992,7 @@ private fun fieldTools(
     foundAny: Boolean,
     allFound: Boolean,
     onCaseFile: () -> Unit,
+    onNotes: () -> Unit,
     onDeduce: () -> Unit,
     onSetCam: () -> Unit,
     onRecord: () -> Unit,
@@ -974,6 +1001,8 @@ private fun fieldTools(
 ): List<FieldTool> {
     val caseFile = FieldTool("Case", "Open the case file", ToolIcon.CaseFile, onClick = onCaseFile)
     if (case.phase != CasePhase.INVESTIGATING) return listOf(caseFile)
+
+    val notes = FieldTool("Notes", "Open your field notes", ToolIcon.Notes, onClick = onNotes)
 
     val left = guessesLeft(case)
     val guess = FieldTool(
@@ -1046,7 +1075,7 @@ private fun fieldTools(
             onClick = onBait,
         )
     }
-    return listOfNotNull(caseFile, guess, cam, mic, bait)
+    return listOfNotNull(caseFile, notes, guess, cam, mic, bait)
 }
 
 /**
@@ -1251,51 +1280,6 @@ private fun rememberSighting(
     }
     return glimpse
 }
-
-/**
- * A tip for a new player, saying what to do with something in the scene. It sits just under the
- * thing's [bounds] as last drawn, so it waits for the first frame rather than jumping there.
- */
-@Composable
-private fun TipUnder(bounds: Rect?, text: String, modifier: Modifier = Modifier) {
-    if (bounds == null) return
-    val gap = with(LocalDensity.current) { SIGHTING_TIP_GAP.toPx() }
-    Layout(content = { FieldTip(text) }, modifier = modifier) {
-            measurables,
-            constraints,
-        ->
-        val tip = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        layout(width, height) {
-            tip.place(
-                (bounds.center.x - tip.width / 2f).coerceIn(
-                    0f,
-                    (width - tip.width).coerceAtLeast(0).toFloat(),
-                ).roundToInt(),
-                // Under the thing if there's room, or else over it, clear of the controls along the bottom.
-                (bounds.bottom + gap)
-                    .let { below ->
-                        if (below + tip.height <=
-                            height * TIP_ROOM
-                        ) {
-                            below
-                        } else {
-                            bounds.top - gap - tip.height
-                        }
-                    }
-                    .coerceIn(0f, (height - tip.height).coerceAtLeast(0).toFloat())
-                    .roundToInt(),
-            )
-        }
-    }
-}
-
-/** How far under the creature the sighting tip sits. */
-private val SIGHTING_TIP_GAP = 12.dp
-
-/** How far down the scene a tip can reach before it goes over the thing instead of under it. */
-private const val TIP_ROOM = 0.75f
 
 /** The fastest the stick walks, a little under walking pace so going out on foot pays more. */
 private const val SCOUT_MAX_SPEED = 1.3 // Metres per second.

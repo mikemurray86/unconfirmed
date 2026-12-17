@@ -59,9 +59,11 @@ internal fun rememberTipPulse(): State<Float> = rememberInfiniteTransition(label
 
 /**
  * The one tip to show now, so two never cover each other, or null for none. What's only there a
- * moment comes first: the creature, then a sign. Next a [notice] has the scene to itself, as the
- * rest will still be there after it: a clue, bait, a landmark, then the toolbar. Tips in [known]
- * aren't shown again.
+ * moment comes first: the creature, then a sign, which goes unexplained if there's a clue or bait
+ * lying there too, as it'd be hard to tell which the tip meant; there'll be another. Next a
+ * [notice] has the scene to itself, as the rest will still be there after it: a clue, bait, a
+ * landmark, then the toolbar. While there's a clue or bait to tap, nothing else is pointed out, so
+ * no other tip can lie over it. Tips in [known] aren't shown again.
  */
 internal fun tipToShow(
     known: Set<Tip>,
@@ -74,10 +76,10 @@ internal fun tipToShow(
     toolbar: Boolean,
 ): Tip? = when {
     sighting -> Tip.SIGHTING.takeIf { it !in known }
-    sign -> Tip.SIGN.takeIf { it !in known }
+    sign -> Tip.SIGN.takeIf { it !in known && !clue && !bait }
     notice -> null
     clue -> Tip.CLUE.takeIf { it !in known }
-    bait && Tip.BAIT !in known -> Tip.BAIT
+    bait -> Tip.BAIT.takeIf { it !in known }
     landmark && Tip.LANDMARK !in known -> Tip.LANDMARK
     toolbar && Tip.TOOLBAR !in known -> Tip.TOOLBAR
     else -> null

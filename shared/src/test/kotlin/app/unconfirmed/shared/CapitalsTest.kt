@@ -15,17 +15,16 @@ class CapitalsTest {
     }
 
     @Test
-    fun aTravelersCaseIsUnderItsOwnStatesSky() {
-        assertEquals(STATE_CAPITALS["FL"], skyPoint("FL", "MT", traveler = true, here = missoula))
+    fun aCaseFromAnotherStateIsUnderThatStatesSky() {
+        assertEquals(STATE_CAPITALS["FL"], skyPoint("FL", "MT", here = missoula))
         // With location off, or outside the United States, the state is still known.
-        assertEquals(STATE_CAPITALS["FL"], skyPoint("FL", null, traveler = true, here = null))
+        assertEquals(STATE_CAPITALS["FL"], skyPoint("FL", null, here = null))
     }
 
     @Test
     fun atHomeTheSkyIsThePlayersOwn() {
-        assertEquals(missoula, skyPoint("MT", "MT", traveler = true, here = missoula))
-        assertEquals(missoula, skyPoint("FL", "MT", traveler = false, here = missoula))
-        assertNull(skyPoint("MT", "MT", traveler = true, here = null))
+        assertEquals(missoula, skyPoint("MT", "MT", here = missoula))
+        assertNull(skyPoint("MT", "MT", here = null))
     }
 
     @Test

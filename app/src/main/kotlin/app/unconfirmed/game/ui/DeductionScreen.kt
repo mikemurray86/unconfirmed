@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
+import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.fieldGuideFor
 import app.unconfirmed.shared.foundClues
 import app.unconfirmed.shared.guessesLeft
@@ -38,7 +40,7 @@ import app.unconfirmed.shared.suspectOn
 enum class DeductionMode { GUESS, NAME }
 
 /**
- * The evidence and the field guide, to pick a creature from. While searching it's a [DeductionMode.GUESS],
+ * The evidence, the player's field notes and the field guide, to pick a creature from. While searching it's a [DeductionMode.GUESS],
  * one for each clue, and the player is never told whether it was right. After the encounter it's
  * naming what they photographed, which goes in the journal, and there's no going back. [onBack]
  * is only offered for a guess.
@@ -105,6 +107,10 @@ fun DeductionScreen(
                 }
             }
         }
+        if (case.notes.isNotBlank()) {
+            Text("Your notes", style = MaterialTheme.typography.titleMedium)
+            Text(case.notes, fontFamily = HandFont, style = MaterialTheme.typography.bodyLarge)
+        }
     }
     val fieldGuide: @Composable () -> Unit = {
         Text("Field guide", style = MaterialTheme.typography.titleMedium)
@@ -118,6 +124,7 @@ fun DeductionScreen(
         )
         guide.forEach { suspect ->
             val isSelected = selected == suspect.id
+            val mark = case.suspectMarks[suspect.id]
             OutlinedCard(
                 onClick = { selected = suspect.id },
                 modifier = Modifier.fillMaxWidth(),
@@ -132,10 +139,19 @@ fun DeductionScreen(
                             suspect.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = FontFamily.Serif,
+                            textDecoration = TextDecoration.LineThrough.takeIf { mark == SuspectMark.CROSSED_OUT },
                             modifier = Modifier.weight(1f),
                         )
+                        // The player's own mark from their field notes. It never stops them picking.
                         if (isSelected) {
                             Text("✓ Your pick", style = MaterialTheme.typography.labelLarge, color = Amber)
+                        } else if (mark != null) {
+                            Text(
+                                mark.label,
+                                fontFamily = HandFont,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     Text(suspect.entry, style = MaterialTheme.typography.bodyMedium)

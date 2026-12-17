@@ -51,11 +51,12 @@ Key places in `shared/`:
 
 - **Cases and creatures:** `Case.kt`, `Cases.kt`, `RegionalCases.kt`, `MoreRegionalStories.kt`, `AlaskaHawaiiCases.kt`, `Regional.kt`, `CreatureLore.kt`, `Traits.kt`
 - **The walk:** `Movement.kt` (distance, and blocking play at driving speed), `Search.kt` (a clue about every 150 m, always by 400 m), `Trail.kt` (suggested direction), `Signs.kt`, `Landmark.kt`, `Scare.kt`, `Wildlife.kt`
+- **Deduction:** `FieldNotes.kt` (the player's own marks and notes, which the game never checks), `Debrief.kt` (what each clue ruled out, shown once the case is over)
 - **Hidden state:** `Heat.kt` (how close the creature is), `Presence.kt` (how the player feels it), `Bait.kt`, `FieldKit.kt`
-- **Progress:** `Journal.kt`, `Fame.kt`, `Neighbors.kt` (which states' papers send reports as fame grows), `FalseReports.kt`
+- **Progress:** `Journal.kt`, `Fame.kt`, `Neighbors.kt` (which states' papers send reports as fame grows), `FollowUp.kt` (the paper's extra page on the player's last reports), `FalseReports.kt`, `Mailbag.kt` (readers' letters, short one-clue cases that open with the first confirmed cryptid), `Specialist.kt` (how well the player knows each creature)
 - **World:** `StateBorders.kt`, `Sky.kt`, `Biome.kt`, `Soundscape.kt`
 
-Heat, presence and fame are worked out from what's already saved, never stored as numbers of their own.
+Heat, presence, fame and specialist scores are worked out from what's already saved, never stored as numbers of their own.
 
 ## How the game works
 
@@ -69,7 +70,7 @@ Heat, presence and fame are worked out from what's already saved, never stored a
 
 **Sound.** The music is generated as it plays by `Soundscape.kt`: drone, minor chords, wind and music-box bells, with a heartbeat in encounters. It plays at media volume while the game is on screen, and stays off if other audio is already playing. `just soundscape` renders a minute to `shared/build/soundscape-preview.wav`.
 
-**Options.** These are under the journal's Options tab: sound, false reports, Request a cryptid, About, and **traveler mode**. Traveler mode lets a player read another state's paper and take its cases, under the daylight and weather at that state's capital, while clues still come from walking where they really are.
+**Options.** These are under the journal's Options tab: sound, false reports, Request a cryptid, About, and **traveler mode**. Traveler mode lets a player read another state's paper and take its cases. Any case from another state, whether from a paper, the wire or a letter, plays as if the player were there: that state's scenery and wildlife, the daylight and weather at its capital, and it's filed under that state. Clues still come from walking where they really are.
 
 ## Creature art
 

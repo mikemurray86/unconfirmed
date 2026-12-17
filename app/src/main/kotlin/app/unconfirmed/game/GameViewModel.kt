@@ -10,25 +10,30 @@ import app.unconfirmed.shared.ALL_CASES
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.BAIT_LEFT_BEHIND_METERS
 import app.unconfirmed.shared.CAM_DEVELOP_METERS
-import app.unconfirmed.shared.CLUES_PER_CASE
 import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
+import app.unconfirmed.shared.ClueType
 import app.unconfirmed.shared.FALSE_REPORT_CASES
 import app.unconfirmed.shared.FameStanding
+import app.unconfirmed.shared.FollowUp
 import app.unconfirmed.shared.GeoPoint
 import app.unconfirmed.shared.JournalEntry
+import app.unconfirmed.shared.Letter
 import app.unconfirmed.shared.LocationFix
 import app.unconfirmed.shared.Lure
 import app.unconfirmed.shared.MAX_WIRE_PAPERS
+import app.unconfirmed.shared.Mailbag
 import app.unconfirmed.shared.MovementTracker
 import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.PresenceStage
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.STATE_NAMES
+import app.unconfirmed.shared.SeededRandom
 import app.unconfirmed.shared.Sign
 import app.unconfirmed.shared.StateBorders
+import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.baitTurnsUp
 import app.unconfirmed.shared.camCatch
@@ -46,11 +51,15 @@ import app.unconfirmed.shared.editionSeed
 import app.unconfirmed.shared.fameMidway
 import app.unconfirmed.shared.fameStanding
 import app.unconfirmed.shared.feltHeatAfter
+import app.unconfirmed.shared.followUpOn
 import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
 import app.unconfirmed.shared.isFalseReport
+import app.unconfirmed.shared.isLetter
 import app.unconfirmed.shared.journalEntryFor
 import app.unconfirmed.shared.lureAt
+import app.unconfirmed.shared.mailbagOpen
+import app.unconfirmed.shared.newLetter
 import app.unconfirmed.shared.newPresenceStage
 import app.unconfirmed.shared.paperCases
 import app.unconfirmed.shared.paperSeed
@@ -77,6 +86,8 @@ import app.unconfirmed.shared.tapeCatch
 import app.unconfirmed.shared.weekWindow
 import app.unconfirmed.shared.wireCases
 import app.unconfirmed.shared.wireFrom
+import app.unconfirmed.shared.withMark
+import app.unconfirmed.shared.withNotes
 import app.unconfirmed.shared.withPick
 import java.util.UUID
 import kotlin.random.Random
@@ -117,6 +128,9 @@ sealed interface WorldStatus {
      * them, nearest first, and the player picks one for the day on the map. [wireChosen] says whether
      * they have yet, and [wireFrom] is the state they picked, or null if they're keeping to their own
      * paper. Until then [wireChoices] is empty and the nearest states' papers come in by themselves.
+     *
+     * [followUp] is the page on the player's own last reports, if the paper is running one. It's
+     * extra: the stories are the same with or without it.
      */
     data class ChoosingCase(
         val state: String?,
@@ -130,6 +144,7 @@ sealed interface WorldStatus {
         val wireChosen: Boolean = false,
         val wireFrom: String? = null,
         val fameLevel: Int = 0,
+        val followUp: FollowUp? = null,
     ) : WorldStatus {
         fun regionOf(case: CaseDefinition): Region = region?.takeIf { case in local } ?: case.region
 
@@ -165,6 +180,8 @@ data class GameState(
     val areaState: String? = null,
     /** Investigations set aside to pick up later, oldest first. */
     val pausedCases: List<ActiveCase> = emptyList(),
+    /** The readers' letters the player hasn't finished with. See [waitingLetters]. */
+    val mailbag: Mailbag = Mailbag(),
     /**
      * Whether traveler mode is on: the player can read another state's paper, and take its cases,
      * as if they were there. Off unless the player turns it on in Options.
@@ -231,8 +248,19 @@ data class GameState(
     val wantsPreciseLocation: Boolean
         get() = activeCase?.phase == CasePhase.INVESTIGATING && !scouting
 
-    /** Whose sky is over [case], its daylight and weather: the player's, or the state's they've traveled to. */
-    fun skyPointFor(case: ActiveCase): GeoPoint? = skyPoint(case.state, homeState, travelerMode, fix?.point)
+    /**
+     * The letters waiting in the mailbag, oldest first, or null until the player's first confirmed
+     * cryptid opens it. A letter whose case is under way or paused isn't waiting.
+     */
+    val waitingLetters: List<Letter>?
+        get() = if (mailbagOpen(journal)) {
+            mailbag.waiting((pausedCases + listOfNotNull(activeCase)).map { it.caseId })
+        } else {
+            null
+        }
+
+    /** Whose sky is over [case], its daylight and weather: the player's, or that of the state it's from. */
+    fun skyPointFor(case: ActiveCase): GeoPoint? = skyPoint(case.state, homeState, fix?.point)
 }
 
 /** A tip shown over the scene for a new player, until they've done what it shows once. */
@@ -311,6 +339,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeCase = loadCase(),
                 journal = loadJournal(),
                 pausedCases = loadPaused(),
+                mailbag = loadMailbag(),
                 areaState = visiting ?: knownState,
             )
         }.let { if (it.activeCase != null) it.copy(status = WorldStatus.Ready) else it },
@@ -527,6 +556,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveCase(case.copy(guesses = case.guesses + suspectId))
     }
 
+    /** Pencils [mark] beside a suspect in the field notes, or rubs it out for null. It's only for the player. */
+    fun markSuspect(suspectId: String, mark: SuspectMark?) = changeCase { withMark(it, suspectId, mark) }
+
+    /** Keeps what the player has written in the field notes. */
+    fun writeNotes(text: String) = changeCase { withNotes(it, text) }
+
     /**
      * Now and then the player comes across bait. It waits on the ground until they pick it up or
      * walk on past it. There's no limit to how much they can carry.
@@ -681,6 +716,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             !hasKnownState -> WorldStatus.LocatingState
             else -> {
                 val fame = refreshFame()
+                checkMail()
                 // A paused case is picked up from its own card, so it isn't offered again as new, and
                 // nor is another story about the same creature.
                 val paused = current.pausedCases.map { it.caseId }.toSet()
@@ -739,10 +775,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     wireChosen = pick != null,
                     wireFrom = pick?.ifEmpty { null },
                     fameLevel = fame.level,
+                    followUp = followUpOn(current.journal, day, fame.level),
                 )
             }
         }
         if (status != current.status) _state.update { it.copy(status = status) }
+    }
+
+    /** Brings any letters that have come since the last look: see [Mailbag.delivered]. */
+    fun checkMail() {
+        val current = _state.value
+        if (!mailbagOpen(current.journal)) return
+        val bag = current.mailbag.delivered(System.currentTimeMillis()) { letters ->
+            newLetter(current.journal, letters, SeededRandom(Random.nextLong()))
+        }
+        if (bag != current.mailbag) saveMailbag(bag)
+    }
+
+    private fun saveMailbag(mailbag: Mailbag) {
+        prefs.edit { putString(KEY_MAILBAG, json.encodeToString(Mailbag.serializer(), mailbag)) }
+        _state.update { it.copy(mailbag = mailbag) }
     }
 
     /** The day it is by the phone's own clock and time zone. See [dayWindow]. */
@@ -820,23 +872,49 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         if (current.activeCase != null || current.pausedCases.any { it.caseId == caseId }) return
         val definition = caseById(caseId) ?: return
-        val state = currentState ?: definition.state
+        // Kept as the paper printed it, even if the day has turned over since the page was drawn.
+        val printed = (current.status as? WorldStatus.ChoosingCase)?.headlines?.get(caseId)
+        openCase(definition, printed)
+    }
+
+    /** Goes out on the letter behind [caseId]. It stays in the mailbag until its case is closed. */
+    fun chooseLetter(caseId: String) {
+        val current = _state.value
+        val letter = current.waitingLetters.orEmpty().firstOrNull { it.caseId == caseId } ?: return
+        if (current.activeCase != null) return
+        openCase(caseById(caseId) ?: return, headline = null, clueTypes = listOf(letter.clueType), animals = true)
+        // They've just read the letter, so there's no lead to show them again.
+        startInvestigating()
+    }
+
+    /**
+     * Opens [definition] under its [headline], with the [clueTypes] given, or drawn for it if none are.
+     * With [animals], its field guide has the ordinary animals in it whatever the player's setting, as
+     * any letter could be a false report.
+     */
+    private fun openCase(
+        definition: CaseDefinition,
+        headline: Int?,
+        clueTypes: List<ClueType>? = null,
+        animals: Boolean = false,
+    ) {
+        val current = _state.value
         val slot = prefs.getInt(KEY_SLOT, 0)
         val cell = current.fix?.let { Cell.containing(it.point) } ?: stateCell ?: Cell(0, 0)
         val seed = caseSeed(cell, weekWindow(System.currentTimeMillis()), slot)
-        // Kept as the paper printed it, even if the day has turned over since the page was drawn.
-        val headline = (current.status as? WorldStatus.ChoosingCase)?.headlines?.get(caseId)
-            ?: pickHeadline(definition, editionSeed(today(), slot))
+        val types = clueTypes ?: pickClueTypes(definition, seed)
         saveCase(
             ActiveCase(
                 caseId = definition.id,
-                state = state,
-                region = currentRegion(),
+                // A case from another state is played as if the player were there: its scenery,
+                // wildlife and sky, and the state it's filed under in the journal.
+                state = definition.state,
+                region = if (definition.state == currentState) currentRegion() else definition.region,
                 slot = slot,
-                bearings = suggestedBearings(seed, CLUES_PER_CASE),
-                clueTypes = pickClueTypes(definition, seed),
-                headline = headline,
-                falseReports = current.falseReports || definition.isFalseReport,
+                bearings = suggestedBearings(seed, types.size),
+                clueTypes = types,
+                headline = headline ?: pickHeadline(definition, editionSeed(today(), slot)),
+                falseReports = animals || current.falseReports || definition.isFalseReport,
             ),
         )
         _state.update { it.copy(status = WorldStatus.Ready) }
@@ -958,6 +1036,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val done = case.copy(phase = CasePhase.DONE, finishedAtMillis = System.currentTimeMillis())
         val definition = caseById(done.caseId) ?: return
         journalEntryFor(done, definition, UUID.randomUUID().toString())?.let(::addToJournal)
+        if (definition.isLetter) saveMailbag(_state.value.mailbag.without(definition.id))
+        // Confirming the first cryptid opens the mailbag, with a letter already in it.
+        checkMail()
         saveCase(done)
     }
 
@@ -1116,6 +1197,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { json.decodeFromString(ListSerializer(ActiveCase.serializer()), saved) }.getOrNull()
     }.orEmpty().filter { caseById(it.caseId) != null }
 
+    /** The saved mailbag, without any letter whose creatures are no longer in the game. */
+    private fun loadMailbag(): Mailbag = prefs.getString(KEY_MAILBAG, null)?.let { saved ->
+        runCatching { json.decodeFromString(Mailbag.serializer(), saved) }.getOrNull()
+    }?.let { bag -> bag.copy(letters = bag.letters.filter { caseById(it.caseId) != null }) } ?: Mailbag()
+
     private companion object {
         /** The player's progress and settings. Auto Backup copies this file. */
         const val PREFS_GAME = "game"
@@ -1148,6 +1234,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_CASE = "active_case"
         const val KEY_PAUSED = "paused_cases"
         const val KEY_JOURNAL = "journal"
+        const val KEY_MAILBAG = "mailbag"
         const val KEY_STATE = "state_code"
         const val KEY_STATE_CELL = "state_cell"
         const val KEY_STATE_PICKED = "state_picked"

@@ -2,13 +2,16 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.4.7
+
 ## 0.4.6
 
-- Confirm a cryptid to earn its portrait: a finished pencil sketch that's drawn and stamped before your eyes, then kept in your Cryptipedia.
-- Every cryptid in the game has a sketch to earn. Name it right and bring back a sharp photo.
-- Already confirmed a few? Their sketches are waiting in your journal.
-- Out in the Montana timber, a new witness has a drawing to show you.
-- Traveler mode: cases now have their own state's daylight and weather.
+- Confirm a cryptid to earn its portrait in your Cryptipedia.
+- Share your finds with your friends!
+- Field notes to cross out suspects, and a recap of what each clue ruled out.
+- Your reports make the next day's paper.
+- Once you confirm a cryptid, readers write in. Answer their letters for quick one-clue cases.
+- A specialist score for each cryptid you've confirmed.
 
 ## 0.4.5
 

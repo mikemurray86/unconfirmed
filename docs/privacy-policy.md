@@ -26,7 +26,7 @@ You can refuse or withdraw location permission at any time in your phone's setti
 
 ### Where your approximate location goes
 
-**Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. On a case from another state in traveler mode, it asks for the weather at that state's capital instead, and your own square isn't sent. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
+**Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. On a case from another state, it asks for the weather at that state's capital instead, and your own square isn't sent. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
 Like any internet request, the weather service can see your phone's IP address. The game sends the request over an encrypted connection.
 
 ## Ads
@@ -64,7 +64,7 @@ The form never fills in your location. The place in a request is only what you t
 
 The game saves these on your phone only:
 
-- Your case journal and the photos in it, the case you're working on, and paused cases.
+- Your case journal and the photos in it, the case you're working on with any notes you write on it, paused cases, and the made-up readers' letters waiting in your mailbag.
 - Your settings: sound, traveler mode and the state you chose for it, and whether you've seen the safety notice.
 - The last state the game worked out and the grid square it was for, or the state you picked yourself, so the game knows your state before it has a location fix.
 - Your ad choices from the consent form. Google's consent software saves these on your phone so you aren't asked again on every launch.
@@ -80,6 +80,7 @@ Uninstalling the game or clearing its data in your phone's settings deletes ever
 - No accounts and no sign-in.
 - No analytics or crash reporting of its own, and no tracking beyond what the ad service does as described under [Ads](#ads).
 - No access to your contacts, photos, camera, microphone or files.
+- Sharing is up to you. Tapping "Share report" after a case draws its report card as a picture in the app's cache and opens Android's share sheet. It shows the creature, the state, your best photo and how you did, never where you walked. Nothing leaves the device unless you pick an app to send it with.
 - No sale of your information. Your information is shared only with the services described above.
 - No data kept by the developer, apart from any cryptid request emails you choose to send.
 

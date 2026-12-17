@@ -372,6 +372,8 @@ internal fun CreatureArticle(
     onTurn: (Int) -> Unit,
     onOpenReport: (String) -> Unit,
     onAllReports: () -> Unit,
+    /** The author's specialist score for the creature, or null before any report counts towards one. */
+    specialist: Int? = null,
 ) {
     val best = bestPhoto(page.entries)
     val bestScene = best?.let { (entry, _) -> caseById(entry.caseId)?.scene }
@@ -404,6 +406,15 @@ internal fun CreatureArticle(
                 spacing = 2f,
                 modifier = Modifier.padding(top = 6.dp),
             )
+            if (specialist != null) {
+                SmallCaps(
+                    "Specialist score ${signed(specialist)}",
+                    size = 11,
+                    color = if (specialist < 0) Rubric else Ink.copy(alpha = 0.75f),
+                    spacing = 2f,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             Rule(Modifier.padding(top = 10.dp, bottom = 16.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Plate(page, folio, Modifier.fillMaxWidth(0.78f).widthIn(max = 340.dp))
@@ -449,6 +460,9 @@ internal fun CreatureArticle(
         PhotoViewer(photo, page.creatureId, bestScene, entry.region ?: regionOf(entry.state)) { viewingBest = false }
     }
 }
+
+/** A score with a true minus sign, which a book would set rather than a hyphen. */
+internal fun signed(score: Int): String = if (score < 0) "−${-score}" else "$score"
 
 /** The name of the article either side, at the foot of the page, to turn to it. */
 @Composable

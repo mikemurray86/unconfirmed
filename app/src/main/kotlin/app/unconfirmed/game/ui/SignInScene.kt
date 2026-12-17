@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -132,15 +133,22 @@ fun SignInScene(
             )
             if (tip) {
                 val gap = with(density) { 8.dp.toPx() }
+                val clear = with(density) { TIP_TOP_CLEAR.toPx() }
                 FieldTip(
                     "Something's moving out there! Tap it to take a look.",
                     Modifier.layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        // Over it, clear of anything on the ground; but birds climb, so theirs goes under.
+                        val top = if (sign.kind == SignKind.BIRDS) {
+                            (target.y + half + gap).coerceAtMost(h - placeable.height - gap)
+                        } else {
+                            tipTop(Rect(target, half), placeable.height.toFloat(), h, gap, clear)
+                        }
                         layout(placeable.width, placeable.height) {
                             placeable.place(
                                 (target.x - placeable.width / 2f)
                                     .coerceIn(gap, (w - placeable.width - gap).coerceAtLeast(gap)).roundToInt(),
-                                (target.y + half + gap).coerceAtMost(h - placeable.height - gap).roundToInt(),
+                                top.roundToInt(),
                             )
                         }
                     },

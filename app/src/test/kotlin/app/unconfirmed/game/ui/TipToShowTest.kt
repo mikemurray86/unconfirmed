@@ -19,7 +19,7 @@ class TipToShowTest {
     @Test
     fun whatIsOnlyThereAMomentComesFirst() {
         assertEquals(Tip.SIGHTING, tip(sighting = true, sign = true, notice = true, clue = true))
-        assertEquals(Tip.SIGN, tip(sign = true, notice = true, clue = true, bait = true))
+        assertEquals(Tip.SIGN, tip(sign = true, notice = true, landmark = true))
         // A player who knows the creature by now isn't told about anything else while it's there.
         assertNull(tip(known = setOf(Tip.SIGHTING), sighting = true, bait = true))
     }
@@ -33,8 +33,19 @@ class TipToShowTest {
     @Test
     fun aKnownTipMakesWayForTheNext() {
         assertEquals(Tip.BAIT, tip(bait = true, landmark = true))
-        assertEquals(Tip.LANDMARK, tip(known = setOf(Tip.BAIT), bait = true, landmark = true))
-        assertEquals(Tip.TOOLBAR, tip(known = setOf(Tip.BAIT, Tip.LANDMARK), bait = true, landmark = true))
+        assertEquals(Tip.LANDMARK, tip(known = setOf(Tip.BAIT), landmark = true))
+        assertEquals(Tip.TOOLBAR, tip(known = setOf(Tip.BAIT, Tip.LANDMARK), landmark = true))
         assertNull(tip(known = Tip.entries.toSet()))
+    }
+
+    @Test
+    fun nothingElseIsPointedOutWhileBaitLiesThere() {
+        assertNull(tip(known = setOf(Tip.BAIT), bait = true, landmark = true))
+    }
+
+    @Test
+    fun aSignIsNotExplainedOverAClueOrBait() {
+        assertNull(tip(sign = true, clue = true))
+        assertNull(tip(sign = true, bait = true))
     }
 }

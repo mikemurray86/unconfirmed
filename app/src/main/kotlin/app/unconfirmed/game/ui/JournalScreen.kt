@@ -31,6 +31,7 @@ import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.JournalFilter
 import app.unconfirmed.shared.journalPages
 import app.unconfirmed.shared.journalSections
+import app.unconfirmed.shared.specialistScore
 import kotlinx.coroutines.launch
 
 /** The book's two parts, each behind an index tab. */
@@ -155,6 +156,7 @@ fun JournalScreen(
                         logCreatureId = page.creatureId
                         if (!wide) openCreatureId = null
                     },
+                    specialist = if (page.ordinary) null else specialistScore(entries, page.creatureId),
                 )
             }
         }
