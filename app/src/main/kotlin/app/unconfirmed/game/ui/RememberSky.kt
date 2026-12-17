@@ -33,7 +33,7 @@ fun rememberSky(point: GeoPoint?, timeOverride: TimeOfDay? = null, weatherOverri
 
     var weather by remember { mutableStateOf(Weather.CLEAR) }
     val cell = point?.let { WeatherRepository.cellOf(it) }
-    // Asks again when the player moves into a new cell or the last answer has gone stale.
+    // Asks again when the point moves into a new cell or the last answer has gone stale.
     LaunchedEffect(cell, now / WeatherRepository.CACHE_MILLIS) {
         if (point != null) weather = WeatherRepository.weatherAt(point, now)
     }

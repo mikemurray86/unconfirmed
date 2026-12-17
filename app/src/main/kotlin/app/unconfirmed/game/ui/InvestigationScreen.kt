@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -181,16 +182,10 @@ fun InvestigationScreen(
     // talking while the clue is open, then walking off. Null once they've gone.
     var witnessClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(notice) {
-        if (notice != null) {
-            delay(NOTICE_MILLIS)
-            notice = null
-        }
-    }
     // Debug builds can step through every time of day and weather from the readout.
     var debugTime by rememberSaveable { mutableStateOf<TimeOfDay?>(null) }
     var debugWeather by rememberSaveable { mutableStateOf<Weather?>(null) }
-    val sky = rememberSky(state.fix?.point, debugTime, debugWeather)
+    val sky = rememberSky(state.skyPointFor(case), debugTime, debugWeather)
     val compass = rememberHeading(fallbackDegrees = state.fix?.bearingDegrees)
     val scouting = state.scouting
     // While scouting the stick turns the player, starting from wherever the compass last pointed.
@@ -331,6 +326,16 @@ fun InvestigationScreen(
         shownSign = ShownSign(sign, (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(8.0, 22.0), ++signs)
     }
 
+    // A notice gives way to what's only there a moment: the creature, or a sign a new player is being
+    // told about. It's said once that's over, for as long as ever.
+    val noticeWaits = glimpse != null || (shownSign != null && Tip.SIGN !in state.knownTips)
+    LaunchedEffect(notice, noticeWaits) {
+        if (notice != null && !noticeWaits) {
+            delay(NOTICE_MILLIS)
+            notice = null
+        }
+    }
+
     // How close the creature feels, heard in the music and seen in the scene closing in.
     val felt = case.feltHeat
     val dread = ((felt - FAR_CALL_MIN_HEAT) / (MAX_HEAT - FAR_CALL_MIN_HEAT)).coerceIn(0.0, 1.0).toFloat()
@@ -409,6 +414,19 @@ fun InvestigationScreen(
         }
     }
 
+    // Only whether there's one in view, since where it is changes with every step.
+    val landmarkInView by remember { derivedStateOf { landmarkHit.bounds != null } }
+    val tip = tipToShow(
+        known = state.knownTips,
+        sighting = glimpse != null,
+        sign = shownSign != null,
+        notice = notice != null,
+        clue = waitingClue != null,
+        bait = groundBait != null,
+        landmark = landmarkInView,
+        toolbar = investigating,
+    )
+
     // The case file and field kit sit in a strip along the bottom, or a column down the side of a
     // wide screen, so the scene keeps most of the screen. The case file itself opens over it.
     val side = sideBySide()
@@ -429,7 +447,9 @@ fun InvestigationScreen(
         onExplain = { notice = it },
     ).map { tool ->
         // Any tool used once, and the player knows where the kit is.
-        FieldTool(tool.label, tool.description, tool.icon, tool.ready, tool.progress, tool.badge) {
+        // The tip about the kit names the case file, so that's the one that glows with it.
+        val glows = tip == Tip.TOOLBAR && tool.icon == ToolIcon.CaseFile
+        FieldTool(tool.label, tool.description, tool.icon, tool.ready, tool.progress, tool.badge, glows) {
             onLearn(Tip.TOOLBAR)
             tool.onClick()
         }
@@ -515,7 +535,7 @@ fun InvestigationScreen(
                     SignInScene(
                         shown = shown,
                         heading = heading ?: 0.0,
-                        tip = Tip.SIGN !in state.knownTips,
+                        tip = tip == Tip.SIGN,
                         onLook = { onFollowSign() },
                         onMissed = onSignGone,
                         // Said only once it's out of sight, so the words never hide the animal going.
@@ -533,7 +553,7 @@ fun InvestigationScreen(
                     heading = heading ?: 0.0,
                     bearing = waitingBearing,
                     drawn = hit.bounds,
-                    tip = Tip.CLUE !in state.knownTips,
+                    tip = tip == Tip.CLUE,
                     modifier = Modifier.fillMaxSize().headBob(headBob),
                 )
             }
@@ -544,13 +564,7 @@ fun InvestigationScreen(
                         bearing = waitingBearing,
                         distance = CLUE_DISTANCE,
                         description = "${clue.type.title} lying on the ground. Tap to take a closer look.",
-                        tip = if (Tip.CLUE !in
-                            state.knownTips
-                        ) {
-                            "Something turned up! Tap it to take a closer look."
-                        } else {
-                            null
-                        },
+                        tip = "Something turned up! Tap it to take a closer look.".takeIf { tip == Tip.CLUE },
                         onTap = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onLearn(Tip.CLUE)
@@ -566,8 +580,7 @@ fun InvestigationScreen(
                     lure = lure,
                     heading = heading ?: 0.0,
                     bearing = baitBearing,
-                    // One tip at a time: a clue waiting to be found comes first.
-                    tip = Tip.BAIT !in state.knownTips && waitingClue == null,
+                    tip = tip == Tip.BAIT,
                     onPickUp = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onPickUpBait()
@@ -581,42 +594,24 @@ fun InvestigationScreen(
                     BaitUsed(lure, onDone = { setOut = null }, modifier = Modifier.fillMaxSize())
                 }
             }
-            notice?.let {
-                FieldNotice(it, Modifier.align(Alignment.Center))
-            }
-            if (glimpse != null && Tip.SIGHTING !in state.knownTips) {
+            if (tip == Tip.SIGHTING) {
                 // The creature moves every frame, so this is read afresh each time it does.
                 TipUnder(
                     hit.bounds,
                     "Something's out there! Tap it to raise your camera.",
                     Modifier.fillMaxSize().headBob(headBob),
                 )
-            } else if (
-                Tip.LANDMARK !in state.knownTips &&
-                glimpse == null &&
-                waitingClue == null &&
-                shownSign == null &&
-                (groundBait == null || Tip.BAIT in state.knownTips)
-            ) {
+            } else if (tip == Tip.LANDMARK) {
                 TipUnder(
                     landmarkHit.bounds,
                     "Something up ahead. Tap it to take a look.",
                     Modifier.fillMaxSize().headBob(headBob),
                 )
             }
+            // Everything said over the scene goes in one column under the readout, so however many come
+            // at once, and however large the text, none of them can cover another.
             Column(
-                Modifier.align(Alignment.TopCenter).safeTopPadding().padding(top = 56.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // It steps aside while the creature's showing, so nothing covers it or its tip.
-                if (state.camPicture != null && investigating && glimpse == null) {
-                    TrailCamChip(onOpen = { showingCam = true })
-                }
-                if (state.recording && investigating) RecordingOverlay(onDone = onFinishRecording)
-            }
-            Column(
-                Modifier.align(Alignment.TopStart).safeTopPadding().padding(12.dp),
+                Modifier.align(Alignment.TopStart).fillMaxWidth().safeTopPadding().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 FieldReadout(
@@ -644,6 +639,18 @@ fun InvestigationScreen(
                             justFound = false
                         },
                     )
+                }
+                Column(
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // It steps aside while the creature's showing, so nothing covers it or its tip.
+                    if (state.camPicture != null && investigating && glimpse == null) {
+                        TrailCamChip(onOpen = { showingCam = true })
+                    }
+                    if (state.recording && investigating) RecordingOverlay(onDone = onFinishRecording)
+                    notice?.takeIf { !noticeWaits }?.let { FieldNotice(it) }
                 }
             }
             Column(
@@ -700,23 +707,12 @@ fun InvestigationScreen(
                     ) { StatusLine(state, case, compact = true) }
                 }
             }
-            if (
-                investigating &&
-                Tip.TOOLBAR !in state.knownTips &&
-                (landmarkHit.bounds == null || Tip.LANDMARK in state.knownTips) &&
-                glimpse == null &&
-                waitingClue == null &&
-                shownSign == null &&
-                notice == null
-            ) {
+            if (tip == Tip.TOOLBAR) {
                 FieldTip(
-                    if (side) {
-                        "Your case file and field kit are down the side. Tap one to use it."
-                    } else {
-                        "Your case file and field kit are down here. Tap one to use it."
-                    },
+                    "Tap Case to open your case file. The rest of your field kit is next to it.",
                     Modifier
-                        .align(if (side) Alignment.CenterEnd else Alignment.BottomCenter)
+                        // Beside the tools: over the case file, at the start of the strip, or by the column.
+                        .align(if (side) Alignment.CenterEnd else Alignment.BottomStart)
                         .padding(bottom = if (side) 0.dp else COMPASS_STICK_SIZE, end = 12.dp, start = 12.dp),
                 )
             }

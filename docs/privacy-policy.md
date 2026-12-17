@@ -6,7 +6,7 @@ description: "What Unconfirmed does with information about you: location, weathe
 
 # Unconfirmed privacy policy
 
-Effective 3 December 2026
+Effective 18 December 2026
 
 Unconfirmed is a game about investigating cryptids. This policy explains what the game does with information about you. In short: it uses your location to run the game, sends a rough area (about 1 km across) to a weather service so the scene can match the sky, and shows a banner ad from Google AdMob on the newspaper's front page. Everything else stays on your phone. There are no accounts and no analytics, and the developer runs no servers. The developer only hears from you if you choose to email a cryptid request.
 
@@ -26,7 +26,7 @@ You can refuse or withdraw location permission at any time in your phone's setti
 
 ### Where your approximate location goes
 
-**Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
+**Weather, from MET Norway.** The game asks the Norwegian Meteorological Institute's Locationforecast service (api.met.no) for the current weather in your grid square, so the scene can match the sky outside. On a case from another state in traveler mode, it asks for the weather at that state's capital instead, and your own square isn't sent. It asks at most once every 30 minutes for each square. The request also contains the game's name and version and a contact address for the developer, as MET Norway requires. It contains nothing that identifies you. MET Norway's handling of requests is covered by its own terms and privacy policy at [api.met.no](https://api.met.no/).
 Like any internet request, the weather service can see your phone's IP address. The game sends the request over an encrypted connection.
 
 ## Ads

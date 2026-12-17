@@ -69,7 +69,7 @@ Heat, presence and fame are worked out from what's already saved, never stored a
 
 **Sound.** The music is generated as it plays by `Soundscape.kt`: drone, minor chords, wind and music-box bells, with a heartbeat in encounters. It plays at media volume while the game is on screen, and stays off if other audio is already playing. `just soundscape` renders a minute to `shared/build/soundscape-preview.wav`.
 
-**Options.** These are under the journal's Options tab: sound, false reports, Request a cryptid, About, and **traveler mode**. Traveler mode lets a player read another state's paper and take its cases, while clues still come from walking where they really are.
+**Options.** These are under the journal's Options tab: sound, false reports, Request a cryptid, About, and **traveler mode**. Traveler mode lets a player read another state's paper and take its cases, under the daylight and weather at that state's capital, while clues still come from walking where they really are.
 
 ## Creature art
 

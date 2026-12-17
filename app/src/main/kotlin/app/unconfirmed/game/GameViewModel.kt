@@ -17,6 +17,7 @@ import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
 import app.unconfirmed.shared.FALSE_REPORT_CASES
 import app.unconfirmed.shared.FameStanding
+import app.unconfirmed.shared.GeoPoint
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.LocationFix
 import app.unconfirmed.shared.Lure
@@ -68,6 +69,7 @@ import app.unconfirmed.shared.setCam
 import app.unconfirmed.shared.sightingAppears
 import app.unconfirmed.shared.signAt
 import app.unconfirmed.shared.signTurnsUp
+import app.unconfirmed.shared.skyPoint
 import app.unconfirmed.shared.solvedOn
 import app.unconfirmed.shared.stateName
 import app.unconfirmed.shared.suggestedBearings
@@ -228,6 +230,9 @@ data class GameState(
      */
     val wantsPreciseLocation: Boolean
         get() = activeCase?.phase == CasePhase.INVESTIGATING && !scouting
+
+    /** Whose sky is over [case], its daylight and weather: the player's, or the state's they've traveled to. */
+    fun skyPointFor(case: ActiveCase): GeoPoint? = skyPoint(case.state, homeState, travelerMode, fix?.point)
 }
 
 /** A tip shown over the scene for a new player, until they've done what it shows once. */

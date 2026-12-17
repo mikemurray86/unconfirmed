@@ -8,6 +8,7 @@ What's new for players in each release, newest first. `just release-notes` print
 - Every cryptid in the game has a sketch to earn. Name it right and bring back a sharp photo.
 - Already confirmed a few? Their sketches are waiting in your journal.
 - Out in the Montana timber, a new witness has a drawing to show you.
+- Traveler mode: cases now have their own state's daylight and weather.
 
 ## 0.4.5
 

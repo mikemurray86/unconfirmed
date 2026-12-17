@@ -105,8 +105,8 @@ fun OptionsPage(
             onUseLocation?.let { CrossReference("Use my location instead →", it) }
             Setting(
                 "Traveler mode",
-                "Read another state's paper and take its cases as if you were there. Clues still " +
-                    "turn up as you scout or walk, wherever you really are.",
+                "Read another state's paper and take its cases as if you were there, under " +
+                    "that state's sky and weather. Clues still turn up as you scout or walk, wherever you really are.",
                 travelerMode,
                 onTravelerMode,
             )

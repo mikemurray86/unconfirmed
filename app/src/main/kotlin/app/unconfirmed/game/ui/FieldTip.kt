@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.unconfirmed.game.Tip
 
 /**
  * A tip over the scene for a new player, on something they can tap there. It stays until they've
@@ -29,12 +31,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun FieldTip(text: String, modifier: Modifier = Modifier) {
-    val pulse by rememberInfiniteTransition(label = "tip pulse").animateFloat(
-        0.45f,
-        1f,
-        infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "tip pulse",
-    )
+    val pulse by rememberTipPulse()
     val shape = RoundedCornerShape(6.dp)
     Text(
         text,
@@ -49,6 +46,41 @@ fun FieldTip(text: String, modifier: Modifier = Modifier) {
             .border(2.dp, Amber.copy(alpha = pulse), shape)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
+}
+
+/** The slow pulse of a tip's amber edge, and of anything outside the scene that the tip points to. */
+@Composable
+internal fun rememberTipPulse(): State<Float> = rememberInfiniteTransition(label = "tip pulse").animateFloat(
+    0.45f,
+    1f,
+    infiniteRepeatable(tween(900), RepeatMode.Reverse),
+    label = "tip pulse",
+)
+
+/**
+ * The one tip to show now, so two never cover each other, or null for none. What's only there a
+ * moment comes first: the creature, then a sign. Next a [notice] has the scene to itself, as the
+ * rest will still be there after it: a clue, bait, a landmark, then the toolbar. Tips in [known]
+ * aren't shown again.
+ */
+internal fun tipToShow(
+    known: Set<Tip>,
+    sighting: Boolean,
+    sign: Boolean,
+    notice: Boolean,
+    clue: Boolean,
+    bait: Boolean,
+    landmark: Boolean,
+    toolbar: Boolean,
+): Tip? = when {
+    sighting -> Tip.SIGHTING.takeIf { it !in known }
+    sign -> Tip.SIGN.takeIf { it !in known }
+    notice -> null
+    clue -> Tip.CLUE.takeIf { it !in known }
+    bait && Tip.BAIT !in known -> Tip.BAIT
+    landmark && Tip.LANDMARK !in known -> Tip.LANDMARK
+    toolbar && Tip.TOOLBAR !in known -> Tip.TOOLBAR
+    else -> null
 }
 
 private val TipInk = Color(0xFF0C0F0D)

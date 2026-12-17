@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -57,6 +58,8 @@ class FieldTool(
     val progress: Float? = null,
     /** A small number on its corner: guesses left, bait carried. */
     val badge: Int? = null,
+    /** Whether it glows, while a tip over the scene is telling a new player to tap it. */
+    val glows: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -110,7 +113,10 @@ val TOOL_RAIL_WIDTH = 76.dp
 
 @Composable
 private fun ToolButton(tool: FieldTool, modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (tool.ready) 0.92f else 0.45f)
+    val color = when {
+        tool.glows -> Amber
+        else -> MaterialTheme.colorScheme.onBackground.copy(alpha = if (tool.ready) 0.92f else 0.45f)
+    }
     val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     Column(
         modifier
@@ -121,6 +127,7 @@ private fun ToolButton(tool: FieldTool, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(TOOL_ICON_BOX), contentAlignment = Alignment.Center) {
+            if (tool.glows) ToolGlow()
             tool.progress?.let { progress ->
                 Canvas(Modifier.size(TOOL_ICON_BOX)) {
                     val stroke = 2.5.dp.toPx()
@@ -173,6 +180,27 @@ private fun ToolButton(tool: FieldTool, modifier: Modifier = Modifier) {
             maxLines = 1,
             color = color,
         )
+    }
+}
+
+/** An amber glow behind a tool, pulsing in step with the edge of the tip that points to it. */
+@Composable
+private fun ToolGlow() {
+    val pulse = rememberTipPulse()
+    Canvas(Modifier.size(TOOL_ICON_BOX)) {
+        val strength = pulse.value
+        // Faded out by the button's own edge, which would cut it off.
+        val reach = size.minDimension / 2 + 4.dp.toPx()
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Amber.copy(alpha = 0.7f * strength), Color.Transparent),
+                center,
+                reach,
+            ),
+            reach,
+        )
+        val stroke = 2.dp.toPx()
+        drawCircle(Amber.copy(alpha = strength), (size.minDimension - stroke) / 2, style = Stroke(stroke))
     }
 }
 
