@@ -30,14 +30,18 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -244,13 +248,23 @@ private fun EncounterScene(
             Modifier.align(Alignment.TopCenter).safeTopPadding().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Film left: $shotsLeft   ·   ${remaining}s", color = Color.White)
+            FilmStrip(total = setup.shots, left = shotsLeft)
             lastScore?.let {
                 Spacer(Modifier.height(4.dp))
                 Text(describeShot(it), color = Amber)
             }
         }
 
+        // The time left drains round the shutter, where the player's thumb already is.
+        TimeRing(
+            left = (1 - seconds / setup.durationSeconds).toFloat(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .safeBottomPadding()
+                .padding(bottom = 28.dp - SHUTTER_RING_GAP)
+                .size(SHUTTER_SIZE + SHUTTER_RING_GAP * 2),
+        )
+        val shotsWord = if (shotsLeft == 1) "1 shot" else "$shotsLeft shots"
         Button(
             onClick = {
                 val score = shotScore(
@@ -287,8 +301,78 @@ private fun EncounterScene(
                 .align(Alignment.BottomCenter)
                 .safeBottomPadding()
                 .padding(bottom = 28.dp)
-                .size(76.dp),
+                .size(SHUTTER_SIZE)
+                .semantics { contentDescription = "Take a photo. $shotsWord left, $remaining seconds" },
         ) {}
+    }
+}
+
+private val SHUTTER_SIZE = 76.dp
+private val SHUTTER_RING_GAP = 8.dp
+
+/** The last few seconds, when the ring round the shutter turns amber. */
+private const val TIME_RUNNING_OUT = 0.2f
+
+/**
+ * The roll of film at the top of the screen: a frame for each shot, bright while it's still
+ * unexposed and dark once it's been taken.
+ */
+@Composable
+private fun FilmStrip(total: Int, left: Int) {
+    val used = total - left
+    Canvas(
+        Modifier
+            .size(width = (FILM_FRAME_WIDTH + FILM_FRAME_GAP) * total + FILM_FRAME_GAP, height = 24.dp)
+            .semantics { contentDescription = if (left == 1) "1 shot left" else "$left shots left" },
+    ) {
+        val frameW = FILM_FRAME_WIDTH.toPx()
+        val gap = FILM_FRAME_GAP.toPx()
+        val hole = 2.5.dp.toPx()
+        val holeRow = 4.dp.toPx()
+        drawRoundRect(FilmBase, size = size, cornerRadius = CornerRadius(2.dp.toPx()))
+        // Sprocket holes along both edges.
+        var x = gap / 2
+        while (x + hole < size.width) {
+            drawRect(Color.White.copy(alpha = 0.35f), Offset(x, (holeRow - hole) / 2), Size(hole, hole))
+            drawRect(Color.White.copy(alpha = 0.35f), Offset(x, size.height - (holeRow + hole) / 2), Size(hole, hole))
+            x += hole * 2.2f
+        }
+        val frameH = size.height - holeRow * 2
+        repeat(total) { i ->
+            val topLeft = Offset(gap + i * (frameW + gap), holeRow)
+            val radius = CornerRadius(1.5.dp.toPx())
+            if (i < used) {
+                val outline = Stroke(1.dp.toPx())
+                drawRoundRect(Color.White.copy(alpha = 0.3f), topLeft, Size(frameW, frameH), radius, style = outline)
+            } else {
+                drawRoundRect(Color.White.copy(alpha = 0.9f), topLeft, Size(frameW, frameH), radius)
+            }
+        }
+    }
+}
+
+private val FILM_FRAME_WIDTH = 18.dp
+private val FILM_FRAME_GAP = 5.dp
+private val FilmBase = Color(0xCC1A1410)
+
+/** The time left, as a ring round the shutter that drains clockwise from the top. */
+@Composable
+private fun TimeRing(left: Float, modifier: Modifier) {
+    Canvas(modifier) {
+        val stroke = 4.dp.toPx()
+        val inset = stroke / 2
+        val arc = Size(size.width - stroke, size.height - stroke)
+        val share = left.coerceIn(0f, 1f)
+        drawArc(Color.White.copy(alpha = 0.2f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+        drawArc(
+            if (share <= TIME_RUNNING_OUT) Amber else Color.White.copy(alpha = 0.85f),
+            -90f + 360f * (1 - share),
+            360f * share,
+            false,
+            Offset(inset, inset),
+            arc,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
     }
 }
 

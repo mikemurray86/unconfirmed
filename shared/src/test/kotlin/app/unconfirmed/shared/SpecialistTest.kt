@@ -15,19 +15,34 @@ class SpecialistTest {
         testReport(case, score, named, ++count)
 
     @Test
-    fun nothingCountsUntilACryptidIsConfirmed() {
+    fun onlyConfirmedCreaturesHaveAScore() {
+        // Documented and sighted reports don't unlock it.
         val before = listOf(report(bigfoot, 60), report(bigfoot, 40, named = other.answer), report(bigfoot, 70))
+        assertTrue(before.none { it.rank == JournalRank.CONFIRMED })
         assertNull(specialistScore(before, "bigfoot"))
-        // The report that confirms it starts the count without being in it.
-        val confirmed = before + report(other, 90)
-        assertNull(specialistScore(confirmed, "bigfoot"))
-        assertNull(specialistScore(confirmed, other.answerId))
+        assertNull(specialistScore(before, other.answerId))
+        // Confirming another creature gives that one a score, not this one.
+        val otherConfirmed = before + report(other, 90)
+        assertNull(specialistScore(otherConfirmed, "bigfoot"))
+        assertNull(specialistScore(otherConfirmed + report(bigfoot, 70), "bigfoot"))
+        // The report that confirms it starts the count at 0 without being in it.
+        assertEquals(0, specialistScore(otherConfirmed, other.answerId))
+        val confirmed = otherConfirmed + report(bigfoot, 90)
+        assertEquals(0, specialistScore(confirmed, "bigfoot"))
         assertEquals(44, specialistScore(confirmed + report(bigfoot, 80), "bigfoot"))
     }
 
     @Test
+    fun reportsBeforeItsOwnConfirmationDontCount() {
+        // A wrong name before bigfoot was confirmed counts against the other creature but not bigfoot.
+        val journal = listOf(report(other, 90), report(bigfoot, 50, named = other.answer), report(bigfoot, 90))
+        assertEquals(-33, specialistScore(journal, other.answerId))
+        assertEquals(0, specialistScore(journal, "bigfoot"))
+    }
+
+    @Test
     fun moreGoodReportsRaiseItEvenOnTheSameDay() {
-        val journal = mutableListOf(report(other, 90))
+        val journal = mutableListOf(report(bigfoot, 90))
         val scores = (1..5).map {
             journal += report(bigfoot, 80)
             specialistScore(journal, "bigfoot")!!
@@ -38,14 +53,14 @@ class SpecialistTest {
 
     @Test
     fun aWrongNameCountsAgainstBothCreatures() {
-        val journal = listOf(report(other, 90), report(bigfoot, 50, named = other.answer))
+        val journal = listOf(report(other, 90), report(bigfoot, 90), report(bigfoot, 50, named = other.answer))
         assertEquals(-33, specialistScore(journal, "bigfoot"))
         assertEquals(-33, specialistScore(journal, other.answerId))
     }
 
     @Test
     fun itStaysInRange() {
-        val start = report(other, 90)
+        val start = report(bigfoot, 90)
         val wrong = List(10) { report(bigfoot, 100, named = other.answer) }
         assertEquals(MIN_SPECIALIST, specialistScore(listOf(start) + wrong, "bigfoot"))
         val right = List(300) { report(bigfoot, 100) }
@@ -56,7 +71,9 @@ class SpecialistTest {
     @Test
     fun seeingThroughAFalseReportStartsNothing() {
         val bear = FALSE_REPORT_CASES.first()
-        assertTrue(confirmedCreatures(listOf(report(bear, 100))).isEmpty())
+        val journal = listOf(report(bear, 100))
+        assertTrue(confirmedCreatures(journal).isEmpty())
+        assertNull(specialistScore(journal, bear.answerId))
     }
 }
 

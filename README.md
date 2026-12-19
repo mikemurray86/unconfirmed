@@ -53,7 +53,7 @@ Key places in `shared/`:
 - **The walk:** `Movement.kt` (distance, and blocking play at driving speed), `Search.kt` (a clue about every 150 m, always by 400 m), `Trail.kt` (suggested direction), `Signs.kt`, `Landmark.kt`, `Scare.kt`, `Wildlife.kt`
 - **Deduction:** `FieldNotes.kt` (the player's own marks and notes, which the game never checks), `Debrief.kt` (what each clue ruled out, shown once the case is over)
 - **Hidden state:** `Heat.kt` (how close the creature is), `Presence.kt` (how the player feels it), `Bait.kt`, `FieldKit.kt`
-- **Progress:** `Journal.kt`, `Fame.kt`, `Neighbors.kt` (which states' papers send reports as fame grows), `FollowUp.kt` (the paper's extra page on the player's last reports), `FalseReports.kt`, `Mailbag.kt` (readers' letters, short one-clue cases that open with the first confirmed cryptid), `Specialist.kt` (how well the player knows each creature)
+- **Progress:** `Journal.kt`, `Fame.kt`, `Neighbors.kt` (which states' papers send reports as fame grows), `FollowUp.kt` (the paper's extra page on the player's last reports), `FalseReports.kt`, `Mailbag.kt` (readers' letters, short one-clue cases that open with the first confirmed cryptid), `Specialist.kt` (how well the player knows each creature they've confirmed)
 - **World:** `StateBorders.kt`, `Sky.kt`, `Biome.kt`, `Soundscape.kt`
 
 Heat, presence, fame and specialist scores are worked out from what's already saved, never stored as numbers of their own.

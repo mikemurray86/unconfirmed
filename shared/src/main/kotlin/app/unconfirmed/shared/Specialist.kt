@@ -4,8 +4,9 @@ import kotlin.math.roundToInt
 
 /*
  * A specialist score is how well the player knows one creature. Like fame, it's worked out from the
- * journal rather than saved. The first cryptid the player ever confirms starts the count, the same
- * moment their mailbag opens (see Mailbag.kt), so nothing filed up to then is in it.
+ * journal rather than saved. Only creatures the player has confirmed have one: confirming a creature
+ * starts its count at 0, and only reports filed after that confirmation are in it. Confirming one
+ * creature does nothing for the others.
  */
 
 /** The lowest and highest a specialist score goes. */
@@ -26,24 +27,28 @@ private fun confirms(entry: JournalEntry): Boolean =
 fun confirmedCreatures(journal: List<JournalEntry>): Set<String> =
     journal.filter(::confirms).map { it.creatureId }.toSet()
 
-/** The reports filed since the player first confirmed a cryptid, not counting that one. */
-private fun countedReports(journal: List<JournalEntry>): List<JournalEntry> {
+/**
+ * The reports filed since the player first confirmed [creatureId], not counting that one, or null if
+ * they never have.
+ */
+private fun countedReports(journal: List<JournalEntry>, creatureId: String): List<JournalEntry>? {
     val filed = journal.sortedBy { it.finishedAtMillis }
-    val first = filed.indexOfFirst(::confirms)
-    return if (first < 0) emptyList() else filed.drop(first + 1)
+    val first = filed.indexOfFirst { confirms(it) && it.creatureId == creatureId }
+    return if (first < 0) null else filed.drop(first + 1)
 }
 
 /**
  * How much of a specialist in [creatureId] the player is, from [MIN_SPECIALIST] to [MAX_SPECIALIST],
- * or null while no report counts towards it.
+ * or null if they haven't confirmed it. It's 0 until a report after the confirmation counts.
  *
  * It's the photo points from reports that named the creature right, less those from reports that got
  * it wrong, as a share of them all. A report gets it wrong by calling it something else, or by
  * calling something else it. Every report counts, so a second on the same day is worth as much.
  */
 fun specialistScore(journal: List<JournalEntry>, creatureId: String): Int? {
-    val reports = countedReports(journal).filter { it.creatureId == creatureId || it.namedId == creatureId }
-    if (reports.isEmpty()) return null
+    val reports = countedReports(journal, creatureId)
+        ?.filter { it.creatureId == creatureId || it.namedId == creatureId }
+        ?: return null
     val (right, wrong) = reports.partition { it.correct }
     val gained = right.sumOf { it.photoScore }
     val lost = wrong.sumOf { it.photoScore }

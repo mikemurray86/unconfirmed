@@ -387,7 +387,7 @@ fun InvestigationScreen(
         }
     }
 
-    // The trail cam's picture waits behind a line at the top of the scene until the player opens it.
+    // The trail cam's picture waits behind a badge on the cam in the kit until the player opens it.
     var showingCam by remember { mutableStateOf(false) }
     LaunchedEffect(state.camPicture) {
         if (state.camPicture != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -451,11 +451,12 @@ fun InvestigationScreen(
         },
         onRecord = onStartRecording,
         onBait = { choosingBait = true },
+        onOpenCam = { showingCam = true },
         onExplain = { notice = it },
     ).map { tool ->
         // Any tool used once, and the player knows where the kit is.
         // The tip about the kit names the case file, so that's the one that glows with it.
-        val glows = tip == Tip.TOOLBAR && tool.icon == ToolIcon.CaseFile
+        val glows = tool.glows || (tip == Tip.TOOLBAR && tool.icon == ToolIcon.CaseFile)
         FieldTool(tool.label, tool.description, tool.icon, tool.ready, tool.progress, tool.badge, glows) {
             onLearn(Tip.TOOLBAR)
             tool.onClick()
@@ -655,10 +656,6 @@ fun InvestigationScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // It steps aside while the creature's showing, so nothing covers it or its tip.
-                    if (state.camPicture != null && investigating && glimpse == null) {
-                        TrailCamChip(onOpen = { showingCam = true })
-                    }
                     if (state.recording && investigating) RecordingOverlay(onDone = onFinishRecording)
                     notice?.takeIf { !noticeWaits }?.let { FieldNotice(it) }
                 }
@@ -997,6 +994,7 @@ private fun fieldTools(
     onSetCam: () -> Unit,
     onRecord: () -> Unit,
     onBait: () -> Unit,
+    onOpenCam: () -> Unit,
     onExplain: (String) -> Unit,
 ): List<FieldTool> {
     val caseFile = FieldTool("Case", "Open the case file", ToolIcon.CaseFile, onClick = onCaseFile)
@@ -1021,18 +1019,23 @@ private fun fieldTools(
     }
 
     val camLeft = camMetersLeft(case)
+    // A picture it has sent waits on the cam itself, badged and pulsing, so nothing covers the scene.
+    val pictureIn = state.camPicture != null
     val cam = FieldTool(
         label = if (camLeft == null || camLeft == 0.0) "Cam" else formatDistance(camLeft),
-        description = if (camLeft == null) {
-            "Set the trail cam"
-        } else {
-            "Trail cam is out, ${formatDistance(camLeft)} to go"
+        description = when {
+            pictureIn -> "Trail cam sent a picture, tap to see it"
+            camLeft == null -> "Set the trail cam"
+            else -> "Trail cam is out, ${formatDistance(camLeft)} to go"
         },
         icon = ToolIcon.TrailCam,
         ready = camLeft == null,
         progress = camLeft?.let { (1 - it / CAM_DEVELOP_METERS).toFloat() },
+        badge = 1.takeIf { pictureIn },
+        glows = pictureIn,
     ) {
         when {
+            pictureIn -> onOpenCam()
             camLeft == null -> onSetCam()
             camLeft > 0.0 -> onExplain(
                 "The trail cam is out. Go another ${formatDistance(camLeft)} and it'll send what it catches.",

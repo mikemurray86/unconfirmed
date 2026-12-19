@@ -60,7 +60,7 @@ class FieldTool(
     val progress: Float? = null,
     /** A small number on its corner: guesses left, bait carried. */
     val badge: Int? = null,
-    /** Whether it glows, while a tip over the scene is telling a new player to tap it. */
+    /** Whether it glows: while a tip over the scene is telling a new player to tap it, or while it has something waiting. */
     val glows: Boolean = false,
     val onClick: () -> Unit,
 )

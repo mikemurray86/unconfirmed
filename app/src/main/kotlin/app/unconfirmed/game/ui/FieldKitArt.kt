@@ -2,7 +2,6 @@ package app.unconfirmed.game.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,26 +60,6 @@ import kotlinx.coroutines.isActive
 private val CamGreen = Color(0xFF9CE38A)
 private val CamDark = Color(0xFF07120A)
 private val TapeRed = Color(0xFFE0533A)
-
-/**
- * A small line at the top of the scene saying the trail cam has sent a picture. It waits there
- * until the player taps it, so it never takes over the screen while they're walking.
- */
-@Composable
-fun TrailCamChip(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(CamDark.copy(alpha = 0.82f))
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(CamGreen))
-        Text("TRAIL CAM: 1 NEW PICTURE", fontFamily = FieldFont, color = CamGreen, fontSize = 13.sp)
-    }
-}
 
 /** The trail cam's picture, with what it shows, until the player puts the cam back in the kit. */
 @Composable

@@ -372,7 +372,7 @@ internal fun CreatureArticle(
     onTurn: (Int) -> Unit,
     onOpenReport: (String) -> Unit,
     onAllReports: () -> Unit,
-    /** The author's specialist score for the creature, or null before any report counts towards one. */
+    /** The author's specialist score for the creature, or null if they haven't confirmed it. */
     specialist: Int? = null,
 ) {
     val best = bestPhoto(page.entries)
