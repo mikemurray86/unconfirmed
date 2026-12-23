@@ -44,7 +44,7 @@ const val HEAT_PER_WRONG_LURE = HEAT_PER_WRONG_GUESS / 2
 /** On average, how far the player goes before coming across bait. */
 const val MEAN_BAIT_METERS = 220.0
 
-/** Bait left lying is lost once the player has gone this far past it. */
+/** Bait left lying is lost once the player has walked this far without picking it up, if it isn't already behind them. */
 const val BAIT_LEFT_BEHIND_METERS = 40.0
 
 /**

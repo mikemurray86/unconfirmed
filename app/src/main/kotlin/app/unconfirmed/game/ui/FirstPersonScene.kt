@@ -217,6 +217,8 @@ fun FirstPersonScene(
      * [afloat]). Without it, as in an encounter, the edge is moved to suit the creature.
      */
     steadyShore: Boolean = false,
+    /** Moved on as the player walks, to keep what's laid over the scene in its place on the ground. */
+    ground: SceneGround? = null,
 ) {
     val ticking = when {
         frozenAt != null -> null
@@ -280,7 +282,7 @@ fun FirstPersonScene(
                 val facing = currentHeading - currentTurn
                 if (walk.nextLandmarkAt.isNaN()) walk.nextLandmarkAt = currentStride + firstLandmarkGap(marks)
                 val now = placed
-                if (now == null && currentStride >= walk.nextLandmarkAt) {
+                if (now == null && (marks.soon || currentStride >= walk.nextLandmarkAt)) {
                     placed = placeLandmark(marks, scene, walker, facing, water?.let { currentShore }, layout)
                 } else if (now != null && landmarkPassed(now, walker, facing, layout.world)) {
                     placed = null
@@ -306,8 +308,14 @@ fun FirstPersonScene(
                     TRAIL_LENGTH,
                 )
             }
+            ground?.ashore = { bearing, distance ->
+                val near = currentShore - walker.y
+                val line = water?.let { Waterline(currentTurn, near, it.width?.let { width -> near + width }) }
+                ashore(bearing, distance, line) ?: (bearing to distance)
+            }
             val step = currentStride - walk.last
             walk.last = currentStride
+            val before = walker
             if (step != 0f) {
                 val facing = Math.toRadians(currentHeading - currentTurn)
                 val across = sin(facing).toFloat()
@@ -325,6 +333,14 @@ fun FirstPersonScene(
                         val rest = sqrt((step * step - reached * reached).coerceAtLeast(0f))
                         Offset(layout.world.wrapped(walker.x + walk.along * rest), stop)
                     }
+                }
+                ground?.let {
+                    // From the patch's own north to the compass's.
+                    val east = layout.world.wrapped(walker.x - before.x)
+                    val north = layout.world.wrapped(walker.y - before.y)
+                    val a = Math.toRadians(currentTurn)
+                    val (s, c) = sin(a).toFloat() to cos(a).toFloat()
+                    it.walked += Offset(east * c + north * s, north * c - east * s)
                 }
                 // Wading through a bog pool sloshes, as the player steps in and every stride on.
                 val wading = layout.pools.any {
@@ -361,6 +377,9 @@ fun FirstPersonScene(
         val animal = wildlife?.let { placedFor(it, waterline) }
         val shown = creature?.let {
             when {
+                it.footing != null -> it.footing.place(it, walker, turn, layout.world::wrapped) { c ->
+                    ashore(c, waterline)
+                }
                 steadyShore && it.motion == CreatureMotion.SWIMS -> afloat(it, waterline)
                 it.onLand || (steadyShore && it.motion != CreatureMotion.FLIES) -> ashore(it, waterline)
                 else -> it
@@ -494,7 +513,54 @@ class SceneCreature(
     val onLand: Boolean = false,
     /** Whether a faint arrow shows which way it went while it's off screen. Not for a witness walking off. */
     val pointer: Boolean = true,
+    /** For someone who keeps their place on the ground as the player walks. Without it, it keeps its place from the player. */
+    val footing: Footing? = null,
 )
+
+/**
+ * Keeps someone where they are on the ground while the player walks about. Their [SceneCreature.bearing]
+ * and distance are then from where the player stood when the scene first drew them with this. The scene
+ * works out the rest as it draws. Each new place to stand, or to set off from, needs a new one.
+ */
+class Footing {
+    private var last: Offset? = null
+    private var aside = Offset.Zero
+
+    /** How far the player has moved since, in metres east and north on the ground patch. */
+    private var moved = Offset.Zero
+
+    /** How far the player is from where they stood then, in metres. */
+    val walked: Float get() = moved.getDistance()
+
+    /** Where [c] is from the player now at [walker], with the patch turned by [turn]. [settle] finds them dry land at first. */
+    internal fun place(
+        c: SceneCreature,
+        walker: Offset,
+        turn: Double,
+        wrapped: (Float) -> Float,
+        settle: (SceneCreature) -> SceneCreature,
+    ): SceneCreature {
+        fun spot(of: SceneCreature): Offset {
+            val a = Math.toRadians(of.bearing - turn)
+            return Offset(of.distance * sin(a).toFloat(), of.distance * cos(a).toFloat())
+        }
+        val before = last
+        if (before == null) {
+            aside = spot(settle(c)) - spot(c)
+        } else {
+            moved += Offset(wrapped(walker.x - before.x), wrapped(walker.y - before.y))
+        }
+        last = walker
+        val at = spot(c) + aside - moved
+        return c.movedTo(
+            at.getDistance().coerceAtLeast(CLOSEST_FOOTING),
+            Math.toDegrees(atan2(at.x, at.y).toDouble()) + turn,
+        )
+    }
+}
+
+/** Someone on the ground is never drawn nearer than this, in metres, even as the player walks through them. */
+private const val CLOSEST_FOOTING = 0.8f
 
 /**
  * Where the creature was last drawn on screen, in the scene's own pixels, or null when it's off
@@ -715,6 +781,7 @@ private enum class Kind {
     FALLEN_TREE,
     CAIRN,
     FIRE_RING,
+    HOUSE,
 }
 
 /** [size] is a fraction of the scene's height. [depth] runs from 0 at the horizon to 1 at the bottom. */
@@ -1539,11 +1606,22 @@ private fun DrawScope.drawProp(
     val width = if (n < if (SceneDetail.light) LIGHT_OUTLINE_NEARNESS else 0.15f) 0f else view.ink * (0.35f + 0.65f * n)
     val light = Light(lightFromRight, Color.Black.copy(alpha = (0.12f + 0.2f * n) * fade))
     // A soft contact shadow pins trees and rocks to the ground.
-    if (kind in GROUNDED && n > 0f) {
+    if ((kind == Kind.HOUSE || kind == Kind.CABIN) && n > 0f) {
+        // A building's is straight-edged: a low slab along the foot of its front wall, slanting away from the moon.
+        val half = s * if (kind == Kind.HOUSE) 0.48f else 0.7f
+        val slant = s * if (lightFromRight) -0.12f else 0.12f
+        val shadow = Path().apply {
+            moveTo(x - half, base)
+            lineTo(x + half, base)
+            lineTo(x + half + slant, base + s * 0.045f)
+            lineTo(x - half + slant, base + s * 0.045f)
+            close()
+        }
+        drawPath(shadow, Color.Black.copy(alpha = (0.3f * n + 0.08f) * fade))
+    } else if (kind in GROUNDED && n > 0f) {
         val spread = when (kind) {
             Kind.TRUNK -> s * 0.18f
             Kind.LIVE_OAK -> s * 0.75f
-            Kind.CABIN -> s * 0.85f
             Kind.TRUCK -> s * 1.4f
             Kind.FALLEN_TREE -> s * 2.6f
             Kind.CAIRN -> s * 0.4f
@@ -1582,6 +1660,7 @@ private fun DrawScope.drawProp(
             width / 2,
         )
         Kind.CABIN -> drawCabin(x, base, s, seed, fill, light, ink, width, palette, t, fade)
+        Kind.HOUSE -> drawHouse(x, base, s, seed, fill, light, ink, width, palette, fade)
         Kind.TRUCK -> drawTruck(x, base, s, seed, fill, light, ink, width, palette, fade)
         Kind.SIGNPOST -> drawSignpost(x, base, s, seed, tone, ink, width, palette, fade)
         Kind.FALLEN_TREE -> drawFallenTree(x, base, s, seed, fill, ink, width, palette, fade)
@@ -1672,7 +1751,7 @@ private fun DrawScope.drawWorld(
         val base = view.horizon + view.focal * view.eye / r
         seen += Seen(thing, x, base, s, r, bearing, waterline?.wet(dy) == true)
     }
-    for (thing in world.things) consider(thing)
+    for (thing in world.things) if (landmark == null || !crowds(thing, landmark.thing, world)) consider(thing)
     landmark?.let { consider(it.thing) }
     var landmarkBounds: Rect? = null
     seen.sortByDescending { it.r }
@@ -1719,7 +1798,7 @@ private fun DrawScope.drawWorld(
         // Tall things fade sooner, so the player seems to pass between them rather than into them.
         val clip = if (thing.kind in TALL_THINGS) thing.height * PINE_CLIP_PER_METRE else NEAR_CLIP
         val close = ((it.r - clip) / clip).coerceIn(0f, 1f)
-        val fade = edge * close * seeThrough(view, creature, it) * clearView(markSeen, it)
+        val fade = edge * close * seeThrough(view, creature, it)
         if (fade <= 0.01f) continue
         if (landmark != null && thing === landmark.thing && fade > 0.3f) {
             val reach = it.s * landmarkReach(thing.kind)
@@ -1930,18 +2009,21 @@ private fun placedFor(c: SceneCreature, waterline: Waterline?): SceneCreature? {
  * stand back from the near shore, and moved along the shore if that would bring it too close to the
  * player. When there's no shore between it and the player, it's left where it is.
  */
-private fun ashore(c: SceneCreature, waterline: Waterline?): SceneCreature {
-    if (waterline == null) return c
-    val angle = Math.toRadians(turnDegrees(waterline.bearing, c.bearing))
-    val along = c.distance * cos(angle).toFloat()
-    if (!waterline.wet(along)) return c
+private fun ashore(c: SceneCreature, waterline: Waterline?): SceneCreature =
+    ashore(c.bearing, c.distance, waterline)?.let { (bearing, distance) -> c.movedTo(distance, bearing) } ?: c
+
+/** The same for a spot [distance] metres off at [bearing]: where it's moved to, or null if it stays where it is. */
+private fun ashore(bearing: Double, distance: Float, waterline: Waterline?): Pair<Double, Float>? {
+    if (waterline == null) return null
+    val angle = Math.toRadians(turnDegrees(waterline.bearing, bearing))
+    val along = distance * cos(angle).toFloat()
+    if (!waterline.wet(along)) return null
     val inshore = waterline.near - SHORE_GAP
-    if (inshore <= 0f) return c
-    var across = c.distance * sin(angle).toFloat()
+    if (inshore <= 0f) return null
+    var across = distance * sin(angle).toFloat()
     val least = sqrt((MIN_STANDING_METERS * MIN_STANDING_METERS - inshore * inshore).coerceAtLeast(0f))
     if (abs(across) < least) across = if (across < 0f) -least else least
-    val bearing = waterline.bearing + Math.toDegrees(atan2(across, inshore).toDouble())
-    return c.movedTo(hypot(across, inshore), bearing)
+    return waterline.bearing + Math.toDegrees(atan2(across, inshore).toDouble()) to hypot(across, inshore)
 }
 
 /**
@@ -1973,6 +2055,7 @@ private fun SceneCreature.movedTo(distance: Float, bearing: Double) = SceneCreat
     eyeHeight = eyeHeight,
     onLand = onLand,
     pointer = pointer,
+    footing = footing,
 )
 
 /** How far back from the water's edge someone brought ashore stands, and how close they come at most, in metres. */
@@ -2092,20 +2175,9 @@ private fun seeThrough(view: View, creature: SceneCreature?, seen: Seen): Float 
     return 1f - 0.65f * overlap * creature.visibility
 }
 
-/**
- * Trees and rocks standing between the player and a landmark [mark] thin out too, so it's never
- * lost behind a trunk in thick woods.
- */
-private fun clearView(mark: Seen?, seen: Seen): Float {
-    if (mark == null || seen === mark || seen.r >= mark.r || seen.thing.kind !in SEE_THROUGH) return 1f
-    val half = mark.s * landmarkReach(mark.thing.kind)
-    val reach = seen.s * if (seen.thing.kind == Kind.TRUNK) 0.12f else 0.3f
-    val overlap = ((half + reach - abs(seen.x - mark.x)) / (half + reach * 0.5f)).coerceIn(0f, 1f)
-    return 1f - 0.6f * overlap
-}
-
 private val SEE_THROUGH = setOf(
     Kind.CABIN,
+    Kind.HOUSE,
     Kind.TRUCK,
     Kind.FALLEN_TREE,
     Kind.CAIRN,
@@ -2208,6 +2280,7 @@ private inline fun DrawScope.drawWading(
 
 private val GROUNDED = setOf(
     Kind.CABIN,
+    Kind.HOUSE,
     Kind.TRUCK,
     Kind.FALLEN_TREE,
     Kind.CAIRN,
@@ -3136,9 +3209,17 @@ private fun DrawScope.drawTrail(
 /**
  * What the scene needs to put landmarks along the walk: the case's [seed], so the same case passes
  * the same ones, and the [index] of the next one. [onPassed] is called once each has been left
- * behind, and [hit] says where the one in view is, for tapping.
+ * behind, and [hit] says where the one in view is, for tapping. While there's a witness to call on,
+ * [houses] makes each one a house, and [soon] brings the next into view without the usual walk.
  */
-class SceneLandmarks(val seed: Long, val index: Int, val hit: LandmarkHit, val onPassed: () -> Unit)
+class SceneLandmarks(
+    val seed: Long,
+    val index: Int,
+    val hit: LandmarkHit,
+    val houses: Boolean = false,
+    val soon: Boolean = false,
+    val onPassed: () -> Unit,
+)
 
 /**
  * Where the landmark in view was last drawn on screen, and which it is with its number, or nulls
@@ -3167,8 +3248,23 @@ private const val LANDMARK_AHEAD = 40f
 private const val LANDMARK_SIDE_MIN = 5f
 private const val LANDMARK_SIDE_MAX = 11f
 
+/** How much further to the side a house is set, in metres. */
+private const val HOUSE_BACK = 3f
+
+/** What's added to a landmark's number to seed its drawing, so a house is the same colour at its door. */
+internal const val HOUSE_SEED = 9_000
+
 /** The least nearness a landmark is drawn with, however far off it is: how clear of the haze it stands. */
 private const val LANDMARK_CLARITY = 0.7f
+
+/** How many spots are tried for a landmark, to find one the trees don't hide. */
+private const val LANDMARK_TRIES = 16
+
+/** How far along the way, in metres, the view of a landmark is checked from. */
+private val LANDMARK_VIEWS = listOf(0f, 10f, 20f, 28f)
+
+/** The clear ground round a landmark, in metres past its own sides. */
+private const val LANDMARK_CLEARING = 1f
 
 /** How far behind the player a landmark has to be before it's gone. */
 private const val LANDMARK_BEHIND = 10f
@@ -3180,6 +3276,7 @@ private fun kindOf(landmark: Landmark): Kind = when (landmark) {
     Landmark.FALLEN_TREE -> Kind.FALLEN_TREE
     Landmark.CAIRN -> Kind.CAIRN
     Landmark.FIRE_RING -> Kind.FIRE_RING
+    Landmark.HOUSE -> Kind.HOUSE
 }
 
 /** How tall each landmark stands, in metres: what its drawing is scaled by. */
@@ -3190,6 +3287,7 @@ private fun heightOf(landmark: Landmark): Float = when (landmark) {
     Landmark.FALLEN_TREE -> 1.1f
     Landmark.CAIRN -> 1.6f
     Landmark.FIRE_RING -> 0.4f
+    Landmark.HOUSE -> 6.4f
 }
 
 /** How far a thing reaches to each side of where it stands, as a fraction of its height. */
@@ -3200,6 +3298,7 @@ private fun landmarkReach(kind: Kind): Float = when (kind) {
     Kind.FALLEN_TREE -> 3.0f
     Kind.CAIRN -> 0.45f
     Kind.FIRE_RING -> 2.2f
+    Kind.HOUSE -> 0.6f
     else -> 1f
 }
 
@@ -3210,9 +3309,50 @@ private fun landmarkTop(kind: Kind): Float = when (kind) {
     else -> 1f
 }
 
+/** How far a tree or rock spreads to each side, in metres. */
+private fun spreadOf(thing: Thing): Float = thing.height * if (thing.kind == Kind.TRUNK) 0.12f else 0.3f
+
+/** Whether [thing] is a tree or rock on the ground that landmark [mark] stands on, which is cleared for it. */
+private fun crowds(thing: Thing, mark: Thing, world: World): Boolean {
+    if (thing.kind !in SEE_THROUGH) return false
+    val clear = mark.height * landmarkReach(mark.kind) + LANDMARK_CLEARING
+    return hypot(world.wrapped(thing.east - mark.east), world.wrapped(thing.north - mark.north)) < clear
+}
+
+/**
+ * How much the trees and rocks hide [mark] from someone walking from [walker] on the way [facing]:
+ * the share of its width covered, added up over a few places along the way.
+ */
+private fun hidden(mark: Thing, walker: Offset, facing: Double, world: World): Float {
+    val f = Math.toRadians(facing)
+    val half = mark.height * landmarkReach(mark.kind)
+    val blockers = world.things.filter { it.kind in SEE_THROUGH && !crowds(it, mark, world) }
+    return LANDMARK_VIEWS.sumOf { along ->
+        val east = walker.x + sin(f).toFloat() * along
+        val north = walker.y + cos(f).toFloat() * along
+        val dx = world.wrapped(mark.east - east)
+        val dy = world.wrapped(mark.north - north)
+        val away = hypot(dx, dy).coerceAtLeast(1f)
+        blockers.sumOf { tree ->
+            val tx = world.wrapped(tree.east - east)
+            val ty = world.wrapped(tree.north - north)
+            // How far along the line of sight it is, and how far off to the side as a share of the view there.
+            val deep = (tx * dx + ty * dy) / away
+            if (deep < NEAR_CLIP || deep >= away) {
+                0.0
+            } else {
+                val scale = away / deep
+                val off = abs(tx * dy - ty * dx) / away * scale
+                val spread = spreadOf(tree) * scale
+                ((minOf(half, off + spread) - maxOf(-half, off - spread)) / (2 * half)).coerceIn(0f, 1f).toDouble()
+            }
+        }
+    }.toFloat()
+}
+
 /**
  * Sets the next landmark out ahead of the player, who's at [walker] facing [facing] on the ground
- * patch, a little to one side. In a scene with water, it's kept back from the edge at [shore], and
+ * patch, a little to one side, wherever of a few spots the trees hide it least. In a scene with water, it's kept back from the edge at [shore], and
  * it's moved out of any of the [layout]'s pools to stand on the bank.
  */
 private fun placeLandmark(
@@ -3224,35 +3364,31 @@ private fun placeLandmark(
     layout: Layout,
 ): PlacedLandmark {
     val random = SeededRandom(marks.seed xor (marks.index.toLong() * 7919L) xor 0x706C6163L)
-    val side = (if (random.nextDouble() < 0.5) -1f else 1f) *
-        (LANDMARK_SIDE_MIN + (LANDMARK_SIDE_MAX - LANDMARK_SIDE_MIN) * random.nextDouble().toFloat())
+    val landmark = if (marks.houses) Landmark.HOUSE else landmarkAt(scene, marks.seed, marks.index)
+    // A house is wide, so it's set further back from the way.
+    val back = if (landmark == Landmark.HOUSE) HOUSE_BACK else 0f
     val f = Math.toRadians(facing)
-    var east = walker.x + sin(f).toFloat() * LANDMARK_AHEAD + cos(f).toFloat() * side
-    var north = walker.y + cos(f).toFloat() * LANDMARK_AHEAD - sin(f).toFloat() * side
-    if (shore != null) north = minOf(north, shore - SHORE_STOP - 3f)
-    for (pool in layout.pools) {
-        val dx = layout.world.wrapped(east - pool.east)
-        val dy = layout.world.wrapped(north - pool.north)
-        val clear = pool.reach + LANDMARK_POOL_CLEAR
-        val away = hypot(dx, dy)
-        if (away < clear) {
-            val angle = if (away < 0.01f) 0f else atan2(dx, dy)
-            east = east - dx + sin(angle) * clear
-            north = north - dy + cos(angle) * clear
+    fun spot(): Thing {
+        val side = (if (random.nextDouble() < 0.5) -1f else 1f) *
+            (back + LANDMARK_SIDE_MIN + (LANDMARK_SIDE_MAX - LANDMARK_SIDE_MIN) * random.nextDouble().toFloat())
+        var east = walker.x + sin(f).toFloat() * LANDMARK_AHEAD + cos(f).toFloat() * side
+        var north = walker.y + cos(f).toFloat() * LANDMARK_AHEAD - sin(f).toFloat() * side
+        if (shore != null) north = minOf(north, shore - SHORE_STOP - 3f)
+        for (pool in layout.pools) {
+            val dx = layout.world.wrapped(east - pool.east)
+            val dy = layout.world.wrapped(north - pool.north)
+            val clear = pool.reach + LANDMARK_POOL_CLEAR
+            val away = hypot(dx, dy)
+            if (away < clear) {
+                val angle = if (away < 0.01f) 0f else atan2(dx, dy)
+                east = east - dx + sin(angle) * clear
+                north = north - dy + cos(angle) * clear
+            }
         }
+        return Thing(kindOf(landmark), east, north, heightOf(landmark), HOUSE_SEED + marks.index)
     }
-    val landmark = landmarkAt(scene, marks.seed, marks.index)
-    return PlacedLandmark(
-        landmark,
-        marks.index,
-        Thing(
-            kindOf(landmark),
-            east,
-            north,
-            heightOf(landmark),
-            9_000 + marks.index,
-        ),
-    )
+    val best = List(LANDMARK_TRIES) { spot() }.minBy { hidden(it, walker, facing, layout.world) }
+    return PlacedLandmark(landmark, marks.index, best)
 }
 
 /** Whether the player has left [placed] well behind, or wandered too far off from it. */
@@ -3331,6 +3467,100 @@ private fun DrawScope.drawCabin(
     drawLine(ink, Offset(win.center.x, win.top), Offset(win.center.x, win.bottom), width * 0.6f)
     drawLine(ink, Offset(win.left, win.center.y), Offset(win.right, win.center.y), width * 0.6f)
     if (noise(seed, 5) > 0.5f) drawEyes(win.center.x, win.center.y, win.width * 0.45f, seed, palette, t, fade)
+}
+
+/**
+ * A small frame house, lived in: painted boards, a shingled gable, a porch over the front door, and
+ * curtains in the windows. Whether anyone's in doesn't show.
+ */
+private fun DrawScope.drawHouse(
+    x: Float,
+    base: Float,
+    s: Float,
+    seed: Int,
+    fill: Color,
+    light: Light,
+    ink: Color,
+    width: Float,
+    palette: Palette,
+    fade: Float,
+) {
+    val w = s * 0.48f
+    val solid = fill.copy(alpha = 1f)
+    val paint = lerp(solid, housePaint(seed), 0.5f).faded(fade)
+    val trim = lerp(solid, HouseTrim, 0.6f).faded(fade)
+    val shingle = lerp(solid, Color.Black, 0.35f).faded(fade)
+    val eave = base - s * 0.62f
+    // The front wall runs up behind the roof's two slopes, which are drawn over its top edge, so no
+    // sky shows between them.
+    val wallTop = eave - s * 0.04f
+    val front = Path().apply {
+        moveTo(x - w, base)
+        lineTo(x - w, wallTop)
+        lineTo(x, base - s * 1.03f)
+        lineTo(x + w, wallTop)
+        lineTo(x + w, base)
+        close()
+    }
+    val chimney = Path().apply { addRect(Rect(x + w * 0.45f, base - s, x + w * 0.68f, base - s * 0.7f)) }
+    inked(chimney, lerp(solid, Rust, 0.35f).faded(fade), ink, width)
+    shaded(front, paint, light, x + w * 0.2f, ink, width)
+    clipPath(front) {
+        var y = base - s * 0.05f
+        while (y > base - s) {
+            drawLine(ink.copy(alpha = ink.alpha * 0.3f), Offset(x - w, y), Offset(x + w, y), width * 0.35f)
+            y -= s * 0.05f
+        }
+    }
+    val roof = Path().apply {
+        moveTo(x - w * 1.16f, eave + s * 0.05f)
+        lineTo(x, base - s)
+        lineTo(x + w * 1.16f, eave + s * 0.05f)
+        lineTo(x + w * 1.16f, eave - s * 0.02f)
+        lineTo(x, base - s * 1.07f)
+        lineTo(x - w * 1.16f, eave - s * 0.02f)
+        close()
+    }
+    inked(roof, shingle, ink, width)
+    fun window(cx: Float, top: Float, half: Float, tall: Float) {
+        val frame = Rect(cx - half, top, cx + half, top + tall)
+        drawRect(trim, frame.topLeft - Offset(s * 0.012f, s * 0.012f), Size(half * 2 + s * 0.024f, tall + s * 0.024f))
+        drawRect(palette.ink.faded(fade), frame.topLeft, frame.size)
+        // Curtains, drawn back a little to each side.
+        for (side in listOf(-1f, 1f)) {
+            val curtain = Path().apply {
+                moveTo(cx + side * half, frame.top)
+                lineTo(cx + side * half * 0.1f, frame.top)
+                quadraticTo(cx + side * half * 0.35f, frame.center.y, cx + side * half * 0.7f, frame.bottom)
+                lineTo(cx + side * half, frame.bottom)
+                close()
+            }
+            drawPath(curtain, trim.copy(alpha = trim.alpha * 0.55f))
+        }
+        drawLine(trim, Offset(cx, frame.top), Offset(cx, frame.bottom), width * 0.6f)
+        drawLine(trim, Offset(frame.left, frame.center.y), Offset(frame.right, frame.center.y), width * 0.6f)
+    }
+    window(x, base - s * 0.74f, w * 0.2f, s * 0.14f)
+    window(x - w * 0.6f, base - s * 0.36f, w * 0.2f, s * 0.17f)
+    window(x + w * 0.6f, base - s * 0.36f, w * 0.2f, s * 0.17f)
+    // The front door, up a step, under its own little roof on two posts.
+    val doorTop = base - s * 0.36f
+    val door = Path().apply { addRect(Rect(x - w * 0.15f, doorTop, x + w * 0.15f, base - s * 0.03f)) }
+    inked(door, lerp(solid, houseDoor(seed), 0.6f).faded(fade), ink, width * 0.7f)
+    drawCircle(trim, maxOf(s * 0.006f, 0.8f), Offset(x + w * 0.1f, base - s * 0.18f))
+    val step = Path().apply { addRect(Rect(x - w * 0.34f, base - s * 0.03f, x + w * 0.34f, base)) }
+    inked(step, lerp(solid, palette.far, 0.3f).faded(fade), ink, width * 0.6f)
+    for (side in listOf(-1f, 1f)) {
+        val post = x + side * w * 0.31f
+        drawLine(trim, Offset(post, base - s * 0.03f), Offset(post, base - s * 0.4f), s * 0.018f)
+    }
+    val awning = Path().apply {
+        moveTo(x - w * 0.4f, base - s * 0.39f)
+        lineTo(x, base - s * 0.49f)
+        lineTo(x + w * 0.4f, base - s * 0.39f)
+        close()
+    }
+    inked(awning, shingle, ink, width * 0.8f)
 }
 
 /** Faded paint jobs an old pickup might have had: teal, red, cream and olive. */

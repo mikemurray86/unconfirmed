@@ -1,0 +1,55 @@
+# Runs when a version tag such as v0.4.7 is pushed: downloads the APK Google Play signed for that
+# version and publishes it as a GitHub release with its CHANGELOG.md notes. The bundle has to be on
+# Play first (just publish-play). The secret it needs is in README.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+    # Naming bash here makes GitHub run it with pipefail, so a failure inside a pipe stops the job.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install just
+        run: sudo apt-get update && sudo apt-get install -y just
+
+      # Checked before the download, so a wrong tag or a missing entry fails in seconds.
+      - name: Check the version and read its changelog entry
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but versionName is $version"
+            exit 1
+          fi
+          just release-notes | sed '1d;$d' > "$RUNNER_TEMP/notes.md"
+
+      # Play's own APK, not one built here, because its signature matches the copies players have.
+      - name: Download the APK from Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_CREDENTIALS: ${{ runner.temp }}/play-service-account.json
+        run: |
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON" || { echo "::error::The PLAY_SERVICE_ACCOUNT_JSON secret is not set, see README.md"; exit 1; }
+          pipx install uv
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$PLAY_CREDENTIALS"
+          just play-apk "$RUNNER_TEMP/unconfirmed-$TAG.apk"
+          rm "$PLAY_CREDENTIALS"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP/unconfirmed-$TAG.apk" --verify-tag --title "Unconfirmed $TAG" --notes-file "$RUNNER_TEMP/notes.md"

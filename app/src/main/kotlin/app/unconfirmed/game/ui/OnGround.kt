@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -29,19 +31,19 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * Something small lying on the ground [distance] metres off at [bearing], while the player faces
- * [heading], with a faint glint so it can be noticed. [content] draws it. It waits there, so
- * there's no hurry: tapping it calls [onTap]. A new player gets the [tip] over it, or a nudge
+ * Something small lying at a [spot] on the [ground], while the player faces [heading], with a faint
+ * glint so it can be noticed. [content] draws it, and it grows as the player walks up to it. Tapping
+ * it calls [onTap], unless that's null and it's only there to be seen. A new player gets the [tip] over it, or a nudge
  * which way to turn while it's out of view.
  */
 @Composable
 fun OnGround(
     heading: Double,
-    bearing: Double,
-    distance: Float,
+    ground: SceneGround,
+    spot: GroundSpot,
     description: String,
     tip: String?,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
     glint: Color = Color.White,
     content: @Composable () -> Unit,
@@ -55,11 +57,13 @@ fun OnGround(
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
         val (w, h) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-        val spot = sceneGroundPoint(w, h, heading, bearing, distance)
+        val (bearing, distance) = spot.seenFrom(ground)
+        val at = sceneGroundPoint(w, h, heading, bearing, distance.coerceAtLeast(0.5f))
         val half = with(density) { (GROUND_TARGET / 2).toPx() }
-        if (spot.x < -half || spot.x > w + half) {
+        val size = (GROUND_FULL_SIZE_METERS / distance.coerceAtLeast(0.5f)).coerceIn(GROUND_SMALLEST, GROUND_LARGEST)
+        if (at.x < -half || at.x > w + half) {
             if (tip != null) {
-                val left = spot.x < 0
+                val left = at.x < 0
                 val text = "Something's lying on the ground over this way. Turn to find it."
                 FieldTip(
                     if (left) "← $text" else "$text →",
@@ -68,6 +72,8 @@ fun OnGround(
             }
             return@BoxWithConstraints
         }
+        // Right at the player's feet, it's below the bottom of the view.
+        if (at.y > h + half * 2) return@BoxWithConstraints
         if (tip != null) {
             // Just above it, where the eye already is, however many lines the tip takes.
             val gap = with(density) { GROUND_TIP_GAP.toPx() }
@@ -79,10 +85,10 @@ fun OnGround(
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) {
                             placeable.place(
-                                (spot.x - placeable.width / 2f)
+                                (at.x - placeable.width / 2f)
                                     .coerceIn(gap * 2, (w - placeable.width - gap * 2).coerceAtLeast(gap * 2))
                                     .roundToInt(),
-                                (spot.y - half * 1.4f - gap - placeable.height).coerceAtLeast(0f).roundToInt(),
+                                (at.y - half * 1.4f - gap - placeable.height).coerceAtLeast(0f).roundToInt(),
                             )
                         }
                     },
@@ -90,16 +96,22 @@ fun OnGround(
         }
         Box(
             Modifier
-                .offset { IntOffset((spot.x - half).roundToInt(), (spot.y - half * 1.4f).roundToInt()) }
+                .offset { IntOffset((at.x - half).roundToInt(), (at.y - half * 1.4f).roundToInt()) }
+                .graphicsLayer {
+                    // Grown from where it touches the ground, and never so small that it's hard to tap.
+                    transformOrigin = TransformOrigin(0.5f, 0.7f)
+                    scaleX = size
+                    scaleY = size
+                }
                 .size(GROUND_TARGET)
                 .semantics { contentDescription = description }
-                .clickable(role = Role.Button, onClick = onTap),
+                .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(GROUND_TARGET)) {
                 drawCircle(
                     Brush.radialGradient(listOf(glint.copy(alpha = shine * 0.5f), Color.Transparent)),
-                    size.minDimension / 2,
+                    this.size.minDimension / 2,
                 )
             }
             content()
@@ -110,6 +122,11 @@ fun OnGround(
 /** How wide a tip over something on the ground is, and the room left between it and the thing. */
 private val GROUND_TIP_WIDTH = 280.dp
 private val GROUND_TIP_GAP = 4.dp
+
+/** How far off something on the ground is drawn at its own size, in metres, and the least and most it's scaled by. */
+private const val GROUND_FULL_SIZE_METERS = 6f
+private const val GROUND_SMALLEST = 0.75f
+private const val GROUND_LARGEST = 1.8f
 
 /** How big a target something on the ground makes, so it's easy to tap. */
 private val GROUND_TARGET = 64.dp

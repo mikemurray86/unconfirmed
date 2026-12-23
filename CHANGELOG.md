@@ -4,6 +4,11 @@ What's new for players in each release, newest first. `just release-notes` print
 
 ## 0.4.7
 
+- Search for clues yourself: check rustling bushes, look around landmarks, and knock on doors to find witnesses.
+- The camera now shows your film as a strip of frames, and your time as a ring around the shutter.
+- Trail cam pictures wait on the cam in your kit.
+- Specialist scores now start when you confirm that cryptid, and only count your reports after that.
+
 ## 0.4.6
 
 - Confirm a cryptid to earn its portrait in your Cryptipedia.

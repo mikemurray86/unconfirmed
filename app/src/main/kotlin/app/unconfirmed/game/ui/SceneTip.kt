@@ -103,6 +103,7 @@ internal val Landmark.inWords: String
         Landmark.FALLEN_TREE -> "a fallen tree"
         Landmark.CAIRN -> "a pile of stones"
         Landmark.FIRE_RING -> "a ring of stones"
+        Landmark.HOUSE -> "a house"
     }
 
 /** The room left between a tip and the thing it's about. */

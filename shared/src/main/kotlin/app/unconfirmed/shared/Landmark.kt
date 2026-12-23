@@ -3,11 +3,14 @@ package app.unconfirmed.shared
 /**
  * Something the player passes on the walk, now and then, so it feels like going somewhere rather
  * than through scenery that loops: an empty cabin, a rusted truck, a cold fire ring. They're only
- * scenery in the drawn view, never a place in the real world to go to. Tapping one gives one of its
- * [notes], a line about what the player sees there. They don't change the case.
+ * scenery in the drawn view, never a place in the real world to go to. Tapping one finds the next clue
+ * there if it's close by (see [lookFindsClue]), and otherwise gives one of its [notes], a line about
+ * what the player sees. [where] says where a clue found there was. A [HOUSE] is knocked at instead, and
+ * its notes are for when nobody answers.
  */
-enum class Landmark(val notes: List<String>) {
+enum class Landmark(val where: String, val notes: List<String>) {
     CABIN(
+        "on the porch of an empty cabin",
         listOf(
             "An empty cabin, its door hanging open. Something's been at the woodpile.",
             "A hunting cabin, long shut up. Muddy prints cross the porch boards and stop at the door.",
@@ -15,6 +18,7 @@ enum class Landmark(val notes: List<String>) {
         ),
     ),
     TRUCK(
+        "behind an old truck",
         listOf(
             "An old pickup, rusted down to its rims. Long scratches run down the driver's door.",
             "A truck left to the weeds. Someone wrote HELP in the dust on the back window, a long time ago.",
@@ -22,6 +26,7 @@ enum class Landmark(val notes: List<String>) {
         ),
     ),
     SIGNPOST(
+        "at the foot of a trail sign",
         listOf(
             "A trail sign. Someone's scratched a crude face into it.",
             "A LOST DOG poster, faded almost blank. Under it, three more.",
@@ -30,6 +35,7 @@ enum class Landmark(val notes: List<String>) {
         ),
     ),
     FALLEN_TREE(
+        "by a fallen tree",
         listOf(
             "A tree down across the way. It didn't fall: it was twisted off.",
             "A fallen trunk, hollow and dark. Something's been sleeping in it.",
@@ -37,6 +43,7 @@ enum class Landmark(val notes: List<String>) {
         ),
     ),
     CAIRN(
+        "beside a cairn",
         listOf(
             "A cairn of stacked stones, taller than you are. The top stone is still warm.",
             "Stones piled into a little tower. Nobody's footprints lead to it.",
@@ -44,10 +51,21 @@ enum class Landmark(val notes: List<String>) {
         ),
     ),
     FIRE_RING(
+        "by a cold fire ring",
         listOf(
             "A ring of stones round a cold fire. The ashes are still faintly warm.",
             "An old fire ring. Gnawed bones in the ashes, too big for a rabbit.",
             "Somebody's campfire, left in a hurry. A boot lies on its side nearby.",
+        ),
+    ),
+    HOUSE(
+        "at a house along the way",
+        listOf(
+            "You wait. Nobody comes.",
+            "No answer. A curtain moves, then it's still.",
+            "Nobody's home. The note on the door says BACK SOON, and it's been there a while.",
+            "No answer. A dog barks twice inside, then thinks better of it.",
+            "You hear footsteps come up to the door, and stop. It doesn't open.",
         ),
     ),
     ;
@@ -58,12 +76,36 @@ enum class Landmark(val notes: List<String>) {
 
 /** Which landmarks belong in each kind of place. */
 fun landmarksFor(scene: Scene): List<Landmark> = when (scene) {
-    Scene.LAKE_SHORE -> listOf(Landmark.CABIN, Landmark.FIRE_RING, Landmark.SIGNPOST, Landmark.FALLEN_TREE)
-    Scene.TIMBER -> listOf(Landmark.CABIN, Landmark.FALLEN_TREE, Landmark.FIRE_RING, Landmark.SIGNPOST)
-    Scene.PASTURE -> listOf(Landmark.TRUCK, Landmark.SIGNPOST, Landmark.FIRE_RING, Landmark.CABIN)
+    Scene.LAKE_SHORE -> listOf(
+        Landmark.CABIN,
+        Landmark.FIRE_RING,
+        Landmark.SIGNPOST,
+        Landmark.FALLEN_TREE,
+        Landmark.HOUSE,
+    )
+    Scene.TIMBER -> listOf(
+        Landmark.CABIN,
+        Landmark.FALLEN_TREE,
+        Landmark.FIRE_RING,
+        Landmark.SIGNPOST,
+        Landmark.HOUSE,
+    )
+    Scene.PASTURE -> listOf(
+        Landmark.TRUCK,
+        Landmark.SIGNPOST,
+        Landmark.FIRE_RING,
+        Landmark.CABIN,
+        Landmark.HOUSE,
+    )
     Scene.RIDGE -> listOf(Landmark.CAIRN, Landmark.FIRE_RING, Landmark.SIGNPOST, Landmark.FALLEN_TREE)
-    Scene.RIVER_TOWN -> listOf(Landmark.TRUCK, Landmark.SIGNPOST, Landmark.FIRE_RING)
-    Scene.PINE_BARRENS -> listOf(Landmark.CABIN, Landmark.TRUCK, Landmark.FIRE_RING, Landmark.SIGNPOST)
+    Scene.RIVER_TOWN -> listOf(Landmark.TRUCK, Landmark.SIGNPOST, Landmark.FIRE_RING, Landmark.HOUSE)
+    Scene.PINE_BARRENS -> listOf(
+        Landmark.CABIN,
+        Landmark.TRUCK,
+        Landmark.FIRE_RING,
+        Landmark.SIGNPOST,
+        Landmark.HOUSE,
+    )
 }
 
 /** The shortest and longest walk, in metres, between one landmark and the next. */

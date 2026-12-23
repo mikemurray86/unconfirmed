@@ -209,6 +209,15 @@ internal fun witnessPortrait(figure: WitnessFigure): WitnessPortrait {
     return WitnessPortrait(look.stand.first(), size, size * (0.5f - look.chin / 100f))
 }
 
+/** A witness standing: their frames, and how tall the art's box is in metres. Their feet are near its foot. */
+internal class WitnessStand(val frames: List<Int>, val boxMeters: Float)
+
+internal fun witnessStand(figure: WitnessFigure): WitnessStand =
+    lookOf(figure).let { WitnessStand(it.stand, it.standHeight / it.standFill) }
+
+/** How far down their box a witness's feet are, as a fraction of it. */
+internal const val WITNESS_FEET = 0.95f
+
 /** How tall a head, hat to chin, is drawn in a portrait, in dp. */
 private const val PORTRAIT_HEAD = 26.25f
 
@@ -220,13 +229,23 @@ private const val LEAVE_SECONDS = 4.5
 private const val FADE_SECONDS = 1.5
 
 /** Where a witness sets off from when they leave, and which way they go, as a compass bearing. */
-private class Leaving(val bearing: Double, val distance: Float, val way: Double)
+private class Leaving(val bearing: Double, val distance: Float, val way: Double) {
+    val footing = Footing()
+}
+
+/** How near the player comes to a witness, in metres, before they start talking without being tapped. */
+private const val MEETING_METERS = 3.5f
+
+/** How far the player has to have walked for that, so someone who turns up close by doesn't talk at once. */
+private const val MEETING_WALK = 1f
 
 /**
  * A witness in the scene: standing [distance] metres off at [bearing] while [staying], facing the
- * player, then walking off once they're not, and fading out. They leave from where the scene last
- * put them ([hit]), straight away from any water so they never walk into it, and otherwise off to
- * the side they're on. [onGone] is called when they're out of sight. Null when there's no [figure].
+ * player, then walking off once they're not, and fading out. They keep their place on the ground, so
+ * the player walks up to them, and [onMet] is called when they get there. They leave from where the
+ * scene last put them ([hit]), straight away from any water so they never walk into it, and
+ * otherwise off to the side they're on. [onGone] is called when they're out of sight. Null when
+ * there's no [figure].
  */
 @Composable
 fun rememberWitness(
@@ -236,12 +255,16 @@ fun rememberWitness(
     staying: Boolean,
     heading: Double,
     hit: CreatureHit,
+    onMet: () -> Unit,
     onGone: () -> Unit,
 ): SceneCreature? {
+    val standing = remember(figure, bearing, distance) { Footing() }
     var elapsed by remember(figure) { mutableDoubleStateOf(0.0) }
     var leaving by remember(figure) { mutableStateOf<Leaving?>(null) }
     val facing by rememberUpdatedState(heading)
     val gone by rememberUpdatedState(onGone)
+    val met by rememberUpdatedState(onMet)
+    val footing by rememberUpdatedState(standing)
     LaunchedEffect(figure, staying) {
         if (figure == null) return@LaunchedEffect
         if (!staying) {
@@ -250,10 +273,16 @@ fun rememberWitness(
             leaving = Leaving(from, off, hit.landward ?: (from + side * 90.0))
         }
         elapsed = 0.0
+        var greeted = false
         val begin = withFrameNanos { it }
         while (isActive) {
             val t = (withFrameNanos { it } - begin) / 1e9
             elapsed = t
+            val near = hit.placed?.let { it.second <= MEETING_METERS } == true
+            if (staying && !greeted && near && footing.walked >= MEETING_WALK) {
+                greeted = true
+                met()
+            }
             if (!staying && t >= LEAVE_SECONDS) {
                 gone()
                 break
@@ -276,6 +305,7 @@ fun rememberWitness(
             fill = look.standFill,
             footprint = 0.16f,
             onLand = true,
+            footing = standing,
             // [WitnessGuide] points the way instead, more plainly than the creature's faint chevron.
             pointer = false,
         )
@@ -307,6 +337,7 @@ fun rememberWitness(
         fill = look.walkFill,
         footprint = 0.18f,
         onLand = true,
+        footing = going.footing,
         pointer = false,
     )
 }

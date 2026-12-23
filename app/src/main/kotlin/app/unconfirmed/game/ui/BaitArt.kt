@@ -167,23 +167,26 @@ private fun DrawScope.drawLure(lure: Lure) {
 }
 
 /**
- * [lure] lying on the ground a few steps ahead, at [bearing] while the player faces [heading],
- * with a faint glint so it can be noticed. It waits there, so there's no hurry. Tap to pick it up.
+ * [lure] lying on the [ground] a few steps ahead, first at [bearing] while the player faces
+ * [heading], with a faint glint so it can be noticed. Tap to pick it up. [onPassed] is called if they
+ * walk on past it.
  */
 @Composable
 fun BaitOnGround(
     lure: Lure,
+    ground: SceneGround,
     heading: Double,
     bearing: Double,
     onPickUp: () -> Unit,
+    onPassed: () -> Unit,
     modifier: Modifier = Modifier,
     /** Whether to tell a new player they can pick it up, with a nudge to turn if it's out of view. */
     tip: Boolean = false,
 ) {
     OnGround(
         heading = heading,
-        bearing = bearing,
-        distance = BAIT_DISTANCE,
+        ground = ground,
+        spot = rememberLaid(ground, bearing, BAIT_DISTANCE, onPassed),
         description = "${lure.title} lying on the ground. Tap to pick it up.",
         tip = if (tip) "${lure.title} on the ground! Tap it to pick it up." else null,
         onTap = onPickUp,
@@ -192,7 +195,7 @@ fun BaitOnGround(
 }
 
 /** How far ahead bait lies when it turns up, in metres. */
-private const val BAIT_DISTANCE = 5f
+private const val BAIT_DISTANCE = 9f
 
 /** The bait the player is carrying, to pick one to set out. Each kind is listed once, with how many. */
 @Composable

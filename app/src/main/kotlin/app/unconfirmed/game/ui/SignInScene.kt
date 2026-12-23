@@ -47,21 +47,30 @@ import app.unconfirmed.shared.cue
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 
-/** A sign on show in the scene: what it is, where it is, and a count so the same sign twice starts afresh. */
-class ShownSign(val sign: Sign, val bearing: Double, val id: Int)
+/** A sign on show in the scene: what it is, its spot on the ground, and a count so the same sign twice starts afresh. */
+class ShownSign(val sign: Sign, val spot: GroundSpot, val id: Int)
+
+/** Where a sign turns up on the [ground] while the player faces [heading]: off to one side, but in view for as long as it lasts. */
+fun signSpot(kind: SignKind, ground: SceneGround, heading: Double): GroundSpot {
+    val side = if (Random.nextBoolean()) 1 else -1
+    val off = if (kind == SignKind.BIRDS) Random.nextDouble(8.0, 18.0) else Random.nextDouble(4.0, 8.0)
+    return ground.spot(heading + side * off, SIGN_DISTANCE.getValue(kind))
+}
 
 /**
  * Something catching the player's eye: birds bursting up out of the trees, eyes shining in the
  * dark, or a bush shaking, a little to one side of the way they face. Its sound plays as it
  * starts, so the player knows to look. Tapping it while it lasts shows what it was, and calls
- * [onLook]: the animal behind a false alarm making off, or a glimmer where the creature has been.
+ * [onLook]: the animal behind a false alarm making off, bait lying there, or a glimmer where the creature has been.
  * Once that's over, [onDone] gets what it was, so it can be told in words without hiding the sight
  * itself; or null once it's slipped by untouched ([onMissed]). [tip] tells a new player what to do.
  */
 @Composable
 fun SignInScene(
     shown: ShownSign,
+    ground: SceneGround,
     heading: Double,
     tip: Boolean,
     onLook: (SignFinding) -> Unit,
@@ -103,19 +112,34 @@ fun SignInScene(
     val frames = animalFrames(sign.finding)?.map { painterResource(it) }
     BoxWithConstraints(modifier) {
         val (w, h) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-        val distance = SIGN_DISTANCE.getValue(sign.kind)
-        val ground = sceneGroundPoint(w, h, heading, shown.bearing, distance)
+        val (bearing, off) = shown.spot.seenFrom(ground)
+        val distance = off.coerceAtLeast(SIGN_NEAREST)
+        val foot = sceneGroundPoint(w, h, heading, bearing, distance)
         val perMetre = scenePxPerDegree(w, h) * (180f / PI.toFloat()) / distance
-        val target = targetOf(sign.kind, ground, perMetre)
+        val target = targetOf(sign.kind, foot, perMetre)
         Canvas(Modifier.fillMaxSize()) {
             if (fade > 0f) {
                 when (sign.kind) {
                     SignKind.BIRDS -> drawBirds(target, perMetre, t, fade)
                     SignKind.EYES -> drawShiningEyes(target, perMetre, t, fade)
-                    SignKind.RUSTLE -> drawShakingBush(ground, perMetre, t, fade)
+                    SignKind.RUSTLE -> drawShakingBush(foot, perMetre, t, fade)
                 }
             }
-            if (looked != null) drawFinding(sign, frames, ground, target, perMetre, t - looked, shown.id)
+            if (looked != null) drawFinding(sign, frames, foot, target, perMetre, t - looked, shown.id)
+        }
+        if (looked != null) {
+            // Bait found in the bush lies where the bush was, until it's taken along.
+            sign.lure?.let { lure ->
+                OnGround(
+                    heading = heading,
+                    ground = ground,
+                    spot = shown.spot,
+                    description = "${lure.title} in the bushes.",
+                    tip = null,
+                    onTap = null,
+                    modifier = Modifier.fillMaxSize(),
+                ) { LureIcon(lure) }
+            }
         }
         if (looked == null && fade > 0.2f) {
             val half = with(density) { (SIGN_TARGET / 2).toPx() }
@@ -170,8 +194,14 @@ private fun revealSeconds(finding: SignFinding): Float = ANIMALS[finding]?.secon
 /** How big a target a sign makes, so a quick tap near it counts. */
 private val SIGN_TARGET = 120.dp
 
-/** How far off each kind of sign is: birds over the far trees, eyes back in the dark, the bush close by. */
-private val SIGN_DISTANCE = mapOf(SignKind.BIRDS to 30f, SignKind.EYES to 15f, SignKind.RUSTLE to 10f)
+/**
+ * How far off each kind of sign is: birds over the far trees, eyes back in the dark, and the bush
+ * nearer, but still ahead of someone who walks towards it the whole time it lasts.
+ */
+private val SIGN_DISTANCE = mapOf(SignKind.BIRDS to 30f, SignKind.EYES to 16f, SignKind.RUSTLE to 14f)
+
+/** A sign is never drawn nearer than this, in metres, however far the player has walked. */
+private const val SIGN_NEAREST = 2f
 
 /** Where on screen to tap a sign: the treetops the birds burst from, the eyes, or the bush. */
 private fun targetOf(kind: SignKind, ground: Offset, perMetre: Float): Offset = when (kind) {

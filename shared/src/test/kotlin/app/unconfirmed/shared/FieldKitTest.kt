@@ -44,9 +44,9 @@ class FieldKitTest {
     fun aRealCatchBringsTheNextClueCloseAndAFalseOneDoesnt() {
         val set = setCam(case())
         assertEquals(0.0, camSent(set, CamCatch.DEER, false, 0.0).searchedMeters)
-        assertEquals(MAX_SEARCH_METERS - SIGN_LEAD_METERS, camSent(set, CamCatch.SHAPE, false, 0.0).searchedMeters)
+        assertEquals(CLUE_NEAR_METERS - SIGN_LEAD_METERS, camSent(set, CamCatch.SHAPE, false, 0.0).searchedMeters)
         assertEquals(
-            MAX_SEARCH_METERS - SIGN_LEAD_METERS,
+            CLUE_NEAR_METERS - SIGN_LEAD_METERS,
             recorded(case(), TapeCatch.CALL, false, 0.0).searchedMeters,
         )
     }

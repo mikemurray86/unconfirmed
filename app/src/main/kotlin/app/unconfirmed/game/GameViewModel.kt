@@ -10,16 +10,19 @@ import app.unconfirmed.shared.ALL_CASES
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.BAIT_LEFT_BEHIND_METERS
 import app.unconfirmed.shared.CAM_DEVELOP_METERS
+import app.unconfirmed.shared.CLUE_NEAR_METERS
 import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Cell
+import app.unconfirmed.shared.ClueSpot
 import app.unconfirmed.shared.ClueType
 import app.unconfirmed.shared.FALSE_REPORT_CASES
 import app.unconfirmed.shared.FameStanding
 import app.unconfirmed.shared.FollowUp
 import app.unconfirmed.shared.GeoPoint
 import app.unconfirmed.shared.JournalEntry
+import app.unconfirmed.shared.Landmark
 import app.unconfirmed.shared.Letter
 import app.unconfirmed.shared.LocationFix
 import app.unconfirmed.shared.Lure
@@ -30,8 +33,11 @@ import app.unconfirmed.shared.Photo
 import app.unconfirmed.shared.PresenceStage
 import app.unconfirmed.shared.Region
 import app.unconfirmed.shared.STATE_NAMES
+import app.unconfirmed.shared.SearchStep
 import app.unconfirmed.shared.SeededRandom
 import app.unconfirmed.shared.Sign
+import app.unconfirmed.shared.SignFinding
+import app.unconfirmed.shared.SignKind
 import app.unconfirmed.shared.StateBorders
 import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.TapeCatch
@@ -46,6 +52,9 @@ import app.unconfirmed.shared.caseById
 import app.unconfirmed.shared.caseSeed
 import app.unconfirmed.shared.casesIn
 import app.unconfirmed.shared.closedStates
+import app.unconfirmed.shared.clueBushShakes
+import app.unconfirmed.shared.clueNear
+import app.unconfirmed.shared.clueSign
 import app.unconfirmed.shared.dayWindow
 import app.unconfirmed.shared.editionSeed
 import app.unconfirmed.shared.fameMidway
@@ -57,10 +66,12 @@ import app.unconfirmed.shared.heatOf
 import app.unconfirmed.shared.isFalseReport
 import app.unconfirmed.shared.isLetter
 import app.unconfirmed.shared.journalEntryFor
+import app.unconfirmed.shared.lookFindsClue
 import app.unconfirmed.shared.lureAt
 import app.unconfirmed.shared.mailbagOpen
 import app.unconfirmed.shared.newLetter
 import app.unconfirmed.shared.newPresenceStage
+import app.unconfirmed.shared.nextClueSpot
 import app.unconfirmed.shared.paperCases
 import app.unconfirmed.shared.paperSeed
 import app.unconfirmed.shared.pickClueTypes
@@ -72,7 +83,7 @@ import app.unconfirmed.shared.recorderMetersLeft
 import app.unconfirmed.shared.regionAt
 import app.unconfirmed.shared.runToday
 import app.unconfirmed.shared.scareComes
-import app.unconfirmed.shared.searchFindsClue
+import app.unconfirmed.shared.searchStep
 import app.unconfirmed.shared.sendingStates
 import app.unconfirmed.shared.setCam
 import app.unconfirmed.shared.sightingAppears
@@ -156,6 +167,21 @@ sealed interface WorldStatus {
 /** The states a traveler can visit: every one with cases of its own, in order of name. */
 val TRAVEL_STATES: List<String> = STATE_NAMES.keys.filter { casesIn(it).isNotEmpty() }.sortedBy(::stateName)
 
+/** How a clue was found, which sets how the screen shows it. */
+enum class ClueFind {
+    /** It turned up by itself as they walked: it's on the ground, or a witness has come over with it. */
+    WALKING,
+
+    /** It was in the bush the player took a look at. */
+    BUSH,
+
+    /** It was at a landmark the player searched. */
+    LANDMARK,
+
+    /** The witness was in when the player knocked. */
+    DOOR,
+}
+
 data class GameState(
     val safetyAccepted: Boolean,
     val status: WorldStatus = WorldStatus.WaitingForLocation,
@@ -164,6 +190,8 @@ data class GameState(
     val activeCase: ActiveCase? = null,
     /** The number (from 1) of a clue that just turned up, so the screen can announce it. */
     val foundClueNumber: Int? = null,
+    /** How the clue in [foundClueNumber] was found. */
+    val foundBy: ClueFind = ClueFind.WALKING,
     /**
      * True while the creature is showing itself in the search. Tapping it starts the encounter.
      * It's never saved: a sighting that's closed away is simply missed.
@@ -511,16 +539,54 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(tapeResult = null) }
     }
 
+    /** Whether the player is on foot and going too fast for anything to happen. Scouting is always fine. */
+    private val atDrivingSpeed: Boolean get() = !_state.value.scouting && tracker.isTooFast
+
+    /** The next clue on [case] is found, by [how], for the screen to show. */
+    private fun findClue(case: ActiveCase, how: ClueFind): ActiveCase {
+        val found = case.cluesFound + 1
+        // Whatever bush it was in has nothing left to find.
+        _state.update {
+            it.copy(
+                foundClueNumber = found,
+                foundBy = how,
+                sign = it.sign?.takeIf { sign -> sign.finding != SignFinding.CLUE },
+            )
+        }
+        return case.copy(cluesFound = found, searchedMeters = 0.0)
+    }
+
     /**
-     * Walking can turn up the next clue at any moment, in any direction. The suggested heading is
+     * The player takes a look at [landmark], or knocks if it's a house. Returns whether that found
+     * the next clue: see [lookFindsClue]. [roll] is the landmark's own number from 0 to 1.
+     */
+    fun lookAt(landmark: Landmark, roll: Double): Boolean {
+        val case = _state.value.activeCase ?: return false
+        val definition = caseById(case.caseId) ?: return false
+        if (case.phase != CasePhase.INVESTIGATING || atDrivingSpeed) return false
+        if (!lookFindsClue(case, definition, landmark, roll)) return false
+        saveCase(findClue(case, if (landmark == Landmark.HOUSE) ClueFind.DOOR else ClueFind.LANDMARK))
+        return true
+    }
+
+    /** Debug builds only: brings the next clue close by, to be found in a bush, at a landmark or by knocking. */
+    fun debugClue() {
+        if (!BuildConfig.DEBUG) return
+        val case = _state.value.activeCase ?: return
+        if (case.phase != CasePhase.INVESTIGATING) return
+        saveCase(case.copy(searchedMeters = maxOf(case.searchedMeters, CLUE_NEAR_METERS)))
+    }
+
+    /**
+     * Walking can bring the next clue close by at any moment, in any direction, for the player to
+     * find: see [ClueSpot]. If they don't, it soon turns up by itself. The suggested heading is
      * only a hint, so nobody is ever sent towards a particular place. Never at driving speed.
      * Once there's a clue, the creature may show itself too, sooner the hotter the case: see
      * [heatOf]. A step that turns up a clue never brings a sighting as well.
      */
     private fun search(case: ActiveCase, walked: Double): ActiveCase {
         val definition = caseById(case.caseId) ?: return case
-        val tooFast = !_state.value.scouting && tracker.isTooFast
-        if (tooFast) return case
+        if (atDrivingSpeed) return case
         // The fright comes on its own: a step that brings it brings nothing else.
         val current = _state.value
         val clear = !current.sighting && current.sign == null && current.groundBait == null && !current.scare
@@ -530,15 +596,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         lookForBait(walked)
         lookForSign(case, definition, walked)
-        if (!case.allCluesFound(definition)) {
-            if (searchFindsClue(case.searchedMeters, walked, Random.nextDouble())) {
-                val found = case.cluesFound + 1
-                _state.update { it.copy(foundClueNumber = found) }
-                return case.copy(cluesFound = found, searchedMeters = 0.0)
+        nextClueSpot(case, definition)?.let { spot ->
+            when (searchStep(case.searchedMeters, walked, spot, Random.nextDouble())) {
+                SearchStep.TURNS_UP -> return findClue(case, ClueFind.WALKING)
+                SearchStep.NEAR -> return case.copy(searchedMeters = CLUE_NEAR_METERS)
+                SearchStep.NOTHING -> Unit
             }
         }
         val searched = case.copy(searchedMeters = case.searchedMeters + walked)
-        if (!canBeSighted(searched) || _state.value.sighting) return searched
+        // Nor does one while the bush a clue is in is shaking, as the two could lie over each other.
+        val now = _state.value
+        if (!canBeSighted(searched) || now.sighting || now.sign?.finding == SignFinding.CLUE) return searched
         if (sightingAppears(heatOf(searched, definition), searched.sightingMeters, walked, Random.nextDouble())) {
             _state.update { it.copy(sighting = true) }
             return searched.copy(sightingMeters = 0.0)
@@ -564,7 +632,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Now and then the player comes across bait. It waits on the ground until they pick it up or
-     * walk on past it. There's no limit to how much they can carry.
+     * walk on past it: see [baitGone]. There's no limit to how much they can carry.
      */
     private fun lookForBait(walked: Double) {
         if (_state.value.groundBait != null) {
@@ -578,18 +646,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Now and then something catches the player's eye: a sign. Only one at a time, and never while
-     * the creature itself is showing.
+     * the creature itself is showing. With a clue close by in the scenery, the next is the bush it's
+     * in, and it shakes again further on if they let it go.
      */
     private fun lookForSign(case: ActiveCase, definition: CaseDefinition, walked: Double) {
         val current = _state.value
-        if (current.sign != null || current.sighting || !signTurnsUp(walked, Random.nextDouble())) return
-        val sign = signAt(heatOf(case, definition), Random.nextDouble(), Random.nextDouble(), Random.nextDouble())
+        if (current.sign != null || current.sighting) return
+        if (clueNear(case, definition) && nextClueSpot(case, definition) == ClueSpot.SCENERY) {
+            if (clueBushShakes(walked, Random.nextDouble())) _state.update { it.copy(sign = clueSign()) }
+            return
+        }
+        if (!signTurnsUp(walked, Random.nextDouble())) return
+        val sign = signAt(
+            heatOf(case, definition),
+            Random.nextDouble(),
+            Random.nextDouble(),
+            Random.nextDouble(),
+            Random.nextDouble(),
+        )
         _state.update { it.copy(sign = sign) }
     }
 
     /**
-     * The player took a look at the sign. If it was the creature's, the next clue, or the creature
-     * itself, is close now: see [followSign].
+     * The player took a look at the sign. If it was the bush the next clue is in, they've found it.
+     * If it was the creature's, the next clue, or the creature itself, is close now: see [followSign].
      */
     fun followSign() {
         val current = _state.value
@@ -599,6 +679,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(sign = null) }
         learn(Tip.SIGN)
         if (case.phase != CasePhase.INVESTIGATING) return
+        if (sign.finding == SignFinding.CLUE) {
+            // It may have turned up by itself while the bush was still shaking.
+            if (clueNear(case, definition) && !atDrivingSpeed) saveCase(findClue(case, ClueFind.BUSH))
+            return
+        }
         saveCase(
             app.unconfirmed.shared.followSign(case, sign, case.allCluesFound(definition), heatOf(case, definition)),
         )
@@ -644,8 +729,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val case = _state.value.activeCase ?: return
         val definition = caseById(case.caseId) ?: return
         if (case.phase != CasePhase.INVESTIGATING) return
-        val sign = signAt(heatOf(case, definition), Random.nextDouble(), Random.nextDouble(), Random.nextDouble())
+        val sign = signAt(
+            heatOf(case, definition),
+            Random.nextDouble(),
+            Random.nextDouble(),
+            Random.nextDouble(),
+            Random.nextDouble(),
+        )
         _state.update { it.copy(sign = sign) }
+    }
+
+    /** The player walked on past the bait on the ground, and it's lost. */
+    fun baitGone() {
+        _state.update { it.copy(groundBait = null) }
     }
 
     /** Picks up the bait lying ahead. */
@@ -668,13 +764,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveCase(case.copy(bait = case.bait - lure, luresUsed = case.luresUsed + lure))
     }
 
-    /** Debug builds only: puts a random lure on the ground ahead. */
+    /** Debug builds only: puts a random lure ahead, on the ground or in a shaking bush. */
     fun debugBait() {
         if (!BuildConfig.DEBUG) return
         val case = _state.value.activeCase ?: return
         if (case.phase != CasePhase.INVESTIGATING) return
-        baitPassedMeters = 0.0
-        _state.update { it.copy(groundBait = lureAt(Random.nextDouble())) }
+        val lure = lureAt(Random.nextDouble())
+        if (Random.nextBoolean()) {
+            _state.update { it.copy(sign = Sign(SignKind.RUSTLE, SignFinding.BAIT, lure)) }
+        } else {
+            baitPassedMeters = 0.0
+            _state.update { it.copy(groundBait = lure) }
+        }
     }
 
     /** The player tapped the creature while it showed itself: on to the encounter. */

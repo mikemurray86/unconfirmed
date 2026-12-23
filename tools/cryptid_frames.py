@@ -7920,6 +7920,120 @@ CHILD_CHEEK = "#C98FA6"
 CHILD_PAPER = "#D8CFB8"
 
 
+def sleeve_edges(sh, el, wr, r0, r1, r2):
+    """
+    The two edges of a sleeve from the shoulder through the elbow to the wrist, in one smooth bend
+    rather than two bones, `r0`, `r1` and `r2` wide at each. Each edge runs from shoulder to wrist.
+    """
+    def mix(p, q, t):
+        return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+
+    into, out = mix(sh, el, 0.72), mix(el, wr, 0.28)
+    pts = [mix(sh, into, k / 5) for k in range(5)]
+    pts += [mix(mix(into, el, k / 8), mix(el, out, k / 8), k / 8) for k in range(9)]
+    pts += [mix(out, wr, k / 5) for k in range(1, 6)]
+    left, right = [], []
+    last = len(pts) - 1
+    for i, p in enumerate(pts):
+        q0, q1 = pts[max(0, i - 1)], pts[min(last, i + 1)]
+        dx, dy = q1[0] - q0[0], q1[1] - q0[1]
+        d = math.hypot(dx, dy) or 1e-6
+        t = i / last
+        r = r0 + (r1 - r0) * t * 2 if t < 0.5 else r1 + (r2 - r1) * (t * 2 - 1)
+        for edge, turn in ((left, 1), (right, -1)):
+            q = (p[0] - dy / d * r * turn, p[1] + dx / d * r * turn)
+            # Inside a tight bend the edge would double back on itself: it's pinched to a point there.
+            if min(math.hypot(q[0] - c[0], q[1] - c[1]) for c in pts) < r * 0.93 and edge:
+                q = edge[-1]
+            edge.append(q)
+    return left, right
+
+
+def line_through(pts):
+    return "M" + "L".join(f"{f(x)},{f(y)}" for x, y in pts)
+
+
+def sleeve_of(art, sh, el, wr, radii, color, shade, side):
+    """
+    A sleeve with a turned cuff, a crease or two where it bends, and its under side in shadow. `side`
+    is 1 for the arm on the right of the picture, -1 for the left. Its edges are drawn in, so it
+    shows against a coat of the same colour, but not at the shoulder, where it's all one cloth.
+    """
+    r0, r1, r2 = radii
+    left, right = sleeve_edges(sh, el, wr, r0, r1, r2)
+    art.fill(color, circle(sh, r0))
+    art.fill(color, poly(left + right[::-1]))
+    # The shadow widens from nothing at the shoulder.
+    last = len(left) - 1
+    inner = []
+    for i, (p, q) in enumerate(zip(right, left)):
+        k = 0.4 * smooth(0.05, 0.6, i / last)
+        inner.append((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+    art.fill(shade, poly(right + inner[::-1]), 0.45)
+    art.stroke(shade, line_through(left[3:]) + line_through(right[3:]), 0.4, 0.75)
+    # Creases running out from the inside of the elbow.
+    a1 = math.atan2(sh[1] - el[1], sh[0] - el[0])
+    a2 = math.atan2(wr[1] - el[1], wr[0] - el[0])
+    mid = (math.cos(a1) + math.cos(a2), math.sin(a1) + math.sin(a2))
+    bent = math.hypot(*mid)
+    if bent > 0.6:
+        ux, uy = mid[0] / bent, mid[1] / bent
+        x, y = el[0] + ux * r1 * 0.9, el[1] + uy * r1 * 0.9
+        for turn, far in ((0.55, 1.25), (-0.5, 1.0)):
+            c, s = math.cos(turn), math.sin(turn)
+            vx, vy = -(ux * c - uy * s), -(ux * s + uy * c)
+            art.stroke(shade, f"M{f(x)},{f(y)}L{f(x + vx * r1 * far)},{f(y + vy * r1 * far)}", 0.4, 0.7)
+    else:
+        art.stroke(shade, "".join(f"M{f(el[0] - side * r1 * 0.8)},{f(el[1] + dy)}Q{f(el[0])},{f(el[1] + dy + 0.7)} {f(el[0] + side * r1 * far)},{f(el[1] + dy + 0.1)}"
+                                  for dy, far in ((-0.6, 0.3), (1.3, -0.1))), 0.4, 0.7)
+    # The cuff, a little fuller than the sleeve.
+    dx, dy = wr[0] - el[0], wr[1] - el[1]
+    d = math.hypot(dx, dy) or 1e-6
+    back = (wr[0] - dx / d * 1.7, wr[1] - dy / d * 1.7)
+    nx, ny = -dy / d * (r2 + 0.25), dx / d * (r2 + 0.25)
+    cuff = [(back[0] + nx, back[1] + ny), (wr[0] + nx, wr[1] + ny), (wr[0] - nx, wr[1] - ny), (back[0] - nx, back[1] - ny)]
+    art.fill(color, poly(cuff))
+    art.fill(shade, poly(cuff), 0.55)
+
+
+def open_hand(art, wrist, angle, size, skin, shade, thumb):
+    """
+    A relaxed hand hanging from `wrist` along `angle` (as for ray), `size` long from wrist to fingertips,
+    the fingers a little curled together. `thumb` is the side the thumb's on, 1 for the right.
+    """
+    fr = Frame(wrist, -angle)
+    w, n = size * 0.52, size
+    art.fill(skin, capsule(fr(thumb * w * 0.3, n * 0.2), fr(thumb * w * 0.62, n * 0.56), w * 0.2, w * 0.14))
+    art.fill(skin, shape(fr, [("M", -w * 0.4, -n * 0.1), ("C", -w * 0.56, n * 0.25, -w * 0.54, n * 0.6, -w * 0.38, n * 0.84),
+                              ("C", -w * 0.28, n * 1.02, w * 0.2, n * 1.04, w * 0.34, n * 0.84),
+                              ("C", w * 0.52, n * 0.6, w * 0.52, n * 0.22, w * 0.4, -n * 0.1), ("Z",)]))
+    art.stroke(shade, "".join(shape(fr, [("M", x * w, n * 0.58), ("L", x * w * 0.86, n * 0.93)]) for x in (-0.2, 0.02, 0.22)), 0.28, 0.75)
+    art.stroke(shade, shape(fr, [("M", thumb * w * 0.36, n * 0.28), ("L", thumb * w * 0.46, n * 0.5)]), 0.28, 0.7)
+
+
+def held_sketch(art, wrist, angle, size, skin, shade, tilt, crease):
+    """
+    A hand at the end of a raised forearm holding up a folded sheet, fingers behind it and thumb in
+    front. What's drawn on it is only a scribble: it never shows what they saw.
+    """
+    fr = Frame(wrist, -angle)
+    w = size * 0.56
+    art.fill(skin, shape(fr, [("M", -w * 0.42, -size * 0.1), ("C", -w * 0.6, size * 0.2, -w * 0.6, size * 0.6, -w * 0.4, size * 0.74),
+                              ("L", w * 0.36, size * 0.74), ("C", w * 0.56, size * 0.6, w * 0.56, size * 0.2, w * 0.42, -size * 0.1), ("Z",)]))
+    grip = fr(0, size * 0.5)
+    paper = Frame(grip, tilt)
+    k = size / 7.0
+    art.fill(CHILD_PAPER, shape(paper, [("M", -4.2 * k, -9.6 * k), ("L", 3.6 * k, -9.8 * k), ("L", 3.8 * k, 1.0 * k), ("L", -4.0 * k, 1.2 * k), ("Z",)]))
+    art.fill(crease, shape(paper, [("M", -4.1 * k, -4.3 * k), ("L", 3.7 * k, -4.5 * k), ("L", 3.8 * k, 1.0 * k), ("L", -4.0 * k, 1.2 * k), ("Z",)]), 0.14)
+    art.stroke(crease, shape(paper, [("M", -4.1 * k, -4.3 * k), ("L", 3.7 * k, -4.5 * k)]), 0.35, 0.7)
+    art.stroke("#5A4A3A", shape(paper, [("M", -2.6 * k, -7.6 * k), ("Q", -0.8 * k, -8.6 * k, 0.4 * k, -7.4 * k), ("L", 2.2 * k, -7.8 * k),
+                                        ("M", -2.4 * k, -6.1 * k), ("L", 1.4 * k, -6.3 * k)]), 0.35, 0.6)
+    # The thumb, laid over the sheet's edge, and the finger ends showing at its far side.
+    root, tip = fr(-w * 0.1, size * 0.12), fr(-w * 0.34, size * 0.68)
+    art.fill(shade, capsule(root, tip, w * 0.2 + 0.28, w * 0.17 + 0.28))
+    art.fill(skin, capsule(root, tip, w * 0.2, w * 0.17))
+
+
 def child_stand(phase):
     """
     A girl of about seven facing the player: long fair hair, a lavender hoodie, jeans and sneakers,
@@ -7975,24 +8089,20 @@ def child_stand(phase):
     art.stroke(CHILD_PAPER, shape(torso, [("M", -1.6, -31.4), ("L", -1.8 + swing, -23.6), ("M", 1.6, -31.4), ("L", 1.8 + swing, -24.4)]), 0.5, 0.8)
 
     # Arms in the hoodie's long sleeves: her right (on the left of the picture) fidgets at the pocket,
-    # her left holds the folded paper loosely at her side.
+    # her left holds the folded paper up in front of her.
     fidget = 1.0 + math.sin(2 * phase)
     shoulders = [torso(-8.6, -30.2), torso(8.6, -30.2)]
-    hands = [(40.4 + sway * 0.6 + fidget * 0.5, 61.4 - fidget * 0.9), (61.6 + sway * 0.8, 62.4)]
-    elbows = [reach(shoulders[0], hands[0], 14.5, 14.5, -1), reach(shoulders[1], hands[1], 14.5, 14.5, 1)]
-    for sh, el, hd in zip(shoulders, elbows, hands):
+    hands = [(39.4 + sway * 0.6 + fidget * 0.5, 57.6 - fidget * 0.9), (52.6 + sway * 0.8, 44.6 + 0.4 * s)]
+    # The raised forearm comes towards the player, so it's drawn short.
+    elbows = [reach(shoulders[0], hands[0], 14.0, 14.0, 1), torso(11.2, -16.6)]
+    for side, sh, el, hd in zip((-1, 1), shoulders, elbows, hands):
         cuff = (el[0] + (hd[0] - el[0]) * 0.88, el[1] + (hd[1] - el[1]) * 0.88)
-        art.fill(CHILD_HOODIE, capsule(sh, el, 3.2, 2.8) + capsule(el, cuff, 2.8, 2.5))
-        art.fill(CHILD_SKIN, circle(hd, 1.9))
-        art.fill(CHILD_HOODIE_SHADE, capsule((el[0] + (hd[0] - el[0]) * 0.8, el[1] + (hd[1] - el[1]) * 0.8), cuff, 2.6, 2.5), 0.6)
-    art.stroke(CHILD_HOODIE_SHADE, segment(shoulders[0], elbows[0], 0.1, 0.95) + segment(shoulders[1], elbows[1], 0.1, 0.95), 0.4, 0.35)
-    # The folded sheet held between finger and thumb, hanging a little away from her leg.
-    px, py = hands[1]
-    paper = Frame((px + 0.6, py + 0.6), -8 + 2 * s)
-    art.fill(CHILD_PAPER, shape(paper, [("M", -2.2, 0), ("L", 3.4, 0), ("L", 3.8, 8.2), ("L", -1.8, 8.6), ("Z",)]))
-    art.stroke(CHILD_HOODIE_SHADE, shape(paper, [("M", -2.0, 4.3), ("L", 3.6, 4.1)]), 0.4, 0.8)
-    art.stroke(CHILD_HAIR_DARK, shape(paper, [("M", -0.4, 1.6), ("L", 2.2, 2.6), ("M", 0.2, 6), ("L", 2.4, 6.8)]), 0.35, 0.6)
-    art.fill(CHILD_SKIN_FAR, circle((px + 0.4, py + 0.4), 1.4))
+        along = math.degrees(math.atan2(-(hd[0] - el[0]), hd[1] - el[1]))
+        if side < 0:
+            open_hand(art, cuff, along, 5.4, CHILD_SKIN, CHILD_SKIN_SHADE, 1)
+        else:
+            held_sketch(art, cuff, along, 5.6, CHILD_SKIN, CHILD_SKIN_SHADE, 8 + 2 * s, CHILD_HOODIE_SHADE)
+        sleeve_of(art, sh, el, cuff, (3.2, 2.8, 2.3), CHILD_HOODIE, CHILD_HOODIE_SHADE, side)
 
     # Her neck and face, a child's: round, with a soft chin and big eyes set low.
     art.fill(CHILD_SKIN, capsule(torso(0, -32), neck, 2.2, 2.2))
@@ -8067,8 +8177,8 @@ def child_walk(phase):
 
     def arm_parts(sh, el, wr, sleeve, skin):
         cuff = (el[0] + (wr[0] - el[0]) * 0.9, el[1] + (wr[1] - el[1]) * 0.9)
-        art.fill(skin, circle(ray(wr, 0, 1.2), 1.7))
-        art.fill(sleeve, capsule(sh, el, 3.1, 2.7) + capsule(el, cuff, 2.7, 2.4))
+        open_hand(art, cuff, math.degrees(math.atan2(-(wr[0] - el[0]), wr[1] - el[1])) + 6, 5.2, skin, CHILD_SKIN_SHADE, -1)
+        sleeve_of(art, sh, el, cuff, (3.1, 2.7, 2.3), sleeve, CHILD_HOODIE_SHADE, 1)
 
     arm_parts(shoulder, *far_arm, CHILD_HOODIE_FAR, CHILD_SKIN_FAR)
 
@@ -8134,6 +8244,14 @@ class Build:
         self.hip_y, self.hip_hw = hip_y, hip_hw
         self.thigh_r, self.ankle_r, self.arm_r, self.neck_r = thigh_r, ankle_r, arm_r, neck_r
         self.stoop, self.belly, self.child = stoop, belly, child
+
+    def arm(self):
+        """
+        How long the upper arm, the forearm and the hand are. From shoulder to wrist is about a third of
+        someone's height, whatever their age, and the hand a little under a tenth.
+        """
+        tall = GROUND - self.crown
+        return tall * 0.168, tall * 0.15, tall * 0.085
 
     @property
     def chin(self):
@@ -8235,7 +8353,7 @@ def ellipse(cx, cy, rx, ry):
 
 
 def person_stand(phase, who):
-    """Someone facing the player, weight on one leg, a folded sketch held at their side, shifting a little."""
+    """Someone facing the player, weight on one leg, holding up a folded sketch, shifting a little."""
     b, o = BUILDS[who[0]], who[1]
     art = Art()
     s = math.sin(phase)
@@ -8259,7 +8377,12 @@ def person_stand(phase, who):
         r_knee = b.thigh_r * 0.82
         art.fill(legs_main, capsule((hx, hy), knee, b.thigh_r, r_knee) + capsule(knee, (fx, fy - 2.6), r_knee, b.ankle_r + 0.3))
         if o.legs == "trousers":
-            art.stroke(o.legs_c[2], segment(knee, (fx, fy - 2.6), 0.1, 0.9), 0.5, 0.6)
+            # The side away from the moon in shadow, a crease at the knee, and the cloth bunching at the shoe.
+            inset = r_knee * 0.55
+            art.fill(o.legs_c[2], poly([(hx + b.thigh_r * 0.5, hy), (hx + b.thigh_r * 0.97, hy), (knee[0] + r_knee * 0.97, knee[1]),
+                                        (fx + b.ankle_r + 0.25, fy - 2.6), (fx + b.ankle_r * 0.4, fy - 2.6), (knee[0] + inset, knee[1])]), 0.45)
+            art.stroke(o.legs_c[2], f"M{f(knee[0] - r_knee * 0.9)},{f(knee[1] - 0.6)}Q{f(knee[0] - 0.4)},{f(knee[1] + 0.8)} {f(knee[0] + r_knee * 0.4)},{f(knee[1] - 0.2)}"
+                       f"M{f(fx - b.ankle_r)},{f(fy - 5.0)}Q{f(fx)},{f(fy - 3.8)} {f(fx + b.ankle_r * 0.7)},{f(fy - 4.8)}", 0.4, 0.75)
         if o.shoes == "rubber":
             art.fill(shoe[0], capsule(((knee[0] + fx) / 2, (knee[1] + fy) / 2 + 2), (fx, fy - 2.4), b.ankle_r + 1.1, b.ankle_r + 0.9))
         w = 3.0 if not b.child else 2.5
@@ -8302,16 +8425,17 @@ def person_stand(phase, who):
     belly = b.belly
     nw = hw * 0.75
     body = shape(torso, [
-        ("M", -nw, top_y - 0.8), ("Q", 0, top_y + 2.2, nw, top_y - 0.8), ("L", b.sh_hw - 1.2, top_y + 0.4),
-        ("C", b.sh_hw + 0.4, top_y + 6, b.waist_hw + belly, -14, hem_hw, hem),
+        ("M", -nw, top_y - 0.8), ("Q", 0, top_y + 2.2, nw, top_y - 0.8), ("Q", nw + 1.4, top_y + 0.2, b.sh_hw - 2.4, top_y + 0.8),
+        ("C", b.sh_hw + 0.2, top_y + 6, b.waist_hw + belly, -14, hem_hw, hem),
         ("Q", 0, hem + 1.2, -hem_hw, hem),
-        ("C", -b.waist_hw - belly, -14, -b.sh_hw - 0.4, top_y + 6, -b.sh_hw + 1.2, top_y + 0.4), ("Z",),
+        ("C", -b.waist_hw - belly, -14, -b.sh_hw - 0.2, top_y + 6, -b.sh_hw + 2.4, top_y + 0.8),
+        ("Q", -nw - 1.4, top_y + 0.2, -nw, top_y - 0.8), ("Z",),
     ])
     main, far, dark = o.top_c
     torso_c = o.sleeve_c[0] if o.top == "vest" else main
     art.fill(torso_c, body)
     art.fill(dark if o.top != "vest" else o.sleeve_c[2],
-             shape(torso, [("M", b.sh_hw - 1.2, top_y + 0.4), ("C", b.sh_hw + 0.4, top_y + 6, b.waist_hw + belly, -14, hem_hw, hem),
+             shape(torso, [("M", b.sh_hw - 2.4, top_y + 0.8), ("C", b.sh_hw + 0.2, top_y + 6, b.waist_hw + belly, -14, hem_hw, hem),
                            ("L", hem_hw - 2.6, hem + 0.5), ("C", b.waist_hw + belly - 2.4, -14, b.sh_hw - 2, top_y + 6, b.sh_hw - 2.4, top_y + 1), ("Z",)]), 0.6)
     if o.top in ("cardigan", "jacket") and o.inner_c:
         # Open down the front over a blouse or shirt.
@@ -8320,6 +8444,9 @@ def person_stand(phase, who):
         art.stroke(dark, shape(torso, [("M", -nw * 0.8, top_y), ("L", -1.6, hem), ("M", nw * 0.8, top_y), ("L", 1.6, hem)]), 0.6, 0.9)
         if o.top == "cardigan":
             art.fill(dark, "".join(circle(torso(-2.4, top_y + 6 + 7 * k), 0.45) for k in range(4)))
+    if o.top in ("coat", "slicker"):
+        # The inside of the collar, behind the neck.
+        art.fill(dark, shape(torso, [("M", -nw - 1.2, top_y - 1.4), ("Q", 0, top_y - 2.6, nw + 1.2, top_y - 1.4), ("L", nw, top_y + 1.6), ("L", -nw, top_y + 1.6), ("Z",)]))
     if o.top == "coat":
         art.fill(o.inner_c, shape(torso, [("M", -nw - 1.2, top_y - 1.2), ("Q", 0, top_y + 3.6, nw + 1.2, top_y - 1.2),
                                           ("L", nw + 2.6, top_y + 2.6), ("Q", 0, top_y + 7, -nw - 2.6, top_y + 2.6), ("Z",)]))
@@ -8354,37 +8481,49 @@ def person_stand(phase, who):
         art.fill(o.backpack[0], shape(torso, [("M", -nw - 1.6, top_y), ("L", -nw - 3.4, top_y), ("L", -nw - 3.0, top_y + 16), ("L", -nw - 1.4, top_y + 16), ("Z",)])
                  + shape(torso, [("M", nw + 1.6, top_y), ("L", nw + 3.4, top_y), ("L", nw + 3.0, top_y + 16), ("L", nw + 1.4, top_y + 16), ("Z",)]))
 
-    # Arms in their sleeves, hands at the hips: one holding the sketch, the other loose or on a cane.
+    # Arms in their sleeves: one hanging, or on a cane, and the other holding the sketch up in front.
+    upper, lower, hand = b.arm()
     fidget = 0.6 * (1.0 + math.sin(2 * phase))
-    shoulders = [torso(-b.sh_hw + 1.6, top_y + 1.6), torso(b.sh_hw - 1.6, top_y + 1.6)]
-    reach_y = b.hip_y + (5.5 if not b.child else 1.5)
-    out_x = b.sh_hw - (0.6 if not b.child else -0.6) + b.belly * 0.4
-    hands = [(50 - out_x + sway * 0.6 + fidget * 0.4, reach_y - fidget * 0.6), (50 + out_x + 0.6 + sway * 0.8, reach_y + 0.6)]
-    if o.cane:
-        hands[0] = (50 - b.sh_hw - 2.6 + sway * 0.3, reach_y - 2.4)
-    arm_len = math.hypot(hands[1][0] - shoulders[1][0], hands[1][1] - shoulders[1][1]) * 0.56
-    elbows = [reach(shoulders[0], hands[0], arm_len, arm_len, -1), reach(shoulders[1], hands[1], arm_len, arm_len, 1)]
-    sleeve = o.sleeve_c
-    short_sleeve = o.top == "tee"
-    for sh, el, hd in zip(shoulders, elbows, hands):
-        cuff = (el[0] + (hd[0] - el[0]) * 0.86, el[1] + (hd[1] - el[1]) * 0.86)
-        if short_sleeve:
-            # A long-sleeved shirt under the tee, and the tee's own short sleeve over it.
-            art.fill(sleeve[0], capsule(sh, el, b.arm_r, b.arm_r * 0.85) + capsule(el, cuff, b.arm_r * 0.85, b.arm_r * 0.75))
-            art.fill(main, capsule(sh, (sh[0] + (el[0] - sh[0]) * 0.45, sh[1] + (el[1] - sh[1]) * 0.45), b.arm_r + 0.7, b.arm_r + 0.6))
+    # Set in from the ends of the shoulders and down by the sleeve's own depth, so the two run together.
+    set_in = b.arm_r * 0.8
+    shoulders = [torso(side * (b.sh_hw - set_in), top_y + b.arm_r + 0.5) for side in (-1, 1)]
+    # The elbows clear whatever's round the middle.
+    girth = max(b.waist_hw + belly, b.sh_hw - 1.0) + 0.4
+    out = math.degrees(math.asin(min(0.45, max(0.1, (girth - (b.sh_hw - set_in)) / upper))))
+    sleeve_c = o.sleeve_c
+    radii = (b.arm_r, b.arm_r * 0.9, b.arm_r * 0.74)
+    for side, sh in zip((-1, 1), shoulders):
+        el = ray(sh, -side * out + 0.8 * s, upper)
+        if side > 0:
+            # The raised forearm comes towards the player, so it's drawn short.
+            wr = ray(el, 98 + 2.0 * s, lower * 0.74)
+            along = 104 + 2.0 * s
+            held_sketch(art, wr, along, hand * 0.92, o.skin[0], o.skin[2], 9 + 2 * s, o.top_c[2])
+        elif o.cane:
+            grip = (50 - b.sh_hw - 1.8 + sway * 0.3, sh[1] + (upper + lower) * 0.95)
+            el = reach(sh, grip, upper, lower, 1)
+            wr = grip
+            # Under the hand, with its crook showing in front of it.
+            art.stroke(PERSON_CANE, path([("M", wr[0] - 3.2, wr[1] + 4.0), ("Q", wr[0] - 2.8, wr[1] + 1.6, wr[0] - 0.4, wr[1] + 2.0),
+                                          ("L", wr[0] - 1.2, 94.6)]), 1.2)
+            held = Frame(wr, 0)
+            art.fill(o.skin[0], shape(held, [("M", -1.7, -0.8), ("C", -2.6, 1.2, -2.6, 3.8, -1.4, 4.4), ("L", 1.0, 4.4),
+                                             ("C", 2.2, 3.8, 2.2, 1.0, 1.6, -0.8), ("Z",)]))
+            art.stroke(o.skin[2], shape(held, [("M", -2.1, 2.0), ("L", 0.4, 2.2), ("M", -2.1, 3.1), ("L", 0.4, 3.3)]), 0.28, 0.75)
         else:
-            art.fill(sleeve[0], capsule(sh, el, b.arm_r, b.arm_r * 0.88) + capsule(el, cuff, b.arm_r * 0.88, b.arm_r * 0.8))
-            art.stroke(sleeve[2], segment(sh, el, 0.15, 0.95), 0.4, 0.35)
-        art.fill(o.skin[0], circle(hd, b.arm_r * 0.72))
-    if o.cane:
-        hx, hy = hands[0]
-        art.stroke(PERSON_CANE, path([("M", hx - 0.3, hy - 1.0), ("Q", hx - 2.6, hy - 2.4, hx - 3.0, hy - 0.4), ("M", hx - 0.3, hy - 1.0), ("L", hx - 1.4, 94.6)]), 1.1)
-    px, py = hands[1]
-    paper = Frame((px + 0.7, py + 0.7), -8 + 2 * s)
-    art.fill(PERSON_PAPER, shape(paper, [("M", -2.4, 0), ("L", 3.8, 0), ("L", 4.2, 9), ("L", -2.0, 9.4), ("Z",)]))
-    art.stroke(o.top_c[2], shape(paper, [("M", -2.2, 4.7), ("L", 4.0, 4.5)]), 0.4, 0.8)
-    art.stroke("#5A4A3A", shape(paper, [("M", -0.4, 1.8), ("L", 2.4, 2.8), ("M", 0.2, 6.6), ("L", 2.6, 7.4)]), 0.35, 0.6)
-    art.fill(o.skin[1], circle((px + 0.4, py + 0.4), b.arm_r * 0.55))
+            wr = ray(el, -side * out * 0.1 + 3.0 * fidget, lower)
+            open_hand(art, wr, 2.0 + 4.0 * fidget, hand, o.skin[0], o.skin[2], 1)
+        sleeve_of(art, sh, el, wr, radii, sleeve_c[0], sleeve_c[2], side)
+        if o.top == "tee":
+            # The tee's own short sleeve, over the long-sleeved shirt under it.
+            end = (sh[0] + (el[0] - sh[0]) * 0.55, sh[1] + (el[1] - sh[1]) * 0.55)
+            r = b.arm_r + 0.7
+            art.fill(main, circle(sh, r))
+            dx, dy = (end[0] - sh[0]), (end[1] - sh[1])
+            d = math.hypot(dx, dy)
+            nx, ny = -dy / d * (r - 0.1), dx / d * (r - 0.1)
+            art.fill(main, poly([(sh[0] + nx, sh[1] + ny), (end[0] + nx, end[1] + ny), (end[0] - nx, end[1] - ny), (sh[0] - nx, sh[1] - ny)]))
+            art.stroke(dark, line_through([(end[0] + nx, end[1] + ny), (end[0] - nx, end[1] - ny)]), 0.6, 0.8)
 
     # Neck and face. Adults' features sit higher and smaller than a child's.
     skin, skin_far, skin_dark = o.skin
@@ -8399,9 +8538,17 @@ def person_stand(phase, who):
     eye_y = -hh * (0.44 if b.child else 0.52)
     eye_x = hw * (0.4 if b.child else 0.38)
     eye_r = hh * (0.055 if b.child else 0.045)
-    art.fill(PERSON_EYE, circle(head(-eye_x, eye_y), eye_r) + circle(head(eye_x, eye_y), eye_r))
-    art.stroke(skin_dark, shape(head, [("M", -eye_x - eye_r * 1.6, eye_y - eye_r * 2.4), ("L", -eye_x + eye_r * 1.6, eye_y - eye_r * 2.6),
-                                       ("M", eye_x - eye_r * 1.6, eye_y - eye_r * 2.6), ("L", eye_x + eye_r * 1.6, eye_y - eye_r * 2.4)]), 0.45, 0.8)
+    # The side of the face away from the moon, and under the chin, a shade darker.
+    art.fill(skin_far, shape(head, [("M", hw * 0.55, -hh * 0.8), ("C", hw, -hh * 0.72, hw, -hh * 0.6, hw, -hh * 0.5),
+                                    ("C", hw, -hh * 0.16, hw * 0.6, 0.6, 0, 0.6), ("C", hw * 0.5, -hh * 0.06, hw * 0.78, -hh * 0.3, hw * 0.55, -hh * 0.8), ("Z",)]), 0.5)
+    for ex in (-eye_x, eye_x):
+        # The white of the eye, the lid over it and the brow above.
+        art.fill("#D9D2C4", shape(head, [("M", ex - eye_r * 1.9, eye_y), ("Q", ex, eye_y - eye_r * 1.9, ex + eye_r * 1.9, eye_y),
+                                         ("Q", ex, eye_y + eye_r * 1.5, ex - eye_r * 1.9, eye_y), ("Z",)]))
+        art.fill(PERSON_EYE, circle(head(ex, eye_y - eye_r * 0.1), eye_r))
+        art.stroke(PERSON_EYE, shape(head, [("M", ex - eye_r * 1.9, eye_y), ("Q", ex, eye_y - eye_r * 1.9, ex + eye_r * 1.9, eye_y)]), 0.3, 0.7)
+        art.stroke(o.hair_c[2], shape(head, [("M", ex - eye_r * 2.2, eye_y - eye_r * 2.6), ("Q", ex, eye_y - eye_r * 3.7, ex + eye_r * 2.2, eye_y - eye_r * 2.6)]),
+                   0.36 if who[0] in ("woman", "grandma") else 0.55, 0.8)
     art.stroke(skin_dark, shape(head, [("M", -0.2, eye_y + 0.8), ("Q", 0.4, eye_y + hh * 0.17, -0.4, eye_y + hh * 0.2)]), 0.45, 0.8)
     art.stroke(skin_dark, shape(head, [("M", -hw * 0.28, -hh * 0.14), ("Q", 0, -hh * 0.09, hw * 0.28, -hh * 0.14)]), 0.5, 0.9)
     if o.glasses:
@@ -8457,7 +8604,7 @@ def person_stand(phase, who):
             art.fill(hat, shape(head, [("M", -hw - 0.8, -hh * 0.7), ("C", -hw - 1.2, -hh * 1.12, hw + 1.2, -hh * 1.12, hw + 0.8, -hh * 0.7), ("Z",)]))
             art.fill(hat_dark, shape(head, [("M", -hw - 0.2, -hh * 0.72), ("Q", 0, -hh * 0.56, hw + 0.2, -hh * 0.72), ("Q", 0, -hh * 0.8, -hw - 0.2, -hh * 0.72), ("Z",)]))
     art.stroke(MOON, shape(head, [("M", -hw * 0.9, -hh * 0.75), ("C", -hw * 0.6, -hh * 1.05, -hw * 0.1, -hh * 1.12, hw * 0.2, -hh * 1.12)])
-               + shape(torso, [("M", -b.sh_hw + 1.0, top_y + 0.6), ("L", -b.sh_hw - 0.2, top_y + 7)]), 0.8, 0.45)
+               + shape(torso, [("M", -b.sh_hw + 1.4, top_y + 1.8), ("Q", -b.sh_hw - 0.2, top_y + 3.4, -b.sh_hw - 0.5, top_y + 8)]), 0.7, 0.4)
     return art
 
 
@@ -8485,8 +8632,7 @@ def person_walk(phase, who):
     neck = torso(-0.6 - b.stoop * 1.5, b.chin + 1.0 - b.hip_y)
     hh, hw = b.head_h, b.head_hw
     head = Frame(neck, 2 + b.stoop * 8 + 1.0 * math.sin(2 * phase + 0.8))
-    upper = (b.hip_y + 5 - b.sh_y) * 0.55
-    lower = upper * 0.92
+    upper, lower, hand = b.arm()
 
     def arm(ph, cane=False):
         fwd = max(0.0, -math.sin(ph))
@@ -8516,9 +8662,9 @@ def person_walk(phase, who):
     def arm_parts(el_wr, near):
         el, wr = el_wr
         k = 0 if near else 1
-        cuff = (el[0] + (wr[0] - el[0]) * 0.9, el[1] + (wr[1] - el[1]) * 0.9)
-        art.fill(o.skin[k], circle(ray(wr, 0, 1.2), b.arm_r * 0.7))
-        art.fill(o.sleeve_c[k], capsule(shoulder, el, b.arm_r, b.arm_r * 0.88) + capsule(el, cuff, b.arm_r * 0.88, b.arm_r * 0.8))
+        along = math.degrees(math.atan2(-(wr[0] - el[0]), wr[1] - el[1]))
+        open_hand(art, wr, along + 6, hand, o.skin[k], o.skin[2], -1)
+        sleeve_of(art, shoulder, el, wr, (b.arm_r, b.arm_r * 0.9, b.arm_r * 0.74), o.sleeve_c[k], o.sleeve_c[2], 1)
         if o.top == "tee":
             # The tee's own short sleeve over the long-sleeved shirt under it.
             mid = (shoulder[0] + (el[0] - shoulder[0]) * 0.45, shoulder[1] + (el[1] - shoulder[1]) * 0.45)
@@ -8627,11 +8773,12 @@ def person_walk(phase, who):
             art.fill(hat_dark, shape(head, [("M", -hw * 0.95, -hh * 0.72), ("L", -hw * 1.6, -hh * 0.68), ("L", -hw * 1.5, -hh * 0.78), ("L", -hw * 0.9, -hh * 0.82), ("Z",)]))
     art.stroke(MOON, shape(head, [("M", -hw * 0.9, -hh * 0.8), ("C", -hw * 0.6, -hh * 1.05, 0, -hh * 1.12, hw * 0.4, -hh * 1.06)]), 0.8, 0.45)
 
-    arm_parts(near_arm, True)
     if o.cane:
+        # In the middle of the hand, which is drawn over it.
         el, wr = near_arm
-        tip = (wr[0] - 2.0, 94.6)
-        art.stroke(PERSON_CANE, path([("M", wr[0] + 1.0, wr[1] - 0.6), ("Q", wr[0] + 0.6, wr[1] - 2.6, wr[0] - 0.8, wr[1] - 1.0), ("M", wr[0] - 0.2, wr[1] - 0.6), ("L", *tip)]), 1.1)
+        gx, gy = ray(wr, math.degrees(math.atan2(-(wr[0] - el[0]), wr[1] - el[1])) + 6, hand * 0.5)
+        art.stroke(PERSON_CANE, path([("M", gx - 2.6, gy + 0.4), ("Q", gx - 2.4, gy - 2.2, gx, gy - 1.6), ("L", gx - 1.6, 94.6)]), 1.2)
+    arm_parts(near_arm, True)
     art.stroke(MOON, side_stroke(shoulder, near_arm[0], b.arm_r, 0.2, 0.8, -1), 0.6, 0.4)
     return art
 
@@ -8650,23 +8797,23 @@ def _person(name, pose):
 WITNESSES = {
     "child_stand": (child_stand, "stand", "A girl of about seven facing you: long fair hair, a lavender hoodie, jeans and sneakers, a folded sketch in her hand."),
     "child_walk": (child_walk, "walk", "The same girl in profile walking off: long fair hair bouncing, lavender hoodie, jeans and sneakers."),
-    "farmer_stand": (_person("farmer", "stand"), "stand", "A farmer: canvas chore coat, feed cap, jeans and work boots, facing you with a folded sketch."),
+    "farmer_stand": (_person("farmer", "stand"), "stand", "A farmer: canvas chore coat, feed cap, jeans and work boots, facing you, holding up a folded sketch."),
     "farmer_walk": (_person("farmer", "walk"), "walk", "A farmer: canvas chore coat, feed cap, jeans and work boots, walking off in profile."),
-    "deckhand_stand": (_person("deckhand", "stand"), "stand", "A deckhand: heavyset and bearded, yellow slicker, knit cap, rubber boots, facing you with a folded sketch."),
+    "deckhand_stand": (_person("deckhand", "stand"), "stand", "A deckhand: heavyset and bearded, yellow slicker, knit cap, rubber boots, facing you, holding up a folded sketch."),
     "deckhand_walk": (_person("deckhand", "walk"), "walk", "A deckhand: heavyset and bearded, yellow slicker, knit cap, rubber boots, walking off in profile."),
-    "ranger_stand": (_person("ranger", "stand"), "stand", "A ranger: uniform shirt and badge, campaign hat, green trousers, facing you with a folded sketch."),
+    "ranger_stand": (_person("ranger", "stand"), "stand", "A ranger: uniform shirt and badge, campaign hat, green trousers, facing you, holding up a folded sketch."),
     "ranger_walk": (_person("ranger", "walk"), "walk", "A ranger: uniform shirt and badge, campaign hat, green trousers, walking off in profile."),
-    "hunter_stand": (_person("hunter", "stand"), "stand", "A hunter: blaze-orange vest and cap over a brown canvas jacket, facing you with a folded sketch."),
+    "hunter_stand": (_person("hunter", "stand"), "stand", "A hunter: blaze-orange vest and cap over a brown canvas jacket, facing you, holding up a folded sketch."),
     "hunter_walk": (_person("hunter", "walk"), "walk", "A hunter: blaze-orange vest and cap over a brown canvas jacket, walking off in profile."),
-    "woman_stand": (_person("woman", "stand"), "stand", "A woman: shoulder-length dark hair, teal rain jacket, jeans and boots, facing you with a folded sketch."),
+    "woman_stand": (_person("woman", "stand"), "stand", "A woman: shoulder-length dark hair, teal rain jacket, jeans and boots, facing you, holding up a folded sketch."),
     "woman_walk": (_person("woman", "walk"), "walk", "A woman: shoulder-length dark hair, teal rain jacket, jeans and boots, walking off in profile."),
-    "grandma_stand": (_person("grandma", "stand"), "stand", "A grandmother: grey hair in a bun, glasses, cardigan and long skirt, facing you with a folded sketch."),
+    "grandma_stand": (_person("grandma", "stand"), "stand", "A grandmother: grey hair in a bun, glasses, cardigan and long skirt, facing you, holding up a folded sketch."),
     "grandma_walk": (_person("grandma", "walk"), "walk", "A grandmother: grey hair in a bun, glasses, cardigan and long skirt, walking off in profile."),
-    "grandpa_stand": (_person("grandpa", "stand"), "stand", "A grandfather: flat cap, white hair, glasses, cardigan, slacks and a cane, facing you with a folded sketch."),
+    "grandpa_stand": (_person("grandpa", "stand"), "stand", "A grandfather: flat cap, white hair, glasses, cardigan, slacks and a cane, facing you, holding up a folded sketch."),
     "grandpa_walk": (_person("grandpa", "walk"), "walk", "A grandfather: flat cap, white hair, glasses, cardigan, slacks and a cane, walking off in profile."),
-    "boy_stand": (_person("boy", "stand"), "stand", "A boy: ball cap, green t-shirt over a long-sleeved one, jeans and sneakers, facing you with a folded sketch."),
+    "boy_stand": (_person("boy", "stand"), "stand", "A boy: ball cap, green t-shirt over a long-sleeved one, jeans and sneakers, facing you, holding up a folded sketch."),
     "boy_walk": (_person("boy", "walk"), "walk", "A boy: ball cap, green t-shirt over a long-sleeved one, jeans and sneakers, walking off in profile."),
-    "hiker_stand": (_person("hiker", "stand"), "stand", "A hiker: beanie, blue fleece, a backpack and boots, facing you with a folded sketch."),
+    "hiker_stand": (_person("hiker", "stand"), "stand", "A hiker: beanie, blue fleece, a backpack and boots, facing you, holding up a folded sketch."),
     "hiker_walk": (_person("hiker", "walk"), "walk", "A hiker: beanie, blue fleece, a backpack and boots, walking off in profile."),
 }
 

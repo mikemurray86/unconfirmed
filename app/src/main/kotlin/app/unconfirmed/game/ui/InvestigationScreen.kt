@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.unconfirmed.game.BuildConfig
+import app.unconfirmed.game.ClueFind
 import app.unconfirmed.game.GameState
 import app.unconfirmed.game.LocalSound
 import app.unconfirmed.game.Tip
@@ -74,16 +75,19 @@ import app.unconfirmed.shared.CAM_DEVELOP_METERS
 import app.unconfirmed.shared.CaseDefinition
 import app.unconfirmed.shared.CasePhase
 import app.unconfirmed.shared.Clue
+import app.unconfirmed.shared.ClueSpot
 import app.unconfirmed.shared.ClueType
 import app.unconfirmed.shared.FAR_CALL_MIN_HEAT
 import app.unconfirmed.shared.FieldCue
 import app.unconfirmed.shared.HEARTBEAT_HEAT
+import app.unconfirmed.shared.Landmark
 import app.unconfirmed.shared.Lure
 import app.unconfirmed.shared.MAX_HEAT
 import app.unconfirmed.shared.MAX_PAUSED_CASES
 import app.unconfirmed.shared.RECORDER_REST_METERS
 import app.unconfirmed.shared.SIGHTING_SECONDS
 import app.unconfirmed.shared.SeededRandom
+import app.unconfirmed.shared.SignFinding
 import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.TimeOfDay
@@ -92,6 +96,7 @@ import app.unconfirmed.shared.WitnessFigure
 import app.unconfirmed.shared.camMetersLeft
 import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.clueFound
+import app.unconfirmed.shared.clueNear
 import app.unconfirmed.shared.compassPoint
 import app.unconfirmed.shared.farCallKind
 import app.unconfirmed.shared.farCallLevel
@@ -99,6 +104,7 @@ import app.unconfirmed.shared.farCallSeconds
 import app.unconfirmed.shared.foundClues
 import app.unconfirmed.shared.guessesLeft
 import app.unconfirmed.shared.heatOf
+import app.unconfirmed.shared.nextClueSpot
 import app.unconfirmed.shared.nextHint
 import app.unconfirmed.shared.recorderMetersLeft
 import app.unconfirmed.shared.trailPrints
@@ -136,6 +142,7 @@ fun InvestigationScreen(
     onEngage: () -> Unit,
     onMissSighting: () -> Unit,
     onPickUpBait: () -> Unit,
+    onBaitGone: () -> Unit,
     onUseBait: (Lure) -> Unit,
     onDebugBait: () -> Unit,
     onScoutingChange: (Boolean) -> Unit,
@@ -143,6 +150,8 @@ fun InvestigationScreen(
     onFollowSign: () -> Unit,
     onSignGone: () -> Unit,
     onDebugSign: () -> Unit,
+    onLookAt: (Landmark, Double) -> Boolean,
+    onDebugClue: () -> Unit,
     onLearn: (Tip) -> Unit,
     onScareOver: () -> Unit,
     onDebugScare: () -> Unit,
@@ -174,11 +183,25 @@ fun InvestigationScreen(
     var waitingClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
     var waitingBearing by rememberSaveable(case.caseId) { mutableDoubleStateOf(0.0) }
     var waitingSince by rememberSaveable(case.caseId) { mutableDoubleStateOf(0.0) }
+    // One found in a bush lies where the bush was, just long enough to be seen before it's opened.
+    var inBush by rememberSaveable(case.caseId) { mutableStateOf(false) }
+    // The ground everything lies on, which the scene moves on as the player walks; and that bush's spot on it.
+    val ground = remember { SceneGround() }
+    var bushSpot by remember { mutableStateOf<GroundSpot?>(null) }
+    // Where the clue on show was found, such as "in the bushes", or null if it just turned up.
+    var foundWhere by rememberSaveable(case.caseId) { mutableStateOf<String?>(null) }
     val openWaitingClue = {
         openClue = waitingClue
         justFound = true
         waitingClue = null
+        inBush = false
     }
+    // The number of the house whose door the player is at, if any, and how far they'd walked when they
+    // got there; the clue whoever answered has for them; and the last house where someone did.
+    var doorstep by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
+    var doorstepSince by rememberSaveable(case.caseId) { mutableDoubleStateOf(0.0) }
+    var doorClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
+    var calledAt by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
     // The number of a clue handed over by a witness who's out in the scene: waiting to be tapped,
     // talking while the clue is open, then walking off. Null once they've gone.
     var witnessClue by rememberSaveable(case.caseId) { mutableStateOf<Int?>(null) }
@@ -240,6 +263,7 @@ fun InvestigationScreen(
             openClue == null &&
             waitingClue == null &&
             witnessClue == null &&
+            doorstep == null &&
             !notesOpen,
         heading = heading ?: 0.0,
         call = definition.answer.traits[ClueType.AUDIO] ?: "silent",
@@ -262,6 +286,7 @@ fun InvestigationScreen(
             openClue != null ||
             waitingClue != null ||
             witnessClue != null ||
+            doorstep != null ||
             state.foundClueNumber != null,
     )
     val witnessWaiting = waitingClue != null && waitingClue == witnessClue
@@ -273,6 +298,12 @@ fun InvestigationScreen(
         staying = witnessWaiting || (openClue != null && openClue == witnessClue),
         heading = heading ?: 0.0,
         hit = hit,
+        onMet = {
+            if (waitingClue != null && waitingClue == witnessClue) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                openWaitingClue()
+            }
+        },
         onGone = { witnessClue = null },
     )
     // The scene and what lies on it step along together as the player walks.
@@ -281,7 +312,9 @@ fun InvestigationScreen(
     val scareFrames = creatureFrames(definition.answerId).map { painterResource(it) }
     // Bait turns up a little to one side of the way the player is facing, a few steps ahead.
     val groundBait = state.groundBait.takeIf { investigating }
-    val baitBearing = remember(groundBait) { (heading ?: 0.0) + kotlin.random.Random.nextDouble(-15.0, 15.0) }
+    val baitBearing = remember(groundBait) {
+        (heading ?: 0.0) + besideTheWay(if (kotlin.random.Random.nextBoolean()) 1 else -1)
+    }
     val tapReach = with(LocalDensity.current) { SIGHTING_TAP_SLOP.toPx() }
     // Tapping what's out in the scene: the creature if it's showing, or else a witness waiting to talk.
     val latestEngage by rememberUpdatedState(
@@ -298,11 +331,42 @@ fun InvestigationScreen(
         },
     )
 
+    // Something catching the player's eye. It's kept here as well as in the game, so what it turns
+    // out to be can finish showing after the game has moved on.
+    var shownSign by remember { mutableStateOf<ShownSign?>(null) }
+    var signs by remember { mutableIntStateOf(0) }
+
     // The chime and buzz say something's turned up, so the player knows to look for it.
     LaunchedEffect(state.foundClueNumber) {
         val found = state.foundClueNumber ?: return@LaunchedEffect
+        if (state.foundBy == ClueFind.DOOR) {
+            // Kept back until the door's opened.
+            doorClue = found
+            calledAt = doorstep
+            onFindShown()
+            return@LaunchedEffect
+        }
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         sound?.chime()
+        if (state.foundBy == ClueFind.LANDMARK) {
+            openClue = found
+            justFound = true
+            onFindShown()
+            return@LaunchedEffect
+        }
+        val bush = shownSign
+        if (state.foundBy == ClueFind.BUSH && bush != null) {
+            foundWhere = "in the bushes"
+            bushSpot = bush.spot
+            waitingBearing = bush.spot.seenFrom(ground).first
+            waitingSince = case.walkedMeters
+            waitingClue = found
+            inBush = true
+            onFindShown()
+            return@LaunchedEffect
+        }
+        foundWhere = null
+        if (bush?.sign?.finding == SignFinding.CLUE) shownSign = null
         // On the other side from any bait lying there, so the two never overlap.
         val baitSide = state.groundBait?.let { turnDegrees(heading ?: 0.0, baitBearing) }
         val side = when {
@@ -310,26 +374,34 @@ fun InvestigationScreen(
             kotlin.random.Random.nextBoolean() -> 1
             else -> -1
         }
-        waitingBearing = (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(10.0, 20.0)
+        // Just off the player's way, so it's still in view when the player gets to it.
+        waitingBearing = (heading ?: 0.0) + besideTheWay(side)
         waitingSince = case.walkedMeters
         waitingClue = found
         witnessClue = found.takeIf { foundClues(case, definition).getOrNull(it - 1)?.witness != null }
         onFindShown()
     }
-    // A player who walks on past it without looking still gets it, so a clue is never lost.
+    // However they've wandered, the player still gets it before long. See also [rememberLaid].
     LaunchedEffect(waitingClue, case.walkedMeters) {
         if (waitingClue != null && case.walkedMeters - waitingSince >= CLUE_WAITS_METERS) openWaitingClue()
     }
+    LaunchedEffect(waitingClue, inBush) {
+        if (waitingClue != null && inBush) {
+            delay(BUSH_CLUE_MILLIS)
+            openWaitingClue()
+        }
+    }
+    // Walking on leaves the doorstep behind, unless someone's come to the door.
+    LaunchedEffect(doorstep, case.walkedMeters) {
+        if (doorstep != null && doorClue == null && case.walkedMeters - doorstepSince >= DOORSTEP_METERS) {
+            doorstep = null
+        }
+    }
 
-    // Something catching the player's eye. It's kept here as well as in the game, so what it turns
-    // out to be can finish showing after the game has moved on.
-    var shownSign by remember { mutableStateOf<ShownSign?>(null) }
-    var signs by remember { mutableIntStateOf(0) }
     LaunchedEffect(state.sign) {
         val sign = state.sign ?: return@LaunchedEffect
         if (shownSign?.sign === sign) return@LaunchedEffect
-        val side = if (kotlin.random.Random.nextBoolean()) 1 else -1
-        shownSign = ShownSign(sign, (heading ?: 0.0) + side * kotlin.random.Random.nextDouble(8.0, 22.0), ++signs)
+        shownSign = ShownSign(sign, signSpot(sign.kind, ground, heading ?: 0.0), ++signs)
     }
 
     // A notice gives way to what's only there a moment: the creature, or a sign a new player is being
@@ -416,7 +488,18 @@ fun InvestigationScreen(
         landmarkHit.shown?.let { (mark, index) ->
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onLearn(Tip.LANDMARK)
-            notice = mark.note(SeededRandom(landmarkSeed xor index.toLong()).nextInt(mark.notes.size))
+            when {
+                mark != Landmark.HOUSE -> if (onLookAt(mark, landmarkRoll(landmarkSeed, index))) {
+                    foundWhere = mark.where
+                } else {
+                    notice = noteAt(mark, landmarkSeed, index)
+                }
+                index == calledAt -> notice = "You've already called here. They told you all they know."
+                else -> {
+                    doorstep = index
+                    doorstepSince = case.walkedMeters
+                }
+            }
         }
     }
 
@@ -513,8 +596,17 @@ fun InvestigationScreen(
                 headBob = headBob,
                 wildlife = wildlife,
                 steadyShore = true,
+                ground = ground,
                 landmarks = if (investigating) {
-                    SceneLandmarks(landmarkSeed, landmarkIndex, landmarkHit) { landmarkIndex++ }
+                    // With a witness to call on, there are houses along the way.
+                    val calling = nextClueSpot(case, definition) == ClueSpot.DOOR
+                    SceneLandmarks(
+                        landmarkSeed,
+                        landmarkIndex,
+                        landmarkHit,
+                        houses = calling,
+                        soon = calling && clueNear(case, definition),
+                    ) { landmarkIndex++ }
                 } else {
                     null
                 },
@@ -542,6 +634,7 @@ fun InvestigationScreen(
                 key(shown.id) {
                     SignInScene(
                         shown = shown,
+                        ground = ground,
                         heading = heading ?: 0.0,
                         tip = tip == Tip.SIGN,
                         onLook = { onFollowSign() },
@@ -549,17 +642,19 @@ fun InvestigationScreen(
                         // Said only once it's out of sight, so the words never hide the animal going.
                         onDone = { finding ->
                             shownSign = null
-                            finding?.let { notice = it.text }
+                            // A clue speaks for itself.
+                            finding?.takeIf { it != SignFinding.CLUE }?.let { notice = shown.sign.text }
                         },
                         modifier = Modifier.fillMaxSize().headBob(headBob),
                     )
                 }
             }
-            if (witnessWaiting && glimpse == null) {
+            // Not until the scene has drawn them, or the arrow would flash up for someone in plain view.
+            if (witnessWaiting && glimpse == null && hit.placed != null) {
                 // Read each frame: while a witness waits, the screen is redrawn with them.
                 WitnessGuide(
                     heading = heading ?: 0.0,
-                    bearing = waitingBearing,
+                    bearing = hit.placed?.first ?: waitingBearing,
                     drawn = hit.bounds,
                     tip = tip == Tip.CLUE,
                     modifier = Modifier.fillMaxSize().headBob(headBob),
@@ -569,10 +664,14 @@ fun InvestigationScreen(
                 foundClues(case, definition).getOrNull(number - 1)?.takeIf { it.witness == null }?.let { clue ->
                     OnGround(
                         heading = heading ?: 0.0,
-                        bearing = waitingBearing,
-                        distance = CLUE_DISTANCE,
+                        ground = ground,
+                        spot = bushSpot?.takeIf { inBush }
+                            // Walked past, it's picked up anyway, so a clue is never lost.
+                            ?: rememberLaid(ground, waitingBearing, CLUE_DISTANCE, onPassed = openWaitingClue),
                         description = "${clue.type.title} lying on the ground. Tap to take a closer look.",
-                        tip = "Something turned up! Tap it to take a closer look.".takeIf { tip == Tip.CLUE },
+                        tip = "Something turned up! Tap it to take a closer look.".takeIf {
+                            tip == Tip.CLUE && !inBush
+                        },
                         onTap = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onLearn(Tip.CLUE)
@@ -586,9 +685,11 @@ fun InvestigationScreen(
             groundBait?.let { lure ->
                 BaitOnGround(
                     lure = lure,
+                    ground = ground,
                     heading = heading ?: 0.0,
                     bearing = baitBearing,
                     tip = tip == Tip.BAIT,
+                    onPassed = onBaitGone,
                     onPickUp = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onPickUpBait()
@@ -687,6 +788,11 @@ fun InvestigationScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) { Text("Sign", fontFamily = FieldFont) }
                     SmallFloatingActionButton(
+                        onClick = onDebugClue,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) { Text("Clue", fontFamily = FieldFont) }
+                    SmallFloatingActionButton(
                         onClick = onDebugScare,
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -744,6 +850,23 @@ fun InvestigationScreen(
                     modifier = Modifier.align(Alignment.BottomEnd).then(bottomInset).padding(12.dp),
                 )
             }
+            doorstep?.takeIf { investigating }?.let { house ->
+                key(house) {
+                    Doorstep(
+                        seed = HOUSE_SEED + house,
+                        time = sky.timeOfDay,
+                        witness = doorClue?.let { found.getOrNull(it - 1)?.witness },
+                        noAnswer = noteAt(Landmark.HOUSE, landmarkSeed, house),
+                        onKnock = { onLookAt(Landmark.HOUSE, landmarkRoll(landmarkSeed, house)) },
+                        onAnswered = {
+                            openClue = doorClue
+                            justFound = true
+                        },
+                        onLeave = { doorstep = null },
+                        modifier = Modifier.fillMaxSize().then(bottomInset),
+                    )
+                }
+            }
         }
     }
 
@@ -753,6 +876,7 @@ fun InvestigationScreen(
         investigating &&
         openClue == null &&
         waitingClue == null &&
+        doorstep == null &&
         !notesOpen &&
         glimpse == null &&
         shownSign == null
@@ -848,9 +972,20 @@ fun InvestigationScreen(
 
     openClue?.let { number ->
         foundClues(case, definition).getOrNull(number - 1)?.let { clue ->
-            ClueDialog(clue, definition.traitOf(clue), seed = (definition.id + clue.id).hashCode(), justFound) {
+            ClueDialog(
+                clue,
+                definition.traitOf(clue),
+                seed = (definition.id + clue.id).hashCode(),
+                justFound,
+                foundWhere,
+            ) {
                 openClue = null
                 justFound = false
+                // They've said their piece, so the player's back on their way.
+                if (doorClue != null) {
+                    doorClue = null
+                    doorstep = null
+                }
             }
         }
     }
@@ -869,7 +1004,14 @@ private fun LeadDialog(definition: CaseDefinition, headline: String, onStart: ()
 }
 
 @Composable
-private fun ClueDialog(clue: Clue, trait: String?, seed: Int, justFound: Boolean, onClose: () -> Unit) {
+private fun ClueDialog(
+    clue: Clue,
+    trait: String?,
+    seed: Int,
+    justFound: Boolean,
+    foundWhere: String?,
+    onClose: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(clue.type.title, fontFamily = FontFamily.Serif) },
@@ -878,7 +1020,7 @@ private fun ClueDialog(clue: Clue, trait: String?, seed: Int, justFound: Boolean
                 val witness = clue.witness
                 if (witness == null) {
                     Text(
-                        if (justFound) "You found this along the way" else "From your case file",
+                        if (justFound) "You found this ${foundWhere ?: "along the way"}" else "From your case file",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -1181,11 +1323,11 @@ private fun WitnessPortrait(figure: WitnessFigure) {
     }
 }
 
-/** How far off a witness stands when they turn up, in metres: near enough to see their face. */
-private const val WITNESS_DISTANCE = 6f
+/** How far off a witness stands when they turn up, in metres: a few seconds' walk, and in plain sight. */
+private const val WITNESS_DISTANCE = 10f
 
 /** How far ahead a clue lies when it turns up, in metres. A little beyond any bait, so they don't overlap. */
-private const val CLUE_DISTANCE = 7f
+private const val CLUE_DISTANCE = 11f
 
 /** While the case is cold, how often to check whether it's warmed up enough for far-off calls. */
 private const val FAR_CALL_CHECK_MILLIS = 10_000L
@@ -1200,6 +1342,20 @@ private const val HEARTBEAT_GAP_MILLIS = 220L
 /** How long after the recording stops its playback starts, and how loud it is. */
 private const val TAPE_PLAYBACK_DELAY_MILLIS = 400L
 private const val TAPE_LEVEL = 0.6f
+
+/** How long a clue found in a bush is seen lying there before it's opened. */
+private const val BUSH_CLUE_MILLIS = 1_200L
+
+/** How far the player walks on before a doorstep they were at is left behind. */
+private const val DOORSTEP_METERS = 25.0
+
+/** What the player sees at [mark], landmark number [index] of the walk: the same however often they look. */
+private fun noteAt(mark: Landmark, seed: Long, index: Int): String =
+    mark.note(SeededRandom(seed xor index.toLong()).nextInt(mark.notes.size))
+
+/** The luck of landmark number [index], from 0 to 1, for whether a clue's there before it's close by. */
+private fun landmarkRoll(seed: Long, index: Int): Double =
+    SeededRandom(seed xor 0x6C6F6F6BL xor (index.toLong() shl 16)).nextDouble()
 
 /** How far the player can walk on past a clue before it's shown to them anyway. */
 private const val CLUE_WAITS_METERS = 30.0

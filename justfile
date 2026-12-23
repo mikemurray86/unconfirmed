@@ -16,7 +16,7 @@ bundle:
     ./gradlew :app:bundleRelease
     @echo "Bundle: app/build/outputs/bundle/release/"
 
-# Print the newest CHANGELOG.md entry as Play Console release notes. Stops if it isn't for this versionName or is too long
+# Print the newest CHANGELOG.md entry as Play Console release notes. Stops if it isn't for this versionName, is empty or is too long
 release-notes:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -28,6 +28,10 @@ release-notes:
     fi
     notes=$(awk '/^## /{n++; next} n==1' CHANGELOG.md | sed '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
     length=${#notes}
+    if [ "$length" -eq 0 ]; then
+        echo "CHANGELOG.md's $version entry is empty" >&2
+        exit 1
+    fi
     if [ "$length" -gt 500 ]; then
         echo "The $version notes are $length characters, and the Play Console takes 500" >&2
         exit 1
@@ -54,6 +58,16 @@ publish-play track="internal" draft="":
         --version-name "$version" \
         --notes "$notes" \
         {{ if draft == "draft" { "--draft" } else { "" } }}
+
+# Download the APK Google Play signed for this versionCode, once it's uploaded. The GitHub release uses it
+play-apk output="app/build/outputs/play/unconfirmed-play.apk":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tools/download_play_apk.py \
+        --package app.unconfirmed.game \
+        --version-code "$(sed -n 's/^ *versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)" \
+        --credentials "${PLAY_CREDENTIALS:-play-service-account.json}" \
+        --output "{{output}}"
 
 # Build the signed APK and upload it to the Amazon Appstore with the CHANGELOG.md notes. Add submit to send it to review, otherwise press Submit in the console. See README.md
 publish-amazon submit="":

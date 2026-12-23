@@ -50,7 +50,7 @@ Game logic belongs in `shared/` (package `app.unconfirmed.shared`). It has no An
 Key places in `shared/`:
 
 - **Cases and creatures:** `Case.kt`, `Cases.kt`, `RegionalCases.kt`, `MoreRegionalStories.kt`, `AlaskaHawaiiCases.kt`, `Regional.kt`, `CreatureLore.kt`, `Traits.kt`
-- **The walk:** `Movement.kt` (distance, and blocking play at driving speed), `Search.kt` (a clue about every 150 m, always by 400 m), `Trail.kt` (suggested direction), `Signs.kt`, `Landmark.kt`, `Scare.kt`, `Wildlife.kt`
+- **The walk:** `Movement.kt` (distance, and blocking play at driving speed), `Search.kt` (a clue comes close by about every 150 m, then is found in a shaking bush, at a landmark or by knocking on a witness's door; always turns up by itself by 400 m), `Trail.kt` (suggested direction), `Signs.kt`, `Landmark.kt`, `Scare.kt`, `Wildlife.kt`
 - **Deduction:** `FieldNotes.kt` (the player's own marks and notes, which the game never checks), `Debrief.kt` (what each clue ruled out, shown once the case is over)
 - **Hidden state:** `Heat.kt` (how close the creature is), `Presence.kt` (how the player feels it), `Bait.kt`, `FieldKit.kt`
 - **Progress:** `Journal.kt`, `Fame.kt`, `Neighbors.kt` (which states' papers send reports as fame grows), `FollowUp.kt` (the paper's extra page on the player's last reports), `FalseReports.kt`, `Mailbag.kt` (readers' letters, short one-clue cases that open with the first confirmed cryptid), `Specialist.kt` (how well the player knows each creature they've confirmed)
@@ -113,6 +113,8 @@ export AMAZON_CLIENT_SECRET=…
 
 All of these secrets are in `.gitignore`. Never commit them.
 
+**GitHub releases.** `.github/workflows/release.yml` needs one repository secret (Settings → Secrets and variables → Actions): `PLAY_SERVICE_ACCOUNT_JSON`, the whole contents of the service account's JSON key.
+
 ### Each release
 
 1. Raise `versionCode` and set `versionName` in `app/build.gradle.kts`.
@@ -122,6 +124,9 @@ All of these secrets are in `.gitignore`. Never commit them.
    - `just publish-play` uploads the bundle and R8 mapping to the internal track. Pass a track (`just publish-play production`), and add `draft` to roll it out by hand.
    - `just publish-amazon` uploads the signed APK to the upcoming version. Then press Submit in the console, or pass `submit` to send it straight to review. It handles one APK per version.
    - `just publish` does both.
+5. Once the bundle is on Play (any track will do), tag the release commit with `v` and the `versionName`, and push the tag: `git tag v0.4.7 && git push origin v0.4.7`. GitHub Actions then downloads the APK Play signed for that `versionCode` and creates a GitHub release with it and the changelog entry. It stops if the tag doesn't match `versionName`, the entry is missing or empty, or Play doesn't have that version.
+
+The GitHub APK comes from Play so that both copies have the same signature and either can update the other without losing progress. Don't attach a locally built APK: it's signed with the upload key, so players would have to uninstall to switch. `just play-apk` downloads the same APK by hand.
 
 `just bundle` builds the `.aab` alone, into `app/build/outputs/bundle/release/`. Every release task stops if `GAME_CONTACT` isn't set or the changelog doesn't match `versionName`.
 
