@@ -54,7 +54,18 @@ internal const val SKETCH_MAN = "man"
 internal const val SKETCH_WINGED = "winged"
 internal const val SKETCH_LIZARD = "lizard"
 internal const val SKETCH_LEGS = "legs"
+
+/** An upright figure with horns, like the Goatman. Something horned on four legs is [SKETCH_HORNED_BEAST]. */
 internal const val SKETCH_HORNED = "horned"
+
+/** Something on four legs with a pair of horns: the Jackalope, the Wimpus, the Specter Moose and the Hodag. */
+internal const val SKETCH_HORNED_BEAST = "horned-beast"
+
+/** A big round hump on four short legs, drawn too roughly to say more: the Beast of Busco and the Ogua. */
+internal const val SKETCH_TURTLE = "turtle"
+
+/** A small, lumpy figure on two thin legs with a scribbled tuft on top: the Creature of the Cumberlands. */
+internal const val SKETCH_TUFT = "tuft"
 
 /** A man-shaped figure with a dog's head and pointed ears: Dogman. */
 internal const val SKETCH_DOG = "dog"

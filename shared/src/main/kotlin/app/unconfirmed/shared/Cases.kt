@@ -1299,7 +1299,7 @@ private val JACKALOPE = Suspect(
         "in the 1930s. Said to be blinding fast and almost impossible to see unless it's standing " +
         "still. It bounds, so its prints are small and far apart, and it sheds soft fur. It mimics " +
         "voices, and sings back to cowboys around the fire at night.",
-    traits(PRINTS_SHALLOW, CALL_VOICE, CAM_LOW, SKETCH_HORNED, SAMPLE_HAIR),
+    traits(PRINTS_SHALLOW, CALL_VOICE, CAM_LOW, SKETCH_HORNED_BEAST, SAMPLE_HAIR),
 )
 
 private val SMETTY = Suspect(
@@ -1329,7 +1329,7 @@ private val WIMPUS = Suspect(
         "\"a bull head and three horns on each side\", as long as a short piece of rope and the color " +
         "of lead. Said to be deadly poisonous. It stays in the water, makes no sound, and leaves " +
         "slime on whatever it touches.",
-    traits(PRINTS_NONE, CALL_NONE, CAM_SHADOW, SKETCH_HORNED, SAMPLE_SLIME),
+    traits(PRINTS_NONE, CALL_NONE, CAM_SHADOW, SKETCH_HORNED_BEAST, SAMPLE_SLIME),
 )
 
 private val WYOMING_SUSPECTS = fieldGuide("WY", listOf(JACKALOPE, SMETTY, WYOMING_BIGFOOT, WIMPUS), REGIONAL_CREATURES)
@@ -1800,7 +1800,7 @@ val SOMETHING_RODE_THE_CAMEL = CaseDefinition(
  *   - Footprints: none (Mothman, Grafton Monster), shallow (Flatwoods Monster), clawed (Sheepsquatch, Ogua)
  *   - Field recording: a screech (Mothman, Sheepsquatch), a splash (Ogua), no voice (Flatwoods, Grafton)
  *   - Trail cam: a glow (Mothman, Flatwoods), upright (Grafton, Sheepsquatch), low (Ogua)
- *   - Witness sketch: winged, man-shaped, a smudge, horned, a lizard: one each
+ *   - Witness sketch: winged, man-shaped, a smudge, horned, a turtle: one each
  *   - Sample: nothing (Mothman, Grafton), slime (Flatwoods), hair (Sheepsquatch), a scale (Ogua)
  * The Grafton Monster shares two traits with Mothman, so two clues can leave both standing. All five
  * have cases of their own.
@@ -1851,7 +1851,7 @@ private val OGUA = Suspect(
     "A giant turtle said to live in the Potomac and drag deer under, with a tail longer than its " +
         "body and, some say, two heads. It hauls out on the banks, low to the ground, leaving clawed " +
         "prints and shed scales. Never heard to call, only the heavy splash as it goes back in.",
-    traits(PRINTS_CLAWED, CALL_SPLASH, CAM_LOW, SKETCH_LIZARD, SAMPLE_SCALE),
+    traits(PRINTS_CLAWED, CALL_SPLASH, CAM_LOW, SKETCH_TURTLE, SAMPLE_SCALE),
 )
 
 private val WEST_VIRGINIA_SUSPECTS =
@@ -1922,6 +1922,60 @@ private val SQUONK = Suspect(
 )
 
 private val PENNSYLVANIA_SUSPECTS = fieldGuide("PA", listOf(SQUONK), REGIONAL_CREATURES)
+
+/*
+ * Wisconsin: the Hodag, with Bigfoot, the Thunderbird, Dogman, the black panther, the Hidebehind and the
+ * barking spider. Research notes are in research/cryptids/hodag.md. It's the only one in the guide drawn with
+ * horns or that sheds a spike. It shares clawed prints with Dogman, a carrying call with Dogman and Bigfoot,
+ * and going low on all fours with the panther and the spider.
+ */
+private val HODAG = Suspect(
+    "hodag",
+    "Hodag",
+    "The terror of Wisconsin's northwoods logging camps, first written up in a Rhinelander paper in 1893. Low " +
+        "and heavy as a bull, black, with a frog's wide head, a grin full of teeth and a pair of horns. It goes " +
+        "on four short, thick legs with huge claws, and drags a long tail with hooks on the end. A row of " +
+        "spikes runs down its back, and it leaves one behind now and then. Its roar carries for miles.",
+    traits(PRINTS_CLAWED, CALL_HOWL, CAM_LOW, SKETCH_HORNED_BEAST, SAMPLE_QUILL),
+)
+
+private val WISCONSIN_SUSPECTS = fieldGuide("WI", listOf(HODAG), REGIONAL_CREATURES)
+
+/*
+ * Indiana: the Beast of Busco, with Bigfoot, the Thunderbird, Dogman, the black panther, the hoop snake and the
+ * barking spider. Research notes are in research/cryptids/beast-of-busco.md. It's the only one in the guide that
+ * splashes or has a shell. It shares clawed prints with Dogman, going low with the panther, the hoop snake and
+ * the spider, and shed scales with the hoop snake.
+ */
+private val BEAST_OF_BUSCO = Suspect(
+    "beast-of-busco",
+    "Beast of Busco",
+    "Oscar to his friends: a giant snapping turtle, reported in a small lake near Churubusco since 1898. " +
+        "Fishermen in 1948 put it at 500 pounds, with a shell the size of a dining table. It walks low to the " +
+        "ground on clawed feet, and sheds a plate off its shell now and then. It makes no sound but the " +
+        "splash when it goes back in.",
+    traits(PRINTS_CLAWED, CALL_SPLASH, CAM_LOW, SKETCH_TURTLE, SAMPLE_SCALE),
+)
+
+private val INDIANA_SUSPECTS = fieldGuide("IN", listOf(BEAST_OF_BUSCO), REGIONAL_CREATURES)
+
+/*
+ * Tennessee: the Creature of the Cumberlands, with Bigfoot, the black panther, the hoop snake, the Hidebehind
+ * and the barking spider. Research notes are in research/cryptids/creature-of-the-cumberlands.md. It's the only
+ * one in the guide with a bird's prints or a tuft. It shares standing upright with Bigfoot, making no sound with
+ * the hoop snake and the Hidebehind, and shed scales with the hoop snake.
+ */
+private val CREATURE_OF_THE_CUMBERLANDS = Suspect(
+    "creature-of-the-cumberlands",
+    "Creature of the Cumberlands",
+    "Met once, by two scouts in the Cumberland Mountains in 1794, and written up in the Knoxville Gazette. About " +
+        "four feet high and nearly upright on two legs, it's covered in scales of black, brown and light " +
+        "yellow, in spots like rings, with a white tuft on its head and large, fiery red eyes. Its prints are " +
+        "like a goose's, but larger. It makes no sound. It just stands there and looks at you.",
+    traits(PRINTS_BIRD, CALL_NONE, CAM_UPRIGHT, SKETCH_TUFT, SAMPLE_SCALE),
+)
+
+private val TENNESSEE_SUSPECTS = fieldGuide("TN", listOf(CREATURE_OF_THE_CUMBERLANDS), REGIONAL_CREATURES)
 
 /* Ohio: the Loveland Frog, with Bigfoot, the Thunderbird, South Bay Bessie, Dogman, the black panther and the hoop snake. */
 private val LOVELAND_FROG = Suspect(
@@ -1995,7 +2049,7 @@ private val SPECTER_MOOSE = Suspect(
         "from nose to hoof, with a rack said to span ten feet. Hunters swear their bullets went straight " +
         "through it. It walks without a sound and seems to give off a light of its own. Huge split " +
         "hoofprints, and long pale hair left on the spruce.",
-    traits(PRINTS_HOOVES, CALL_NONE, CAM_GLOW, SKETCH_HORNED, SAMPLE_HAIR),
+    traits(PRINTS_HOOVES, CALL_NONE, CAM_GLOW, SKETCH_HORNED_BEAST, SAMPLE_HAIR),
 )
 
 private val MAINE_SUSPECTS = fieldGuide("ME", listOf(SPECTER_MOOSE), REGIONAL_CREATURES)
@@ -2301,6 +2355,9 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "GA" to GEORGIA_SUSPECTS,
         "AR" to ARKANSAS_SUSPECTS,
         "RI" to RHODE_ISLAND_SUSPECTS,
+        "WI" to WISCONSIN_SUSPECTS,
+        "IN" to INDIANA_SUSPECTS,
+        "TN" to TENNESSEE_SUSPECTS,
         "IA" to IOWA_SUSPECTS,
         "NE" to NEBRASKA_SUSPECTS,
         "UT" to UTAH_SUSPECTS,
@@ -3667,7 +3724,7 @@ private val SHEEP_WAGON = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "His drawing: a jackrabbit sitting up, with antlers on its head.",
+            "His drawing: a jackrabbit on all fours, with antlers on its head.",
             Witness(WitnessFigure.FARMER, "The sheepherder"),
         ),
         Clue(
@@ -4117,8 +4174,8 @@ private val DRAGGED_INTO_THE_POTOMAC = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "The hunter's drawing: four short, splayed legs, a long tail longer than the body, and a head " +
-                "on a long neck held low to the ground.",
+            "The hunter's drawing: a big round hump on four short legs. He says it was getting dark, and he " +
+                "was leaving.",
             Witness(WitnessFigure.HUNTER, "The bow hunter"),
         ),
         Clue(
@@ -4177,8 +4234,8 @@ private val THE_TROTLINE = CaseDefinition(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "A neighbor who saw it from the bridge drew something long and low, legs bent out to the " +
-                "sides, with a heavy tail and a head on a long neck.",
+            "A neighbor who saw it from the bridge drew a great round hump, like an upturned bowl, on four " +
+                "short legs.",
             Witness(WitnessFigure.FARMER, "A neighbor who was on the bridge"),
         ),
         Clue(
@@ -7585,6 +7642,362 @@ private val OVER_THE_SUWANNEE = CaseDefinition(
     solvedNote = "Flippers, three toes and a waddle. Sanderson saw it from the air over the Suwannee in 1948.",
 )
 
+private val THE_LOG_LANDING = CaseDefinition(
+    id = "the-log-landing",
+    state = "WI",
+    scene = Scene.TIMBER,
+    place = "A log landing outside Three Lakes",
+    headlines = listOf(
+        "Logging Crew Finds Its Landing Torn Up",
+        "\"It Shoved the Log Pile Over\"",
+        "Something Heavy Came Through the Cut Overnight",
+        "Crew Boss Wants to Know Who Moved His Logs",
+        "Sawyers Start Late, and in Pairs",
+    ),
+    teasers = listOf(
+        "A crew came in at first light to find a stack of pine logs pushed over and scattered.",
+        "The bark was scraped off some of them, down low, in long stripes.",
+        "No machine had been moved, and no truck had been in.",
+        "The night watchman heard it happen and stayed in his truck.",
+        "The crew boss has asked everyone to stop leaving lunch in the skidder.",
+    ),
+    lead = "A logging crew came in at first light to find a stack of pine logs shoved over and rolled across the " +
+        "landing. No machine had been moved. The night watchman had heard it from his truck, something heavy " +
+        "grunting and pushing in the dark, and he had decided to stay in his truck.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the churned mud round the logs: broad prints with deep claw marks ahead of them, and the groove " +
+                "of a tail dragged between.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The watchman's phone, held up to a crack in the window: a deep roar that climbs, hangs over the " +
+                "trees and dies away.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the fuel tank caught one frame: something low and heavy, on all fours, going past the " +
+                "bottom of the picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The watchman's drawing, done on the back of a load slip: a pair of thick, curving horns. He says he " +
+                "didn't wait to see more.",
+            Witness(WitnessFigure.FARMER, "The night watchman"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck fast in a pine log at knee height: a stiff grey spike as long as a hand, with a dark, sharp " +
+                "tip.",
+        ),
+    ),
+    suspects = WISCONSIN_SUSPECTS,
+    answerId = HODAG.id,
+    solvedNote = "Claws, horns and a spike left in the wood. The lumberjacks always said the Hodag was still out " +
+        "there.",
+)
+
+private val THE_FRIDAY_FISH_FRY = CaseDefinition(
+    id = "the-friday-fish-fry",
+    state = "WI",
+    scene = Scene.LAKE_SHORE,
+    place = "A supper club on Pelican Lake",
+    headlines = listOf(
+        "Something Got Into the Fish Fry",
+        "Supper Club Loses a Whole Barrel of Fryer Grease",
+        "\"It Licked the Barrel Clean\"",
+        "Diners Asked to Leave by the Front Door",
+        "Friday Night Crowd Hears It From the Bar",
+    ),
+    teasers = listOf(
+        "A supper club cook went out the back on Friday night and found the grease barrel on its side, empty.",
+        "The barrel had been full, and it takes two men to tip it.",
+        "Half the dining room heard the noise. The other half says it was the polka.",
+        "Whatever it was went off along the shore toward the reeds.",
+        "The fish fry will go ahead as usual next Friday.",
+    ),
+    lead = "The cook at a lakeside supper club went out the back during the Friday fish fry and found the grease " +
+        "barrel tipped over and licked clean. Something big was moving off along the shore, taking its time. " +
+        "The cook went back in, locked the door and turned up the polka.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Along the wet sand behind the kitchen: wide prints, each with long claw marks, on either side of a " +
+                "dragging tail.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The polka band was recording its set. Between two numbers, from outside, comes a long, rising roar, " +
+                "and somebody drops a tray.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The boat landing's camera, looking along the shore: a thick, low shape on four legs, nose to the " +
+                "ground.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The cook's drawing, on an order pad: a pair of horns, gone over so hard the pen went through.",
+            Witness(WitnessFigure.WOMAN, "The supper club cook"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Wedged in a split stave of the grease barrel: a long, stiff grey spine, dark at the point and sharp " +
+                "enough to draw blood.",
+        ),
+    ),
+    suspects = WISCONSIN_SUSPECTS,
+    answerId = HODAG.id,
+    solvedNote = "It came for the fish fry and left a spike in the barrel. The Hodag has always had an appetite.",
+)
+
+private val NINE_WHITE_DUCKS = CaseDefinition(
+    id = "nine-white-ducks",
+    state = "IN",
+    scene = Scene.LAKE_SHORE,
+    place = "A farm pond outside Columbia City",
+    headlines = listOf(
+        "Farm Pond Down to Two Ducks",
+        "\"There Were Nine of Them on Sunday\"",
+        "Something Is Eating Well in Whitley County",
+        "Family Asks Who, or What, Took the Ducks",
+        "Pond Closed to Swimmers Until Further Notice",
+    ),
+    teasers = listOf(
+        "A family had nine white ducks on Sunday. By Thursday they had two, and those won't go near the water.",
+        "Nobody saw a fox, and there wasn't a feather on the grass.",
+        "One duck was there, and then there was a ring of ripples.",
+        "The dock has been shoved a yard to the left.",
+        "The remaining ducks have moved onto the porch.",
+    ),
+    lead = "A family outside Columbia City had nine white ducks on their pond on Sunday. By Thursday there were two, " +
+        "and those had moved onto the porch and wouldn't be talked down. There were no feathers on the grass and " +
+        "no hole in the fence. The dock had been pushed a yard to the left.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud by the dock: broad, heavy prints, each with a row of long claw marks dug in at the front.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A baby monitor, left on the porch for the ducks. Crickets for an hour, then one enormous splash and " +
+                "the slap of ripples on the dock.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the fence post caught something broad and low hauling out at the water's edge, half " +
+                "hidden by the cattails.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The son's drawing: a big round hump on four stick legs. He says it was much bigger than the paper.",
+            Witness(WitnessFigure.BOY, "The family's son"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Jammed under the edge of the dock: a hard, ridged plate as wide as a saucer, worn smooth on one side.",
+        ),
+    ),
+    suspects = INDIANA_SUSPECTS,
+    answerId = BEAST_OF_BUSCO.id,
+    solvedNote = "A shell, a splash and seven missing ducks. They tried ducks as bait for Oscar in 1949, too.",
+)
+
+private val ACROSS_THE_BEAN_FIELD = CaseDefinition(
+    id = "across-the-bean-field",
+    state = "IN",
+    scene = Scene.PASTURE,
+    place = "A bean field near Blue Lake",
+    headlines = listOf(
+        "Something Flattened a Lane Through the Beans",
+        "Farmer Finds a Path He Didn't Make",
+        "\"It Went Straight Through the Fence\"",
+        "Bean Field Crossed Overnight, Slowly",
+        "Neighbors Rule Out the Combine",
+    ),
+    teasers = listOf(
+        "A lane as wide as a kitchen door, pressed flat through forty rows of beans.",
+        "It starts at one pond and ends at another, and it doesn't go round anything.",
+        "The fence in the middle was pushed over, not cut.",
+        "A neighbor's dog followed the trail halfway and came home.",
+        "By the farmer's reckoning, whatever it was took most of the night.",
+    ),
+    lead = "A farmer near Blue Lake walked out to check his beans and found a lane pressed flat through them, as " +
+        "wide as a kitchen door, from the pond on one side to the ditch on the other. The fence in between had " +
+        "been leaned on until it gave up. Nothing had been eaten, and nothing had been in a hurry.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Down both sides of the flattened lane, close together: wide prints with long claws that dug in at " +
+                "every step.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The farmer left his phone on a fence post by the ditch. Wind in the beans, a long quiet, and then a " +
+                "splash like a dropped engine block.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The deer camera at the field's edge has eleven frames of the same thing: something low and wide, " +
+                "barely clearing the beans, getting very slightly closer.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A neighbor's drawing, from her kitchen window: a round hump, like an upturned bowl, going along on four " +
+                "short legs. She didn't have her glasses on.",
+            Witness(WitnessFigure.GRANDMOTHER, "The neighbor across the road"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the wire of the flattened fence: a thick, dark plate with rings in it like a tree's, as " +
+                "tough as horn.",
+        ),
+    ),
+    suspects = INDIANA_SUSPECTS,
+    answerId = BEAST_OF_BUSCO.id,
+    solvedNote = "Claws, a shell and no hurry at all. Some said Oscar had got away to another lake. He may still " +
+        "be going.",
+)
+
+private val THE_STARING_CONTEST = CaseDefinition(
+    id = "the-staring-contest",
+    state = "TN",
+    scene = Scene.RIDGE,
+    place = "A rock shelter near Jamestown",
+    headlines = listOf(
+        "Hikers Lose Staring Contest",
+        "\"It Did Not Blink\"",
+        "Two Campers Give Up a Perfectly Good Campsite",
+        "Something on the Plateau Won't Give Way",
+        "Couple Timed It: Three Minutes Exactly",
+    ),
+    teasers = listOf(
+        "Two hikers were cooking under a rock overhang when they saw they had company.",
+        "It stood at the edge of the firelight and looked at them. They looked back.",
+        "One of them had a watch on. It went on for three minutes.",
+        "They left the beans.",
+        "The beans were still there in the morning. It hadn't come for the beans.",
+    ),
+    lead = "Two hikers were cooking supper under a rock overhang near Jamestown when they noticed something at the " +
+        "edge of the firelight, looking at them. Nobody moved. By one hiker's watch it was three minutes before " +
+        "somebody gave way, and it was the hikers. They walked out in the dark and left the beans on the stove.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the sand under the overhang: three long toes to a print, splayed forward, like a big bird's. Both " +
+                "feet side by side, and dug in.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "One hiker had been recording the crickets. The crickets stop. For three minutes there's the stove, " +
+                "somebody swallowing, and nothing else at all.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera above the shelter has it from behind: something standing upright, quite still, " +
+                "facing the fire.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The hiker's drawing: a lump on two thin legs, with a scribble of hair on top. She says that's as much " +
+                "as she'd like to remember.",
+            Witness(WitnessFigure.WOMAN, "The hiker with the watch"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "On the sand where it stood: two hard, flat scales, one black and one a light yellow.",
+        ),
+    ),
+    suspects = TENNESSEE_SUSPECTS,
+    answerId = CREATURE_OF_THE_CUMBERLANDS.id,
+    solvedNote = "Three minutes, face to face. It did just the same to two scouts in 1794, and they had a sword.",
+)
+
+private val THE_LEAF_BLOWER = CaseDefinition(
+    id = "the-leaf-blower",
+    state = "TN",
+    scene = Scene.TIMBER,
+    place = "A laurel thicket near Wartburg",
+    headlines = listOf(
+        "Trail Crew Startles Something, and the Other Way Round",
+        "Leaf Blower Abandoned on Mountain Trail",
+        "\"Straight Up, and Straight Down Again\"",
+        "Volunteers Decline to Finish the Last Half Mile",
+        "Laurel Thicket Has Somebody Living in It",
+    ),
+    teasers = listOf(
+        "A volunteer started a leaf blower beside a laurel thicket, and something in there took it badly.",
+        "It went straight up in the air, came down on the same spot, and stood there.",
+        "Then it left, stopping every few yards to turn round and look at them.",
+        "The leaf blower is still up there, if anyone wants it.",
+        "The crew leader has marked the trail \"mostly clear\".",
+    ),
+    lead = "A trail crew near Wartburg was clearing leaves when a volunteer started the blower next to a laurel " +
+        "thicket. Something jumped straight up out of the leaves, came down where it started, and looked at him. " +
+        "Then it backed off into the laurel, turning round every few yards as if it might come back.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On the bare dirt he'd just cleared: two sets of long, three-toed prints like a very large bird's, one " +
+                "landed right on top of the other.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Video from a phone in someone's shirt pocket. The blower cuts out, and then there's no cry and no " +
+                "growl, only five people breathing.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The trail counter's camera caught it leaving: an upright shape between the laurel stems, turned to look " +
+                "back.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the volunteer on the back of the work plan: a lump, two thin legs and some hair sticking up. " +
+                "The hair may have been the wind.",
+            Witness(WitnessFigure.HIKER, "The volunteer with the blower"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the laurel bark at waist height: a stiff scale as big as a thumbnail, brown and black.",
+        ),
+    ),
+    suspects = TENNESSEE_SUSPECTS,
+    answerId = CREATURE_OF_THE_CUMBERLANDS.id,
+    solvedNote = "Up eight feet and down on the same spot, just as the Knoxville Gazette had it.",
+)
+
 val ALL_CASES = listOf(
     FLAT_WATER,
     CARRIES_OFF_DOGS,
@@ -7695,6 +8108,12 @@ val ALL_CASES = listOf(
     LAKE_GEORGE_AT_DAWN,
     THREE_TOES_ON_THE_BEACH,
     OVER_THE_SUWANNEE,
+    THE_LOG_LANDING,
+    THE_FRIDAY_FISH_FRY,
+    NINE_WHITE_DUCKS,
+    ACROSS_THE_BEAN_FIELD,
+    THE_STARING_CONTEST,
+    THE_LEAF_BLOWER,
 ) + ALASKA_HAWAII_CASES + REGIONAL_STORIES.flatMap { it.cases(FIELD_GUIDES) }
 
 /** The case [id], whether it's from the paper or behind a reader's letter. */

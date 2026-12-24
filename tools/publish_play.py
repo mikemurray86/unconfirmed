@@ -83,7 +83,7 @@ def main() -> None:
         with args.mapping.open("rb") as mapping:
             check(
                 session.post(
-                    f"{upload_edits}/deobfuscationFiles/{version_code}/proguard",
+                    f"{upload_edits}/apks/{version_code}/deobfuscationFiles/proguard",
                     params={"uploadType": "media"},
                     headers={"Content-Type": "application/octet-stream"},
                     data=mapping,

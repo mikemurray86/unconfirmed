@@ -478,6 +478,9 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "snarly-yow" -> CreatureFrames.snarlyYow
     "lizard-man" -> CreatureFrames.lizardMan
     "squonk" -> CreatureFrames.squonk
+    "hodag" -> CreatureFrames.hodag
+    "beast-of-busco" -> CreatureFrames.beastOfBusco
+    "creature-of-the-cumberlands" -> CreatureFrames.cumberlandCreature
     "loveland-frog" -> CreatureFrames.lovelandFrog
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
     "pukwudgie" -> CreatureFrames.pukwudgie
@@ -799,6 +802,38 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.62f,
         footprint = 0.18f,
         nearness = 0.6,
+    )
+    // Said to be seven feet long. The art is 91 units from its chin to its tail hooks and 54 to the tallest
+    // spike, so at 1.3 m tall a unit is 2.4 cm and it's 2.2 m long. A foot cycle covers 15 / 0.62 = 24.2
+    // units, 0.58 m. It's low, so it comes in a little closer.
+    "hodag" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.3f,
+        strideMeters = 0.58,
+        fill = 0.54f,
+        footprint = 0.45f,
+        nearness = 0.7,
+    )
+    // Four feet high, which is 76 units to the crown of its head, so a unit is 1.6 cm and the tuft takes it to
+    // 1.34 m. A foot cycle covers 20 / 0.62 = 32.3 units, 0.52 m. It's small, so it comes in a little closer.
+    "creature-of-the-cumberlands" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.34f,
+        strideMeters = 0.52,
+        fill = 0.84f,
+        footprint = 0.2f,
+        nearness = 0.6,
+    )
+    // The shell was said to be the size of a dining table. It's 53 units long in the art, so at 1.5 m a unit is
+    // 2.8 cm, and it stands 37 units, 1.04 m, at the top of its back. A foot cycle covers 12 / 0.7 = 17.1
+    // units, 0.48 m.
+    "beast-of-busco" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.04f,
+        strideMeters = 0.48,
+        fill = 0.37f,
+        footprint = 0.44f,
+        nearness = 0.7,
     )
     "squonk" -> CreatureProfile(
         CreatureMotion.WALKS,

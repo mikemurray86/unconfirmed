@@ -27,7 +27,7 @@ Twenty feet of it hauled out on the bank. The front was a snake, the middle a fi
 ## Notes for the game
 
 - The oddest creature in the region, and nothing else in the game looks like it.
-- Possible traits: `PRINTS_HOOVES` or `PRINTS_CLAWED` (it has both), `CALL_SHRILL` for the hiss, `CAM_LOW`, `SKETCH_HORNED` (the jackalope has that in Idaho), and `SAMPLE_SCALE` or `SAMPLE_QUILL`.
+- Possible traits: `PRINTS_HOOVES` or `PRINTS_CLAWED` (it has both), `CALL_SHRILL` for the hiss, `CAM_LOW`, `SKETCH_HORNED_BEAST` (the jackalope has that in Idaho), and `SAMPLE_SCALE` or `SAMPLE_QUILL`.
 - Needs its own rig. Twelve legs rippling along is more than any rig has now, so ask before starting.
 - The places don't fit. Olds Ferry was on the Oregon line near Weiser, and Swan Valley is at the other end of the state. Say "on the Snake River".
 - *Idaho Lore* may be in copyright. Retell it and don't quote it.

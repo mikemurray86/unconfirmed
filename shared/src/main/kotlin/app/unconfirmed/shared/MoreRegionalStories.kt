@@ -280,7 +280,7 @@ private val THE_CALLER = RegionalStory(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "What he saw through the scope: a jackrabbit sitting up, with a small set of antlers on its head.",
+            "What he saw through the scope: a jackrabbit on all fours, with a small set of antlers on its head.",
             Witness(WitnessFigure.HUNTER, "The coyote hunter"),
         ),
         Clue(

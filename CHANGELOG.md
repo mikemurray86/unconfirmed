@@ -2,6 +2,14 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.4.8
+
+- Three new local cryptids, each with its own cases and a portrait to earn:
+- Wisconsin: the Hodag, terror of the northwoods logging camps.
+- Indiana: the Beast of Busco, a giant snapping turtle named Oscar.
+- Tennessee: the Creature of the Cumberlands, met once in 1794 and not keen on visitors.
+- Some witness sketches have been redrawn.
+
 ## 0.4.7
 
 - Search for clues yourself: check rustling bushes, look around landmarks, and knock on doors to find witnesses.

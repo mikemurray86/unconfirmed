@@ -62,6 +62,8 @@ private val SECOND_LURES: List<Pair<String, Lure>> = listOf(
     "jersey-devil" to Lure.RAW_MEAT,
     // Said to drag deer under.
     "ogua" to Lure.RAW_MEAT,
+    // Ducks were put out for it in 1949, and people said they'd seen it come up for them.
+    "beast-of-busco" to Lure.RAW_MEAT,
     // State crews kept a baited trap out for it for months, as for any crocodilian.
     "caiman" to Lure.RAW_MEAT,
     // Said to have taken farmers' mules and cows.
@@ -114,6 +116,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "rougarou",
         // The cave taken for its lair was said to be heaped with the bones of small animals.
         "northfield-pigman",
+        // The old camps said it lived on white bulldogs.
+        "hodag",
         // Said to have carried off a horse.
         "stansbury-island-monster",
         // The ordinary animals behind false reports: bears and coyotes come to food left out.
@@ -125,7 +129,7 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "bear-lake-monster", "blacktail-monster", "cadborosaurus", "champ", "flathead-lake-monster",
         "iliamna-lake-monster", "kraken", "sea-serpent", "pacific-sea-serpent", "smetty", "south-bay-bessie",
         "tahoe-tessie", "lake-chelan-monster", "caiman", "wimpus", "ogua", "lizard-man", "loveland-frog",
-        "two-toed-tom", "pinky", "giant-penguin", "altamaha-ha", "white-river-monster",
+        "beast-of-busco", "two-toed-tom", "pinky", "giant-penguin", "altamaha-ha", "white-river-monster",
         "carbuncle",
         "river-otters",
     )
@@ -149,6 +153,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "jackalope", "dark-watchers", "red-ghost", "hidebehind", "grafton-monster", "snarly-yow", "squonk",
         "barking-spider",
         "dover-demon",
+        // It stood its ground for three minutes to stare at two armed men, so it comes to see who's making the noise.
+        "creature-of-the-cumberlands",
         // It lives on cactus sap, so meat is no use. It goes home screaming with delight, and answers anyone who joins in.
         "cactus-cat",
         // Cranes answer a call, and come to look at whoever made it.

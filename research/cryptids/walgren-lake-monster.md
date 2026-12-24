@@ -35,7 +35,7 @@ The story grew. By 1938 it made the earth shake until the farmers were seasick f
 ## Notes for the game
 
 - The clear first pick for Nebraska, which has no local creatures. Its guide is Bigfoot, the jackalope, the hoop snake, the barking spider and the thunderbird.
-- Possible traits: clawed prints, `CALL_SPLASH`, `CAM_LOW` or `CAM_SHADOW`, `SKETCH_LIZARD` (the jackalope already has `SKETCH_HORNED` and `CAM_LOW` in Nebraska), and `SAMPLE_SCALE` or `SAMPLE_SLIME`.
+- Possible traits: clawed prints, `CALL_SPLASH`, `CAM_LOW` or `CAM_SHADOW`, `SKETCH_LIZARD` (the jackalope already has `SKETCH_HORNED_BEAST` and `CAM_LOW` in Nebraska), and `SAMPLE_SCALE` or `SAMPLE_SLIME`.
 - Needs its own rig. It's a horned alligator, not a serpent, so it shouldn't share the Flathead monster's art. Arkansas's White River Monster also has a horn, so make this one low, broad and alligator-headed.
 - The green mist would be a lovely touch in the scene, but it would give the answer away. Keep it to the lore.
 - *Old Jules* may still be in copyright. Don't quote it in the game.

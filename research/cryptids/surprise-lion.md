@@ -18,6 +18,12 @@ In summer 1954 a man saw a lion near the village of Surprise, Butler County, in 
 - *Comstock Journal*, February 17, 1949, "Lion? Catamount? Cayote? Werewolf?", listed by History Nebraska. Only the headline is known. Comstock is in Custer County, so it's a separate scare, but may be worth reading.
 - Very thin. Find the 1954 newspapers before doing anything with it.
 
+## Website
+
+In the summer of 1954 a man is said to have seen a lion near the village of Surprise, Nebraska. It had a mane, so it wasn't a mountain lion.
+
+That same summer a woman reported a lion and a lioness together, and a lion was seen at nearby Rising City. Then the reports stopped. An escape from a circus or a zoo was suggested, but nobody seems to have found one.
+
 ## Notes for the game
 
 - Nebraska isn't in the black panther's range, so this would be its only cat. The name of the village is a gift for a headline.

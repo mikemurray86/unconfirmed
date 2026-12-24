@@ -6584,6 +6584,439 @@ def squonk(phase):
     return art
 
 
+# ---- Hodag -------------------------------------------------------------------------------------------
+# The beast of Rhinelander, Wisconsin. The New North of October 28, 1893 made it black, with huge claws and
+# "the most deadly hooks imaginable" on its tail. Later accounts add a frog's head, a grinning face, short
+# thick legs, horns, green eyes and a row of spikes down its back. It's built low and heavy like a bull, in
+# coal-dark hide, and it's kept well away from the green statue in the town.
+
+HODAG = "#403A35"
+HODAG_FAR = "#2C2825"
+HODAG_DETAIL = "#282420"
+HODAG_SPIKE = "#BDB294"
+HODAG_SPIKE_FAR = "#857C67"
+HODAG_MOUTH = "#54201F"
+HODAG_MOON = "#A9A59B"
+HODAG_EYE = "#A6D65C"
+
+
+def hodag(phase):
+    def bezier(p0, p1, p2, p3, t):
+        u = 1 - t
+        return tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3))
+
+    # Heavy and rolling: the body dips twice a stride, and the head swings against it.
+    body = Frame((49, GROUND - 28 + 0.8 * math.sin(2 * phase + 0.5)), 1.0 * math.sin(2 * phase))
+    tilt = 2 + 3 * math.sin(2 * phase - 0.7)
+    head = Frame(body(-20, -3), tilt)
+    sh, hp = body(-12, 5), body(17, 4)
+    art = Art()
+
+    def leg(ph, hip, color, bend, claw):
+        fwd, lift = foot_cycle(ph, 15, 4.5)
+        foot = (hip[0] - fwd - 1, GROUND - 3.0 - lift)
+        ankle = (foot[0] + 1.6 + 0.4 * lift, foot[1] - 2.6)
+        knee = reach(hip, ankle, 10.5, 10, bend)
+        art.fill(color, capsule(hip, knee, 7.6, 5.4) + capsule(knee, ankle, 5.4, 4.2) + capsule(ankle, foot, 4.2, 3.0))
+        # A rounded paw, flat to the ground, and three toes along its front. Each claw grows out from under
+        # its toe, so the toe goes on top of the claw's root.
+        art.fill(color, capsule((foot[0] + 1.8, foot[1]), (foot[0] - 2.2, foot[1] + 0.3), 3.0, 2.7))
+        for k in range(3):
+            x, y = foot[0] - 4.6 + k * 2.9, foot[1] + 1.1
+            art.fill(claw, path([("M", x - 0.4, y - 1.4), ("C", x - 2.6, y - 1.6, x - 4.2, y - 0.2, x - 4.5, y + 1.9),
+                                 ("C", x - 3.2, y + 0.9, x - 1.8, y + 0.9, x - 0.2, y + 1.5), ("Z",)]))
+            art.fill(color, circle((x, y), 1.85))
+            art.stroke(HODAG_DETAIL, path([("M", x - 1.3, y - 1.3), ("C", x + 0.2, y - 2.1, x + 1.7, y - 1.2, x + 1.8, y + 0.4)]), 0.45, 0.8)
+        return knee, ankle
+
+    # Each foot lands in turn: hind, fore, then the other side.
+    leg(phase + math.pi * 1.5, sh, HODAG_FAR, 1, HODAG_SPIKE_FAR)
+    leg(phase + math.pi, hp, HODAG_FAR, -1, HODAG_SPIKE_FAR)
+
+    # The tail, carried out behind in a low curve, swaying.
+    sway = math.sin(phase)
+    tail = [body(21, -5)]
+    angle = -70.0
+    for i in range(9):
+        angle += (3 if i < 4 else -11) + 1.6 * sway
+        tail.append(ray(tail[-1], angle, 2.5))
+    tr = [6.0 - i * 0.52 for i in range(10)]
+
+    def spike(p, up, along, height, width):
+        """A spike rooted at p, standing along `up` and raked back along `along`."""
+        tip = (p[0] + up[0] * height + along[0] * height * 0.45, p[1] + up[1] * height + along[1] * height * 0.45)
+        a = (p[0] - along[0] * width - up[0] * 1.6, p[1] - along[1] * width - up[1] * 1.6)
+        b = (p[0] + along[0] * width - up[0] * 1.6, p[1] + along[1] * width - up[1] * 1.6)
+        mid = (p[0] + up[0] * height * 0.6, p[1] + up[1] * height * 0.6)
+        return path([("M", *a), ("Q", *mid, *tip), ("L", *b), ("Z",)])
+
+    # The hooks at the end of the tail, three of them, curling back on themselves.
+    end, prev = tail[-1], tail[-2]
+    aim = math.degrees(math.atan2(-(end[0] - prev[0]), end[1] - prev[1]))
+    for turn, size in ((38, 6.2), (0, 7.0), (-38, 6.2)):
+        hook = [end]
+        curl = -1 if turn < 0 else 1
+        for k in range(6):
+            hook.append(ray(hook[-1], aim + turn + curl * k * 27, size / 4.4))
+        art.fill(HODAG_SPIKE, "".join(capsule(hook[k], hook[k + 1], 1.35 - k * 0.2, 1.15 - k * 0.2) for k in range(6)))
+
+    # The row of spikes, from the nape to the end of the tail, tallest over the shoulders.
+    ridge = [(body(-22, -9), body(-14, -20), body(-4, -15), body(5, -14)), (body(5, -14), body(12, -13.5), body(18, -14), body(23, -8))]
+    spikes = []
+    for (curve, count, tall) in ((ridge[0], 5, 9.5), (ridge[1], 4, 8.0)):
+        for k in range(count):
+            t = (k + 0.8) / (count + 0.3) if curve is ridge[0] else (k + 0.5) / count
+            p, q = bezier(*curve, t), bezier(*curve, min(1.0, t + 0.02))
+            n = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-6
+            along = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
+            spikes.append(spike(p, (along[1], -along[0]), along, tall - 0.35 * k, 2.1))
+    for i in range(2, 9, 2):
+        p, q = tail[i], tail[i + 1]
+        n = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-6
+        along = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
+        up = (along[1], -along[0])
+        spikes.append(spike((p[0] + up[0] * tr[i], p[1] + up[1] * tr[i]), up, along, 6.2 - 0.45 * i, 1.6))
+    art.fill(HODAG_SPIKE, "".join(spikes))
+
+    art.fill(HODAG, "".join(capsule(tail[i], tail[i + 1], tr[i], tr[i + 1]) for i in range(9)))
+    art.fill(HODAG, shape(body, [
+        ("M", -22, -9), ("C", -14, -20, -4, -15, 5, -14), ("C", 12, -13.5, 18, -14, 23, -8), ("C", 27, -2, 25, 7, 19, 10),
+        ("C", 10, 14, -4, 15, -13, 13), ("C", -22, 12, -27, 4, -22, -9), ("Z",),
+    ]))
+
+    def horn(root, scale, color):
+        pts, a = [root], 168.0
+        for k in range(6):
+            pts.append(ray(pts[-1], a, 2.5 * scale))
+            a -= 17
+        # Up off the brow, then curving forward to a point.
+        art.fill(color, "".join(capsule(pts[k], pts[k + 1], (2.0 - k * 0.3) * scale, (1.7 - k * 0.3) * scale) for k in range(6)))
+
+    horn(head(-9.5, -11.5), 0.9, HODAG_SPIKE_FAR)
+
+    # A frog's head: broad and flat, the eye standing up on top, and a mouth that runs back past it in
+    # a grin, with interlocking teeth.
+    corner = (3, -6)
+    gape = Frame(head(*corner), tilt + 5 + 1.8 * math.sin(2 * phase + 1.0))
+    upper = ((-22, 0.6), (-16, 3.6), (-6, 3.8), corner)
+    lower = ((-24, 9.0), (-18, 13.0), (-8, 12.6), (0, 0))
+    # Upper and lower teeth take turns along the lips, rooted on them, and each stops short of the far lip.
+    lip = lambda t: head(*bezier(*upper, t))
+    chin = lambda t: gape(*bezier(*lower, t))
+    teeth = []
+    for k in range(8):
+        for t, root, far, reach_ in ((0.04 + k * 0.105, lip, chin, 0.62), (0.0925 + k * 0.105, chin, lip, 0.56)):
+            p, q = root(t), far(t)
+            teeth.append(poly([root(t - 0.03), (p[0] + (q[0] - p[0]) * reach_, p[1] + (q[1] - p[1]) * reach_), root(t + 0.03)]))
+    art.fill(HODAG, shape(gape, [
+        ("M", -24, 9), ("C", -18, 13, -8, 12.6, 0, 0), ("L", 7, 4), ("C", 5, 13, -8, 18, -18, 15.8), ("C", -23, 14.6, -25.6, 11.6, -24, 9), ("Z",),
+    ]))
+    art.fill(HODAG, shape(head, [
+        ("M", 6, -8), ("C", 2, -11.5, -2, -11.6, -4.6, -10.6), ("C", -6, -14.4, -12.6, -14, -12.8, -9), ("C", -17, -8, -22.4, -5, -23, -1.4),
+        ("C", -23.2, 0, -22.8, 0.6, -22, 0.6), ("C", -16, 3.6, -6, 3.8, 3, -6), ("L", 8, 4), ("Z",),
+    ]))
+    art.fill(HODAG_MOUTH, poly([head(*bezier(*upper, k / 10)) for k in range(11)] + [gape(*bezier(*lower, 1 - k / 10)) for k in range(11)]))
+    art.fill(BONE, "".join(teeth))
+    art.fill(HODAG_DETAIL, circle(head(-20.6, -3.0), 0.7))
+    art.stroke(HODAG_DETAIL, "".join([
+        shape(head, [("M", 2.2, -7.6), ("Q", 4.4, -6.6, 4.2, -4.2)]),
+        shape(head, [("M", 7, -6), ("C", 9, -1, 8, 6, 3, 11)]),
+        shape(head, [("M", -18, -5.2), ("Q", -16.4, -3.8, -14.6, -4.6)]),
+        shape(head, [("M", -15.6, -6.4), ("Q", -14, -5, -12.2, -5.8)]),
+        shape(body, [("M", -9, -8), ("C", -5, -3, -4, 3, -6, 9)]),
+        shape(body, [("M", 11, -6), ("C", 8, -1, 8, 4, 11, 8)]),
+    ]), 0.8, 0.9)
+    eyes(art, HODAG_EYE, [head(-8.8, -10)], 2.4, 1.25)
+    art.fill(HODAG_DETAIL, poly([head(-9.9, -10.2), head(-7.7, -10.2), head(-7.7, -9.7), head(-9.9, -9.7)]))
+    horn(head(-1.5, -9.4), 1.1, HODAG_SPIKE)
+
+    leg(phase + math.pi * 0.5, sh, HODAG, 1, HODAG_SPIKE)
+    leg(phase, hp, HODAG, -1, HODAG_SPIKE)
+
+    art.stroke(HODAG_MOON, "".join([
+        shape(body, [("M", -15, -14.2), ("C", -8, -14.8, -2, -13.4, 5, -12.8), ("C", 12, -12.3, 17, -12.6, 21, -8.4)]),
+        shape(head, [("M", -21.6, -2.6), ("C", -20, -5, -16.4, -6.9, -13, -7.8)]),
+    ]), 0.8, 0.5)
+    return art
+
+
+# ---- Beast of Busco -----------------------------------------------------------------------------------
+# Oscar, the giant snapping turtle of Fulk Lake at Churubusco, Indiana: 500 pounds by the fishermen's guess
+# in 1948, with a shell the size of a dining table. Built like the state's common snapper and not like the
+# Ogua: one heavy head with a hooked beak on a thick, warty neck, a long, low shell gone smooth with age and
+# grown over with weed, notched along its back edge, and a saw-toothed tail. It walks as snappers do on
+# land, with the shell hoisted clear of the ground.
+
+BUSCO = "#4F4A38"
+BUSCO_FAR = "#38352A"
+BUSCO_DETAIL = "#2E2B20"
+BUSCO_SHELL = "#3E3A2A"
+BUSCO_RIM = "#686046"
+BUSCO_UNDER = "#8C8262"
+BUSCO_WEED = "#59623A"
+BUSCO_CLAW = "#B3A988"
+BUSCO_CLAW_FAR = "#7D7661"
+BUSCO_MOON = "#A8A88E"
+BUSCO_EYE = "#D9B95A"
+
+
+def beast_of_busco(phase):
+    # Slow and heavy: the shell tips from one pair of legs to the other, and the head swings after it.
+    body = Frame((53, GROUND - 19.5 + 0.5 * math.sin(2 * phase + 0.5)), 0.8 * math.sin(2 * phase) - 1.5)
+    art = Art()
+
+    def leg(ph, hip, color, claw, bend):
+        fwd, lift = foot_cycle(ph, 12, 3.6, duty=0.7)
+        foot = (hip[0] - fwd + (-2.5 if bend > 0 else 1.5), GROUND - 2.6 - lift)
+        ankle = (foot[0] + 1.4 + 0.3 * lift, foot[1] - 2.6)
+        knee = reach(hip, ankle, 7.4, 6.6, bend)
+        art.fill(color, capsule(hip, knee, 5.4, 4.3) + capsule(knee, ankle, 4.3, 3.4) + capsule(ankle, foot, 3.4, 2.6))
+        # A broad paddle of a foot. Each claw comes out from under its toe, so the toe goes on top.
+        art.fill(color, capsule((foot[0] + 1.6, foot[1]), (foot[0] - 2.6, foot[1] + 0.2), 2.6, 2.3))
+        for k in range(4):
+            x, y = foot[0] - 4.8 + k * 2.1, foot[1] + 1.1
+            art.fill(claw, path([("M", x - 0.2, y - 1.0), ("C", x - 1.8, y - 1.1, x - 3.1, y, x - 3.4, y + 1.5),
+                                 ("C", x - 2.4, y + 0.9, x - 1.2, y + 0.9, x, y + 1.2), ("Z",)]))
+            art.fill(color, circle((x, y), 1.45))
+        # Big plated scales down the front of the leg.
+        art.stroke(BUSCO_DETAIL, "".join(
+            side_stroke(knee, ankle, 3.9, t, t + 0.14, 1.0, 1.3) for t in (0.05, 0.4, 0.75)), 0.6, 0.7)
+        return knee, ankle
+
+    fore, hind = body(-16, 4), body(15, 4)
+    leg(phase + math.pi * 1.5, (fore[0] + 2, fore[1]), BUSCO_FAR, BUSCO_CLAW_FAR, 1)
+    leg(phase + math.pi, (hind[0] - 2, hind[1]), BUSCO_FAR, BUSCO_CLAW_FAR, -1)
+
+    # The tail: thick at the root and nearly as long as half the shell, with a row of saw teeth on top.
+    sway = math.sin(phase)
+    tail = [body(20, 1)]
+    angle = -62.0
+    for i in range(10):
+        angle += (3.0 if i < 5 else -5.0) + 1.2 * sway
+        tail.append(ray(tail[-1], angle, 2.35))
+    tr = [4.6 - i * 0.42 for i in range(11)]
+    saw = []
+    for i in range(3, 10):
+        p, q = tail[i], tail[i + 1]
+        n = math.hypot(q[0] - p[0], q[1] - p[1]) or 1e-6
+        ax, ay = (q[0] - p[0]) / n, (q[1] - p[1]) / n
+        r = tr[i] - 0.5
+        root = (p[0] + ay * r, p[1] - ax * r)
+        h = 2.9 - 0.2 * i + 0.4
+        saw.append(poly([(root[0] - ax * 1.2, root[1] - ay * 1.2), (root[0] + ay * h + ax * 1.1, root[1] - ax * h + ay * 1.1),
+                         (root[0] + ax * 1.2, root[1] + ay * 1.2)]))
+    art.fill(BUSCO, "".join(saw) + "".join(capsule(tail[i], tail[i + 1], tr[i], tr[i + 1]) for i in range(10)))
+
+    # The neck and head, low and stretched out ahead, as a snapper carries them.
+    nod = 1.0 * math.sin(2 * phase - 0.8)
+    neck0, neck1 = body(-20, 0), body(-31, -1.5 + nod)
+    art.fill(BUSCO, capsule(neck0, neck1, 8.0, 6.7))
+    head = Frame(neck1, 4 + 2.0 * math.sin(2 * phase - 0.8))
+    art.fill(BUSCO, shape(head, [
+        ("M", 8, -5.4), ("C", 3, -7.6, -4, -7.9, -8.6, -5.6), ("C", -12, -4.0, -14.8, -2.2, -15.4, -0.2),
+        ("C", -15.6, 1.2, -15.6, 2.6, -14.8, 4.2), ("C", -14, 3.2, -13.2, 2.8, -12.4, 2.8),
+        ("C", -11.4, 5.2, -7, 7.0, 0, 6.6), ("L", 8, 5.4), ("Z",),
+    ]))
+    # The mouth: a long, shut line back from the hook of the beak.
+    art.stroke(BUSCO_DETAIL, shape(head, [("M", -14.2, 2.9), ("C", -12, 1.5, -8, 2.3, -1.6, 1.0)]), 0.7)
+    art.fill(BUSCO_DETAIL, circle(head(-13.8, -1.8), 0.5))
+    # Warts and skin folds on the neck.
+    art.stroke(BUSCO_DETAIL, "".join([
+        shape(head, [("M", 3.6, -4.6), ("Q", 2.0, 0, 4.0, 4.8)]),
+        shape(head, [("M", 7.4, -5), ("Q", 5.8, 0, 7.8, 5.2)]),
+    ]), 0.7, 0.8)
+    art.fill(BUSCO_DETAIL, "".join(circle(head(x, y), 0.45) for x, y in ((0.4, -3.6), (-1.2, -1.2), (1.0, 0.6), (5.6, -2), (5.2, 2.4))), 0.8)
+    eyes(art, BUSCO_EYE, [head(-9.8, -3.0)], 1.6, 0.8)
+    art.fill(BUSCO_DETAIL, circle(head(-9.9, -3.0), 0.35))
+    art.stroke(BUSCO_DETAIL, shape(head, [("M", -12.0, -3.5), ("L", -7.4, -4.6)]), 0.9)
+
+    # The small, pale plate underneath, then the shell over everything.
+    art.fill(BUSCO_UNDER, shape(body, [("M", -17, 3), ("C", -10, 8.6, 10, 8.6, 18, 3), ("Z",)]))
+    art.fill(BUSCO_FAR, shape(body, [("M", -20, 2), ("C", -10, 6.6, 10, 6.6, 20, 2), ("Z",)]))
+
+    # The near legs come out from under the rim, so they go in before the shell.
+    leg(phase + math.pi * 0.5, (fore[0], fore[1] + 1), BUSCO, BUSCO_CLAW, 1)
+    leg(phase, (hind[0], hind[1] + 1), BUSCO, BUSCO_CLAW, -1)
+
+    dome = [("M", -26, -1), ("C", -24, -9, -14, -16.5, -1, -16.5), ("C", 11, -16.5, 22, -10, 27.5, 1)]
+    # Notches along the back edge of the rim, deepest at the tail.
+    back = [(27.5, 1), (24.6, 1.9), (24.8, 3.9), (21.6, 3.5), (21.2, 5.2), (17.8, 4.4), (16.8, 5.7), (13.4, 4.7)]
+    art.fill(BUSCO_SHELL, shape(body, dome + [("L", x, y) for x, y in back[1:]] + [
+        ("C", 2, 5.4, -14, 5.2, -22, 3.2), ("C", -25, 2.2, -26.6, 0.8, -26, -1), ("Z",)]))
+    art.fill(BUSCO_RIM, shape(body, [("M", -26, -1), ("C", -16, 1.4, 8, 1.8, 26.0, -2.2), ("L", 27.5, 1)] +
+                              [("L", x, y) for x, y in back[1:]] +
+                              [("C", 2, 5.4, -14, 5.2, -22, 3.2), ("C", -25, 2.2, -26.6, 0.8, -26, -1), ("Z",)]))
+    # The plates, worn down, and the seams of the rim.
+    seams = [
+        shape(body, [("M", -20.4, -8.4), ("C", -10, -11.4, 8, -11.6, 20.6, -7.2)]),
+        shape(body, [("M", -12, -10.4), ("Q", -14.4, -4, -12.4, 0.8)]),
+        shape(body, [("M", -1.4, -11), ("Q", -2.4, -4, -1.2, 1.4)]),
+        shape(body, [("M", 9.6, -10.4), ("Q", 10.8, -4, 10.4, 0.8)]),
+        shape(body, [("M", -7.4, -15.6), ("L", -6.6, -11)]),
+        shape(body, [("M", 4.4, -16), ("L", 4.2, -11.2)]),
+        shape(body, [("M", 14, -13), ("L", 13.6, -9.4)]),
+    ]
+    seams += [shape(body, [("M", x, y), ("L", x + 0.6, y + 3)]) for x, y in ((-18, 0.6), (-11, 1.2), (-4, 1.5), (3, 1.5), (10, 1), (17, 0))]
+    art.stroke(BUSCO_DETAIL, "".join(seams), 0.8, 0.9)
+
+    # Pond weed: thin mats grown along its back, and fine strands hanging off them that stir as it walks.
+    art.fill(BUSCO_WEED, shape(body, [
+        ("M", -15.4, -13.0), ("C", -12, -15.4, -7, -16.9, -3, -17.0), ("C", -4.4, -15.4, -5.6, -14.2, -8, -14.4), ("C", -10.4, -14.6, -11.4, -12.4, -15.4, -13.0), ("Z",),
+        ("M", 0, -16.9), ("C", 6, -17, 11.6, -15.2, 16, -12.2), ("C", 13.4, -11.6, 12, -13.4, 9.6, -13.2), ("C", 6.8, -13, 5, -15.4, 0, -16.9), ("Z",),
+        ("M", 18, -10.8), ("C", 20.6, -8.8, 22.6, -6.6, 24.2, -4.2), ("C", 22, -5, 20, -7.6, 18, -10.8), ("Z",),
+    ]), 0.85)
+    strands = []
+    for k, (x, y, n) in enumerate(((-13, -13.2, 6), (-11.4, -13.4, 9), (-6.2, -14.4, 5), (5.4, -14.4, 7), (7.2, -13.4, 11), (12.4, -12.6, 6), (21, -6.6, 6))):
+        drift = 0.7 * math.sin(phase * 2 + k * 1.4)
+        strands.append(shape(body, [("M", x, y), ("C", x - 0.7, y + n * 0.4, x + 0.9 + drift, y + n * 0.7, x + drift, y + n)]))
+    art.stroke(BUSCO_WEED, "".join(strands), 0.55, 0.9)
+
+    art.stroke(BUSCO_MOON, "".join([
+        shape(body, [("M", -25, -3), ("C", -22.4, -9, -17, -13.2, -11, -15)]),
+        shape(head, [("M", 3, -6.6), ("C", -1, -7.4, -5.4, -7, -8.6, -5.1), ("C", -11.6, -3.9, -13.8, -2.6, -14.6, -0.8)]),
+    ]), 0.8, 0.55)
+    return art
+
+
+# ---- Creature of the Cumberlands ----------------------------------------------------------------------
+# What two scouts met on Cove Creek in February 1794, from the Knoxville Gazette: "only two legs and stood
+# almost upright, covered with scales of a black, brown, and light yellow color in spots like rings, a white
+# tuft on the top of its head, about four feet high", with a head the size of a two-pound stone and large eyes
+# "of a fiery red". Its prints were like a goose's, but larger. Nobody mentioned arms or wings, so it has none.
+
+CUMB = "#5D4933"
+CUMB_FAR = "#40342A"
+CUMB_DETAIL = "#2A221B"
+CUMB_BLACK = "#1E1A17"
+CUMB_YELLOW = "#AF985F"
+CUMB_YELLOW_FAR = "#80714E"
+CUMB_TUFT = "#E4DFD1"
+CUMB_MOON = "#B8AE93"
+CUMB_EYE = "#EE4426"
+
+
+def cumberland_creature(phase):
+    art = Art()
+    bob = 0.9 * math.sin(2 * phase + 0.6)
+    body = Frame((56, 61 + bob), 7 + 1.6 * math.sin(2 * phase))
+    # It keeps looking round as it goes: the head sways once a stride, and dips with each step.
+    sway = math.sin(phase + 0.5)
+    legs = bird_legs(phase, body(-1, 1), body(-3, 0), 17.0, 20.0, 20, 6)
+
+    # `edge(t, s)` is a point at t down a part and s across it, from 0 at the front to 1 at the back.
+    def scales(edge, start, stop, rows, count):
+        """Fine rows of scale right across a part, each row sagging a little to show it's round."""
+        lines = []
+        for i in range(rows):
+            t = start + (stop - start) * (i + 0.5) / rows
+            pts = []
+            for k in range(4 * count + 1):
+                s = 0.04 + 0.92 * k / (4 * count)
+                pts.append(edge(t + 0.12 * s * (1 - s) + 0.018 * abs(math.sin(math.pi * count * k / (4 * count))), s))
+            lines.append("M" + "L".join(f"{f(x)},{f(y)}" for x, y in pts))
+        art.stroke(CUMB_DETAIL, "".join(lines), 0.35, 0.5)
+
+    def spots(edge, places, light):
+        """Spots like rings: an uneven black blotch, a thin yellow ring in it, and brown again in the middle."""
+        def blot(c, r, squash, seed):
+            pts = []
+            for k in range(12):
+                a = 2 * math.pi * k / 12
+                rr = r * (1 + 0.08 * math.sin(2 * a + seed * 2.7) + 0.05 * math.sin(3 * a + seed))
+                pts.append((c[0] + rr * squash * math.cos(a), c[1] + rr * math.sin(a)))
+            return spline(pts)
+
+        for i, (t, s, r) in enumerate(places):
+            c = edge(t, s)
+            squash = 0.62 + 0.38 * math.sin(math.pi * s)   # narrower where the body turns away
+            art.fill(CUMB_BLACK, blot(c, r, squash, i))
+            art.fill(light, blot(c, r * 0.66, squash, i + 0.4))
+            art.fill(CUMB_BLACK if light != CUMB_YELLOW else CUMB, blot(c, r * 0.42, squash, i + 0.8))
+
+    def bone_edge(p, q, r1, r2):
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        n = math.hypot(dx, dy) or 1e-6
+
+        def edge(t, s):
+            half = math.sqrt(max(0.0, r1 * r1 - (t * n) ** 2)) if t < 0 else r1 + (r2 - r1) * min(t, 1)
+            side = half * (1 - 2 * s)
+            return (p[0] + dx * t + dy / n * side, p[1] + dy * t - dx / n * side)
+        return edge
+
+    def leg(joint, color, light):
+        hip, ankle, foot, curl = joint
+        sole = (foot[0], foot[1] - 1.2)
+        art.fill(color, capsule(hip, ankle, 7.2, 2.7) + capsule(ankle, sole, 2.5, 1.7))
+        thigh = bone_edge(hip, ankle, 7.2, 2.7)
+        scales(thigh, -0.34, 0.96, 9, 4)
+        spots(thigh, ((0.12, 0.52, 2.7), (0.56, 0.42, 1.7)), light)
+        scales(bone_edge(ankle, sole, 2.5, 1.7), 0.1, 0.95, 7, 1)
+        # A goose's foot, but larger: three long toes with a web between them, and a small one behind.
+        fr = Frame((foot[0], foot[1] + 0.5), 22 * curl)
+        art.fill(color, shape(fr, [
+            ("M", 3.2, -0.2), ("L", 1.8, -2.4), ("C", -1.4, -3.4, -5.0, -3.0, -8.8, -3.0), ("Q", -7.6, -1.8, -10.6, -0.8),
+            ("Q", -7.4, -0.2, -8.0, 0.5), ("L", -1.0, 0.5), ("Z",),
+        ]))
+        art.stroke(CUMB_DETAIL, shape(fr, [("M", 0.2, -1.6), ("L", -8.0, -2.7)]) + shape(fr, [("M", 0.2, -1.3), ("L", -9.8, -0.8)])
+                   + shape(fr, [("M", 0.2, -1.0), ("L", -7.2, 0.3)]), 0.5, 0.85)
+
+    leg(legs[0], CUMB_FAR, CUMB_YELLOW_FAR)
+
+    # A body like an upturned pear, leaning a little forward, on a long neck. It ends in a blunt rump.
+    neck = lambda x, y: body(x - 0.9 * sway * max(0.0, (-y - 24) / 18), y)
+    front = [(-9.4, -37.4), (-8.4, -31.4), (-7.6, -26), (-9.6, -20), (-11.6, -11), (-10.6, -1), (-5, 6)]
+    back = [(-1.8, -37.6), (1.6, -33), (6.0, -27.6), (10.4, -19), (12.4, -9), (12.8, 0), (12.4, 5.4)]
+
+    def side(points, t):
+        """A point t of the way along a smooth line through the points."""
+        u = max(0.0, min(0.9999, t)) * (len(points) - 1)
+        i = int(u)
+        v = u - i
+        p0, p1, p2, p3 = (points[max(0, min(len(points) - 1, i + k))] for k in (-1, 0, 1, 2))
+        return tuple(0.5 * (2 * b + (c - a) * v + (2 * a - 5 * b + 4 * c - d) * v * v + (3 * b - a - 3 * c + d) * v ** 3)
+                     for a, b, c, d in zip(p0, p1, p2, p3))
+
+    def trunk(t, s):
+        p, q = side(front, t), side(back, t)
+        return neck(p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s)
+
+    rump = [neck(*p) for p in ((11.9, 7.0), (10.8, 8.3), (9.0, 9.1), (6, 9.2), (0, 8.4), (-3, 7.4))]
+    art.fill(CUMB, poly([trunk(k / 40, 1) for k in range(41)] + rump + [trunk(1 - k / 40, 0) for k in range(41)]))
+    scales(trunk, 0.06, 0.98, 19, 7)
+    # Few and uneven, biggest down the back and fading out toward the belly.
+    spots(trunk, (
+        (0.17, 0.62, 1.4), (0.31, 0.74, 2.1), (0.40, 0.30, 1.5), (0.50, 0.62, 2.9), (0.66, 0.84, 2.3), (0.67, 0.30, 2.0), (0.90, 0.88, 1.9),
+    ), CUMB_YELLOW)
+
+    # Hunched, with the head pushed forward off the end of the neck.
+    head = Frame(neck(-7.4, -39.6), 2 + 4 * sway + 1.5 * math.sin(2 * phase))
+    # The tuft: ragged white locks swept back off the crown, stirring as it walks.
+    lift = 4 * math.sin(2 * phase - 0.8)
+    tuft = []
+    for root, angle, length in ((4.0, 238, 5.0), (3.2, 222, 7.6), (2.0, 208, 8.6), (0.6, 196, 7.4), (-0.6, 184, 4.8)):
+        base = head(root, -2.6)
+        tip, mid = ray(base, angle + lift, length), ray(base, angle + lift - 16, length * 0.6)
+        tuft.append(path([("M", base[0] - 1.3, base[1] + 0.4), ("Q", mid[0] - 0.7, mid[1], *tip), ("Q", mid[0] + 1.1, mid[1] + 0.8, base[0] + 1.3, base[1] + 0.8), ("Z",)]))
+    art.fill(CUMB_TUFT, "".join(tuft))
+    # The head: small, low and flat on top, with a heavy brow and a short, blunt muzzle.
+    art.fill(CUMB, shape(head, [
+        ("M", 6.0, 1.4), ("C", 6.2, -1.8, 4.0, -4.0, 0.4, -4.2), ("C", -1.8, -4.4, -4.0, -4.2, -5.4, -3.2), ("C", -7.4, -2.4, -10.0, -1.6, -11.4, -0.2),
+        ("C", -12.4, 1.0, -12.0, 2.6, -10.8, 3.2), ("C", -7.6, 4.6, -3.4, 5.4, 0.4, 5.4), ("C", 3.6, 5.4, 5.8, 4.2, 6.0, 1.4), ("Z",),
+    ]))
+    art.stroke(CUMB_DETAIL, shape(head, [("M", -11.6, 1.7), ("C", -8.6, 1.5, -5.4, 1.8, -1.0, 3.0)]), 0.65)
+    art.fill(CUMB_DETAIL, circle(head(-10.4, -0.1), 0.4))
+    art.fill(CUMB_BLACK, circle(head(2.6, 1.0), 0.9))
+    eyes(art, CUMB_EYE, [head(-3.8, -1.2)], 2.7, 1.55)
+    art.fill(CUMB_BLACK, shape(head, [("M", -3.9, -2.5), ("Q", -3.2, -1.2, -3.9, 0.1), ("Q", -4.6, -1.2, -3.9, -2.5), ("Z",)]))
+    # The brow, coming down over the top of the eye.
+    art.stroke(CUMB_DETAIL, shape(head, [("M", -7.0, -1.8), ("L", -1.4, -3.4)]), 1.1)
+
+    leg(legs[1], CUMB, CUMB_YELLOW)
+    art.stroke(CUMB_MOON, spline([neck(x, y) for x, y in ((-7.9, -31), (-7.2, -26), (-9.1, -20), (-11.0, -11))], closed=False)
+               + shape(head, [("M", -11.0, -0.4), ("C", -9.6, -1.6, -7.4, -2.4, -5.4, -3.1)]), 0.7, 0.5)
+    return art
+
+
 # ---- Snarly Yow -----------------------------------------------------------------------------------
 # The phantom black dog of South Mountain, Maryland, as Madeleine Dahlgren collected the stories in
 # 1882: a great black dog, bigger than any breed, with huge paws and a snarling red mouth, that
@@ -8857,6 +9290,9 @@ CREATURES = {
     "lizard_man": (lizard_man, "walk", "The Lizard Man of Scape Ore Swamp: seven feet tall and upright, green-scaled, red-eyed, with three clawed fingers and three toes."),
     "loveland_frog": (loveland_frog, "walk", "The Loveland Frog: a man-sized frog waddling upright, wide flat head, bulging eyes and webbed feet."),
     "squonk": (squonk, "walk", "The Squonk: a small hunched beast in loose, warty skin, its head hung low, weeping as it shuffles."),
+    "hodag": (hodag, "walk", "The Hodag: a low, bull-heavy, coal-dark beast, a frog's wide grinning head with horns and green eyes, short thick legs with huge claws, a row of spikes down its back and hooks on its tail."),
+    "beast_of_busco": (beast_of_busco, "walk", "The Beast of Busco: a giant snapping turtle, a hook-beaked head on a thick neck, a table-sized shell hung with pond weed and a saw-toothed tail, walking with its shell hoisted off the ground."),
+    "cumberland_creature": (cumberland_creature, "walk", "The Creature of the Cumberlands: four feet tall and nearly upright on two webbed feet, scales with a few ringed spots of black, brown and yellow, no arms or wings, a small head with a white tuft and big fiery red eyes."),
     "snarly_yow": (snarly_yow, "walk", "The Snarly Yow: a huge black dog loping with its head low, a snarling red mouth and a chain round its neck."),
     "snallygaster": (snallygaster, "fly", "The Snallygaster, side-on: great wings, a long pointed bill, steel hooks for claws and one eye in its forehead."),
     "barking_spider": (barking_spider, "walk", "The Barking Spider: a fist-sized, dark brown, furry tarantula, big round abdomen and eight hairy legs arching over it, walking low with its eyes catching the light."),

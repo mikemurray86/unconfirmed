@@ -278,7 +278,7 @@ def creature_page(creature, before, after, everyone, names):
                 "paper, find the clues, work out what left them, and get the photo.")
     else:
         stamp = "Open file"
-        line = (f"The {esc(creature['name'])} isn't in the game yet, but plenty of others are. Take a case from your "
+        line = ("This cryptid isn't in the game yet, but plenty of others are. Take a case from your "
                 "state's paper, find the clues, work out what left them, and get the photo.")
     title = f"{creature['name']}: {where(creature, names)} cryptid" if len(mine) <= 3 else f"{creature['name']}: American cryptid"
     share = f"img/share/{creature['id']}.png" if creature["img"] else "img/share/home.png"

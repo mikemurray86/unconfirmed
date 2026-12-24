@@ -67,7 +67,7 @@ internal val WIDE_JACKALOPE = RegionalCreature(
             "Rockies since a Wyoming taxidermy shop made the first in the 1930s. Said to be blinding " +
             "fast. It bounds, so its prints are small and far apart, and it sheds soft fur. It mimics " +
             "voices, and sings back to anyone singing by a fire at night.",
-        traits(PRINTS_SHALLOW, CALL_VOICE, CAM_LOW, SKETCH_HORNED, SAMPLE_HAIR),
+        traits(PRINTS_SHALLOW, CALL_VOICE, CAM_LOW, SKETCH_HORNED_BEAST, SAMPLE_HAIR),
     ),
     // Wyoming, the Jackalope's home, has its own.
     PLAINS + setOf("MT", "CO", "UT", "ID", "NV"),
@@ -420,7 +420,7 @@ private val SANG_BACK = RegionalStory(
         Clue(
             "sketch",
             ClueType.WITNESS_SKETCH,
-            "The driver's drawing: a big jackrabbit sitting up on its haunches, with a small rack of " +
+            "The driver's drawing: a big jackrabbit down on all fours, with a small rack of " +
                 "antlers on its head.",
             Witness(WitnessFigure.FARMER, "The driver"),
         ),

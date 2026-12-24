@@ -11,6 +11,7 @@ internal fun creatureSketch(creatureId: String): Int? = when (creatureId) {
     "barking-spider" -> R.drawable.sketch_barking_spider
     "batsquatch" -> R.drawable.sketch_batsquatch
     "bear-lake-monster" -> R.drawable.sketch_flathead_lake_monster
+    "beast-of-busco" -> R.drawable.sketch_beast_of_busco
     "bigfoot" -> R.drawable.sketch_bigfoot
     "billiwhack-monster" -> R.drawable.sketch_billiwhack
     "black-panther" -> R.drawable.sketch_black_panther
@@ -21,6 +22,7 @@ internal fun creatureSketch(creatureId: String): Int? = when (creatureId) {
     "carbuncle" -> R.drawable.sketch_carbuncle
     "champ" -> R.drawable.sketch_champ
     "chupacabra" -> R.drawable.sketch_chupacabra
+    "creature-of-the-cumberlands" -> R.drawable.sketch_cumberland_creature
     "dark-watchers" -> R.drawable.sketch_dark_watchers
     "dogman" -> R.drawable.sketch_dogman
     "dover-demon" -> R.drawable.sketch_dover_demon
@@ -34,6 +36,7 @@ internal fun creatureSketch(creatureId: String): Int? = when (creatureId) {
     "grafton-monster" -> R.drawable.sketch_grafton_monster
     "gumberoo" -> R.drawable.sketch_gumberoo
     "hidebehind" -> R.drawable.sketch_hidebehind
+    "hodag" -> R.drawable.sketch_hodag
     "hoop-snake" -> R.drawable.sketch_hoop_snake
     "hopkinsville-goblin" -> R.drawable.sketch_hopkinsville_goblin
     "iliamna-lake-monster" -> R.drawable.sketch_blacktail_monster

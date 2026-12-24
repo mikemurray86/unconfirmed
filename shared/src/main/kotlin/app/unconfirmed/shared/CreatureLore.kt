@@ -475,6 +475,46 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "song after it in 1976.",
         ),
     ),
+    "hodag" to CreatureLore(
+        listOf(
+            "The New North, Rhinelander's newspaper, ran the first capture on October 28, 1893. The hunters " +
+                "went in with rifles and a squirt gun full of poisoned water, and in the end piled birch " +
+                "bark round the beast and used dynamite. Its claws, the paper said, were red hot.",
+            "In 1896 Eugene Shepard, a timber cruiser and practical joker, said he'd taken one alive with " +
+                "chloroform, and showed it at the first Oneida County fair. It was carved wood and ox hide, " +
+                "worked by wires in poor light. The growls came from his sons, or from a dog, depending on " +
+                "who's telling it.",
+            "The story goes that he owned up when the Smithsonian took an interest. Rhinelander kept the " +
+                "Hodag anyway: it's the town's emblem and the high school's mascot. Some say it eats nothing " +
+                "but white bulldogs, and only on Sundays.",
+        ),
+    ),
+    "beast-of-busco" to CreatureLore(
+        listOf(
+            "The lake belonged to Oscar Fulk, who said he'd seen it in 1898, so the turtle was called Oscar too. " +
+                "\"The Beast of Busco\" was a Fort Wayne newspaper columnist's name for it. When the wire services " +
+                "ran the story in 1949, so many people came to look that the state police had to direct traffic.",
+            "Gale Harris, who owned the farm by then, tried nearly everything. A diver turned up with the wrong " +
+                "equipment. A female turtle was put in to tempt it. He pumped the lake almost dry, and then the " +
+                "dam broke and let the water back in.",
+            "A photographer from Life took 299 pictures, and none of them could be used. Common snapping turtles " +
+                "seldom pass forty pounds. Alligator snappers can pass two hundred, but they're very rare in " +
+                "Indiana. Churubusco calls itself Turtle Town, and holds Turtle Days every June.",
+        ),
+    ),
+    "creature-of-the-cumberlands" to CreatureLore(
+        listOf(
+            "Two scouts met it on Cove Creek, fifteen miles into the mountains, two years before Tennessee was " +
+                "a state. It stood and faced them for about three minutes \"in a daring posture\". When one of them " +
+                "struck at it with a sword, it jumped eight feet and came down on the same spot.",
+            "Then it spat out something red and backed off into a laurel thicket, \"turning around often as if it " +
+                "intended to fight\". That year the story ran in three Philadelphia papers, and got as far as " +
+                "Belfast in Ireland and Derby in England.",
+            "It may have been a big bird. A frightened vulture will throw up its last meal, and that could be the " +
+                "red. A crested caracara has been suggested too, though it would have been a long way from home. " +
+                "Neither has scales on its body, and nobody has reported the creature since.",
+        ),
+    ),
     "loveland-frog" to CreatureLore(
         listOf(
             "The 1972 reports came from two Loveland police officers, Ray Shockey and Mark Matthews, " +

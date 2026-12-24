@@ -73,6 +73,9 @@ private const val WINGED = "winged"
 private const val LIZARD = "lizard"
 private const val LEGS = "legs"
 private const val HORNED = "horned"
+private const val HORNED_BEAST = "horned-beast"
+private const val TURTLE = "turtle"
+private const val TUFT = "tuft"
 private const val DOG = "dog"
 private const val CAT = "cat"
 private const val HOOP = "hoop"
@@ -188,6 +191,9 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         LIZARD -> "A pencil sketch of something like an alligator"
         LEGS -> "A pencil sketch of a pale body on two long legs"
         HORNED -> "A pencil sketch of a horned, upright figure"
+        HORNED_BEAST -> "A pencil sketch of something on four legs with a pair of horns"
+        TURTLE -> "A rough pencil sketch of a big round hump on four short legs"
+        TUFT -> "A rough pencil sketch of a lump on two thin legs, with a scribble of hair on top"
         DOG -> "A pencil sketch of an upright figure with a dog's head and pointed ears"
         CAT -> "A pencil sketch of a long, low cat with a long tail"
         HOOP -> "A pencil sketch of a snake bent into a ring, its tail in its mouth"
@@ -233,6 +239,30 @@ private val HUNCHED_BEAST = outline(
     0.08f, 0.64f, 0.12f, 0.52f, 0.24f, 0.46f, 0.32f, 0.26f, 0.46f, 0.20f, 0.58f, 0.30f, 0.78f, 0.44f,
     0.92f, 0.54f, 0.97f, 0.66f, 0.88f, 0.70f, 0.85f, 0.97f, 0.76f, 0.97f, 0.72f, 0.74f, 0.46f, 0.76f,
     0.43f, 0.97f, 0.34f, 0.97f, 0.31f, 0.73f, 0.20f, 0.71f, 0.11f, 0.71f,
+)
+
+/** A plain four-legged body, side-on and facing left, with no sign of what kind. Its horns are drawn on top. */
+private val FOUR_LEGS = outline(
+    1.45f,
+    0.02f, 0.50f, 0.03f, 0.40f, 0.12f, 0.32f, 0.21f, 0.27f, 0.30f, 0.30f, 0.40f, 0.24f, 0.60f, 0.27f,
+    0.80f, 0.25f, 0.93f, 0.31f, 0.96f, 0.46f, 0.93f, 0.68f, 0.95f, 0.99f, 0.84f, 0.99f,
+    0.84f, 0.70f, 0.81f, 0.66f, 0.80f, 0.95f, 0.69f, 0.95f, 0.71f, 0.66f, 0.66f, 0.62f, 0.52f, 0.64f,
+    0.48f, 0.68f, 0.48f, 0.99f, 0.37f, 0.99f, 0.38f, 0.70f, 0.35f, 0.66f, 0.34f, 0.95f, 0.23f, 0.95f,
+    0.26f, 0.62f, 0.23f, 0.54f, 0.14f, 0.57f, 0.05f, 0.56f,
+)
+
+/** A lopsided hump like an upturned bowl, drawn in a hurry. Its legs are only sticks: see the TURTLE sketch. */
+private val HUMP_ON_LEGS = outline(
+    1.5f,
+    0.10f, 0.70f, 0.06f, 0.50f, 0.16f, 0.20f, 0.38f, 0.05f, 0.58f, 0.10f, 0.78f, 0.16f, 0.95f, 0.46f,
+    0.93f, 0.68f, 0.70f, 0.75f, 0.45f, 0.69f, 0.26f, 0.74f,
+)
+
+/** A leaning potato of a body, with no head to speak of. Its legs and hair are only lines: see the TUFT sketch. */
+private val LUMP = outline(
+    0.62f,
+    0.34f, 0.20f, 0.52f, 0.14f, 0.74f, 0.20f, 0.80f, 0.38f, 0.90f, 0.56f, 0.78f, 0.72f, 0.48f, 0.75f,
+    0.20f, 0.70f, 0.14f, 0.52f, 0.26f, 0.38f,
 )
 
 private val WINGED_FIGURE = outline(
@@ -1349,6 +1379,66 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
                 drawPath(horn, Graphite.copy(alpha = 0.55f))
                 drawPath(horn, Graphite, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
             }
+        }
+        HORNED_BEAST -> {
+            val box = fit(FOUR_LEGS, Rect(area.left, area.top + h * 0.12f, area.right, area.bottom))
+            pencil(shapePath(FOUR_LEGS, box))
+            // The far horn first, a little ahead of the near one. Each curves up and back to a point.
+            for (root in listOf(0.135f, 0.215f)) {
+                val x = { f: Float -> box.left + box.width * (root + f) }
+                val y = { f: Float -> box.top + box.height * f }
+                val horn = Path().apply {
+                    moveTo(x(-0.03f), y(0.32f))
+                    quadraticTo(x(-0.07f), y(0.12f), x(0.04f), y(0.02f))
+                    quadraticTo(x(0.00f), y(0.15f), x(0.025f), y(0.30f))
+                    close()
+                }
+                drawPath(horn, Graphite.copy(alpha = 0.55f))
+                drawPath(horn, Graphite, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
+            }
+        }
+        TURTLE -> {
+            // Only the gist: a big round hump, four sticks for legs and a scribbled loop where a head might be.
+            val box = fit(HUMP_ON_LEGS, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(HUMP_ON_LEGS, box))
+            val stick = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for ((x, foot) in listOf(0.22f to 0.93f, 0.36f to 0.99f, 0.66f to 0.95f, 0.82f to 0.98f)) {
+                val leg = Path().apply {
+                    moveTo(at(x, 0.72f).x, at(x, 0.72f).y)
+                    lineTo(at(x + 0.015f, foot).x, at(x + 0.015f, foot).y)
+                    lineTo(at(x - 0.04f, foot + 0.01f).x, at(x - 0.04f, foot + 0.01f).y)
+                }
+                drawPath(leg, Graphite.copy(alpha = 0.9f), style = stick)
+            }
+            drawOval(
+                Graphite.copy(alpha = 0.9f),
+                topLeft = at(-0.03f, 0.50f),
+                size = Size(box.width * 0.11f, box.height * 0.13f),
+                style = Stroke(1.5.dp.toPx()),
+            )
+        }
+        TUFT -> {
+            // Only the gist: a lump, two sticks for legs and a zigzag of hair. No face, and no feet worth the name.
+            val box = fit(LUMP, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(LUMP, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for ((x, foot) in listOf(0.38f to 0.97f, 0.62f to 0.99f)) {
+                val heel = at(x - 0.02f, foot)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.73f), heel, line.width, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), heel, at(x - 0.12f, foot), line.width, StrokeCap.Round)
+            }
+            val hair = Path().apply {
+                moveTo(at(0.38f, 0.18f).x, at(0.38f, 0.18f).y)
+                val up = listOf(at(0.36f, 0.04f), at(0.49f, 0f), at(0.64f, 0.03f))
+                val down = listOf(at(0.46f, 0.15f), at(0.56f, 0.14f), at(0.67f, 0.17f))
+                for ((tip, dip) in up zip down) {
+                    lineTo(tip.x, tip.y)
+                    lineTo(dip.x, dip.y)
+                }
+            }
+            drawPath(hair, Graphite.copy(alpha = 0.9f), style = line)
         }
         MAN -> pencil(shapePath(BIPED, fit(BIPED, area)))
         DOG -> {
