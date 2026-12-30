@@ -81,11 +81,15 @@ class MailbagTest {
     @Test
     fun aLetterCaseAlwaysListsTheAnimals() {
         // Every letter's field guide has them, so seeing them there never says it's a false report.
-        val truthful = letters.first { !caseById(it.caseId)!!.isFalseReport }
-        val case = caseById(truthful.caseId)!!
-        val animals = ordinaryAnimalsIn(case.state)
-        assertTrue(animals.isNotEmpty())
-        assertTrue(fieldGuideFor(case, out(truthful).falseReports).containsAll(animals))
+        val truthful = letters.filter { !caseById(it.caseId)!!.isFalseReport }
+        for (letter in truthful) {
+            val case = caseById(letter.caseId)!!
+            val animals = ordinaryAnimalsIn(case.state)
+            assertTrue(fieldGuideFor(case, out(letter).falseReports).containsAll(animals), letter.caseId)
+        }
+        // None of the animals live in Hawaii, so no letter from there is ever mistaken.
+        val without = truthful.map { caseById(it.caseId)!!.state }.filter { ordinaryAnimalsIn(it).isEmpty() }
+        assertEquals(setOf("HI"), without.toSet())
     }
 
     @Test
@@ -93,6 +97,42 @@ class MailbagTest {
         val missing = (ALL_CASES + FALSE_REPORT_CASES).flatMap { it.answer.traits.entries }
             .map { it.key to it.value }.distinct().filter { it !in LETTER_CLUES }
         assertEquals(emptyList(), missing)
+    }
+
+    private fun wordsOf(caseId: String) = letterWords(caseId, caseById(caseId)!!.scene)
+
+    @Test
+    fun aFullMailbagNeverRepeatsALine() {
+        for (seed in 1L..200L) {
+            val random = SeededRandom(seed)
+            val bag = Mailbag().delivered(0) { newLetter(everything, it, random) }
+                .delivered(100 * LETTER_HOURS * hour) { newLetter(everything, it, random) }
+            val words = bag.letters.map { wordsOf(it.caseId) }
+            for ((i, one) in words.withIndex()) {
+                assertTrue(words.drop(i + 1).all { one.linesShared(it) == 0 }, "seed $seed repeats a line")
+            }
+        }
+    }
+
+    @Test
+    fun lettersAboutTheSameCryptidAreWordedDifferently() {
+        // A player with one confirmed cryptid, answering every letter as it comes.
+        var journal = listOf(testReport(ALL_CASES.first(), 90, number = 1))
+        val random = SeededRandom(1)
+        val leads = List(20) { i ->
+            val case = caseById(newLetter(journal, emptyList(), random)!!.caseId)!!
+            journal = journal + testReport(case, 90, number = i + 2)
+            case.lead
+        }
+        assertEquals(leads.size, leads.distinct().size)
+    }
+
+    @Test
+    fun aLetterFromBeforeWordingsStillOpens() {
+        val case = ALL_CASES.first()
+        val old = assertNotNull(caseById("letter:${case.answerId}:${case.id}"))
+        assertTrue(old.isLetter)
+        assertEquals(case.answerId, old.answerId)
     }
 
     @Test

@@ -4,10 +4,11 @@ What's new for players in each release, newest first. `just release-notes` print
 
 ## 0.4.8
 
-- Three new local cryptids, each with its own cases and a portrait to earn:
-- Wisconsin: the Hodag, terror of the northwoods logging camps.
-- Indiana: the Beast of Busco, a giant snapping turtle named Oscar.
-- Tennessee: the Creature of the Cumberlands, met once in 1794 and not keen on visitors.
+- Every state now has a local cryptid! There are 18 new ones, each with its own cases and a portrait to earn.
+- Meet Wisconsin's Hodag, Missouri's Momo, Illinois's three-legged Enfield Monster, Colorado's Slide-Rock Bolter and Virginia's Devil Monkey.
+- Follow handprints to Oklahoma's El Reno Chicken Man. It isn't a chicken.
+- Listen for South Dakota's Lake Kampeska Monster. It laughs.
+- Readers have found many more ways to write to you.
 - Some witness sketches have been redrawn.
 
 ## 0.4.7

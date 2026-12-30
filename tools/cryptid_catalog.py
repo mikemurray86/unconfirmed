@@ -34,8 +34,8 @@ OUT = os.path.join(ROOT, "build", "cryptid-catalog.html")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # How quickly each kind of art plays, in cycles a second, as in creature_page.py.
-RATE = {"walk": 0.9, "run": 1.6, "fly": 1.2, "stand": 0.25, "swim": 0.6, "still": 0}
-MOTION = {"walk": "Walks", "run": "Runs", "fly": "Flies", "stand": "Stands watch", "swim": "Swims", "still": "Swims"}
+RATE = {"walk": 0.9, "run": 1.6, "trot": 1.4, "hop": 1.0, "fly": 1.2, "stand": 0.25, "swim": 0.6, "still": 0}
+MOTION = {"walk": "Walks", "run": "Runs", "trot": "Trots", "hop": "Hops", "fly": "Flies", "stand": "Stands watch", "swim": "Swims", "still": "Swims"}
 
 
 def read(path):
@@ -98,7 +98,7 @@ def drawable_svg(name):
 def kind_of(drawables):
     if len(drawables) <= 1:
         return "still"
-    match = re.search(r"_(walk|run|fly|stand|swim)_\d+$", drawables[0])
+    match = re.search(r"_(walk|run|trot|hop|fly|stand|swim)_\d+$", drawables[0])
     return match.group(1) if match else "walk"
 
 
@@ -236,7 +236,7 @@ def build(data):
 
     def owner(key):
         """Who the art was drawn for: the creature its drawables are named after, like billiwhack-monster for cryptid_billiwhack_walk."""
-        rig = re.sub(r"^cryptid_|_(walk|run|fly|stand|swim)_\d+$", "", key)
+        rig = re.sub(r"^cryptid_|_(walk|run|trot|hop|fly|stand|swim)_\d+$", "", key)
         ids = users[key]
         return next((i for i in ids if i.replace("-", "_").startswith(rig) or rig.startswith(i.replace("-", "_"))),
                     next((i for i in ids if rig in i.replace("-", "_")), ids[0]))

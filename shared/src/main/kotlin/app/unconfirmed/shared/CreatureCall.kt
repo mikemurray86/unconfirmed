@@ -20,6 +20,7 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_KNOCK -> ::knock
         CALL_WEEP -> ::weeping
         CALL_BARK -> ::bark
+        CALL_LAUGH -> ::laughing
         CALL_UNCLEAR -> ::unclear
         else -> ::rustle
     }
@@ -31,6 +32,7 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         CALL_KNOCK -> 1.6f
         CALL_WEEP -> 2.4f
         CALL_BARK -> 1.0f
+        CALL_LAUGH -> 3.75f
         CALL_UNCLEAR -> 2.2f
         else -> 1.8f
     }
@@ -157,6 +159,48 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
         return (buzz * 0.9f + high * 0.6f) * rasp * env * size * 2.2f
     }
 
+    /**
+     * A laugh from something too big to be laughing: nine deep "ha"s. They climb, then run down, getting lower and
+     * further apart, and the last one trails off. Each is a held, open vowel with only a soft breath before it. A
+     * hard breath and a steep drop in pitch made it a sneeze.
+     */
+    private fun laughing(t: Float): Float {
+        var start = 0f
+        var k = 0
+        while (k < LAUGHS - 1 && t >= start + laughGap(k)) {
+            start += laughGap(k)
+            k++
+        }
+        val last = k == LAUGHS - 1
+        val u = t - start
+        low += (noise() - low) * 0.35f
+        val breath = if (u < 0.1f) low * 0.2f * sin(PI.toFloat() * u / 0.1f) else 0f
+        val held = u - 0.07f
+        val long = if (last) 0.75f else laughGap(k) * 0.6f
+        if (held < 0f || held > long) return breath
+        val x = held / long
+        val step = 1f + 0.1f * minOf(k, 2) - 0.055f * maxOf(0, k - 2)
+        val bend = 1f + 0.06f * sin(PI.toFloat() * minOf(1f, x * 1.6f)) - (if (last) 0.28f else 0.1f) * x
+        val pitch = 165f * step * bend * (1f + 0.01f * sin(2 * PI.toFloat() * 6.5f * t))
+        // Two turns to the wrap, so the voice an octave under it stays in step.
+        phase = (phase + pitch / rate) % 2f
+        val turn = 2 * PI.toFloat() * phase
+        var voice = 0.45f * (sin(turn / 2) + 0.6f * sin(turn * 1.5f))
+        for (h in 1..14) voice += sin(turn * h) * openVowel(pitch * h)
+        val fade = if (last) 0.35f else 0.06f
+        val env = (held / 0.03f).coerceAtMost(1f) * ((long - held) / fade).coerceAtMost(1f)
+        return breath + voice * env * (1f - 0.055f * k) * 0.56f
+    }
+
+    /** How loudly an open "ah" carries a sound at [freq]: strongest round the two pitches that make the vowel. */
+    private fun openVowel(freq: Float): Float {
+        fun peak(at: Float, width: Float) = ((freq - at) / width).let { exp(-it * it) }
+        return peak(760f, 260f) + 0.7f * peak(1_180f, 260f) + 0.22f * peak(2_600f, 500f) + 0.25f * peak(0f, 420f)
+    }
+
+    /** From the start of laugh [k] to the start of the next. */
+    private fun laughGap(k: Int) = 0.3f + 0.016f * k
+
     /** Something moving through the undergrowth: soft noise that swells and settles. */
     private fun rustle(t: Float): Float {
         high += (noise() - high) * 0.35f
@@ -180,5 +224,8 @@ internal class CreatureCall(kind: String, private val rate: Float, seed: Int) {
 
     private companion object {
         const val CALL_LEVEL = 0.32f
+
+        /** How many "ha"s there are in a laugh. */
+        const val LAUGHS = 9
     }
 }

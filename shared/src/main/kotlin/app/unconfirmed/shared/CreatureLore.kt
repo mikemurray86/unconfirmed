@@ -515,6 +515,196 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
                 "Neither has scales on its body, and nobody has reported the creature since.",
         ),
     ),
+    "white-thang" to CreatureLore(
+        listOf(
+            "The spelling is how the name is said. People in Etowah County place the stories in the 1930s and 1940s, " +
+                "but they were passed down in families, and nobody has found a newspaper report from the time.",
+            "In Winston County they tell of a man who sat down against a tree and fell asleep. Toward sunrise he " +
+                "woke to find it lying beside him, looking at him: pale, bushy and something like a lion, with a " +
+                "great bush of hair on the end of its tail. It did him no harm.",
+            "Others swear it's seven or eight feet tall and walks upright, like a Bigfoot gone white. The scream is " +
+                "the part they agree on: like a woman, a crying baby or a panther. It follows people, watches them, " +
+                "and is gone. It may be more than one animal, or none.",
+        ),
+    ),
+    "slide-rock-bolter" to CreatureLore(
+        listOf(
+            "It comes from Fearsome Creatures of the Lumberwoods, a book of lumber-camp tales that William T. Cox, a " +
+                "forester, published in 1910. He found it only where the slopes are steeper than 45 degrees. The " +
+                "Squonk is in the same book.",
+            "Its tail is a divided flipper with great grab-hooks, which it fastens over the crest of a ridge. When a " +
+                "tourist comes along below, it lifts its tail and comes down \"like a toboggan\", drooling grease to " +
+                "go faster. It's going so fast by the bottom that it shoots straight up the next slope.",
+            "A forest ranger dressed a dummy tourist in a Norfolk jacket, gave it a guidebook to Colorado and " +
+                "packed it with explosives. The Bolter took it. The blast \"flattened half the buildings in Rico, " +
+                "which were never rebuilt\". People draw it as a whale or a fish, but the book never says it's either.",
+        ),
+    ),
+    "glawackus" to CreatureLore(
+        listOf(
+            "The Hartford papers had it from the middle of January 1939: a strange animal \"giving blood curdling " +
+                "yells at night\" round Glastonbury. A newspaperman made up the name, from Glastonbury, \"wacky\" " +
+                "and a Latin ending to make it sound official. A radio host said a Connecticut scientist had named it.",
+            "About two hundred people went into the woods to look, and an archer had a try. One witness saw a black, " +
+                "powerful beast. Another said it was three feet long, tawny, and had a cat's head. The Courant " +
+                "suggested dividing all estimates of size by four.",
+            "That winter somebody put a bill before the legislature to make Glastonbury a Glawackus sanctuary. " +
+                "Plaster casts of its tracks were later put down to a bobcat. In 1941 a hunter turned in a big cat " +
+                "for the five-dollar reward, and was told it was a cat. Hartford's soccer team has a Glawackus for a mascot.",
+        ),
+    ),
+    "selbyville-swamp-monster" to CreatureLore(
+        listOf(
+            "The story goes that two men were hunting raccoons in Delaware's Great Cypress Swamp in the 1920s when " +
+                "their dogs stopped dead and something screamed. They backed out, and something large and heavy came " +
+                "along behind them. In 1930 the swamp caught fire, burned for months, and got its other name: the Burnt Swamp.",
+            "In 1964 the local newspaper needed a story. A young man put on his aunt's raccoon coat and hat and a " +
+                "mask, took a bat with a railroad spike through it, and leapt out at cars. It sold a great many " +
+                "papers. Visitors came from as far as Dover, and some of them threw him chickens.",
+            "He stopped when people began to turn up drunk and shooting, and owned up in 1987. The screams were " +
+                "older than he was, and people went on reporting the monster after he'd hung up the coat.",
+        ),
+    ),
+    "enfield-monster" to CreatureLore(
+        listOf(
+            "At about ten at night on April 25, 1973, a man in Enfield, Illinois heard scratching at his front door. " +
+                "He opened it and saw something with \"three legs on it, a short body, two little short arms, and " +
+                "two pink eyes as big as flashlights\". He fired four shots. It hissed like a wildcat and was gone in three jumps.",
+            "The police found prints like a dog's, with six toe pads. People said it was an escaped kangaroo. The " +
+                "man had kept a pet kangaroo in Australia, and said it wasn't one. In May he saw it again, on the " +
+                "railroad trestle, in no hurry. A radio crew came to look, and said they had recorded its cries.",
+            "Five young men were arrested for hunting it. Then sociologists came to study the town, and found no " +
+                "more than three people who said they had seen anything. A boy who'd said it stepped on his feet " +
+                "told them he had made that up. They thought the man might well have seen some real animal. They didn't say which.",
+        ),
+    ),
+    "sinkhole-sam" to CreatureLore(
+        listOf(
+            "Marshes and shallow lakes once covered the country around Inman, Kansas. When they were drained, a few " +
+                "sinkhole ponds were left. In the summer of 1952 people began to talk of something in one of them: a " +
+                "wormy thing, fifteen to thirty feet long and as big around as a tire. Cars parked all round it, windows rolled up.",
+            "That November a columnist from the Salina paper brought in an expert he had made up. The expert ruled " +
+                "that it was a foopengerkle. It lived in caverns under Kansas, ate only plants, was terribly dumb, " +
+                "and was also extinct, which it didn't seem to have noticed.",
+            "The next year a reporter found people who said they'd seen it. They told of a fluted tail, a long fin " +
+                "on its back and a grin that wasn't like a snake's. A farm boy had shot at it twice, and it hadn't " +
+                "minded. She called it Kansas's answer to the Loch Ness Monster.",
+        ),
+    ),
+    "lake-mazaska-serpent" to CreatureLore(
+        listOf(
+            "In August 1875 a Faribault paper announced that Shieldsville, Minnesota had \"a sensation in the shape " +
+                "of an aquatic monster\". A mill owner and his wife had seen something reddish-brown go through the " +
+                "lake like a log, only alive. People had been missing ducks and geese. Now they thought they knew why.",
+            "In August 1886 a party of anglers watched it for nearly twenty minutes, thirty feet long and " +
+                "glistening. Two weeks later a St. Paul paper gave it horns, a \"royal flush of teeth\", and scales " +
+                "that went from yellow to blue to green. It had stood up, tossed its tail over its shoulder and walked out into the road.",
+            "That witness was probably made up. He's supposed to have said that you never see it until after you've " +
+                "been to Shieldsville. By 1893 it was breathing fire. In the 1970s the town held a winter Monster " +
+                "Vigil, and raised a homemade monster through a hole in the ice.",
+        ),
+    ),
+    "momo" to CreatureLore(
+        listOf(
+            "In July 1972 three children in Louisiana, Missouri, saw something at the edge of the woods. It was as " +
+                "tall as a doorway and covered in black hair, with no neck and no face they could see. The papers " +
+                "called it the Missouri Monster, or Mo Mo for short.",
+            "The town searched Marzolf Hill, twenty and more at a time. They found a terrible smell, some " +
+                "three-toed prints, and no monster. One paper gave it a low roar that rose to a shrill whistle. " +
+                "The year before, two picnickers on Highway 79 had already lost a sack lunch to it.",
+            "Some people saw colored lights over the hill, and a UFO investigator camped in the family's " +
+                "backyard. The police thought it was a black bear. A Missouri writer has since said that much of it " +
+                "was made up to keep the story going. From 1973 the amusement park near St. Louis had a Mo Mo ride.",
+        ),
+    ),
+    "devil-monkey" to CreatureLore(
+        listOf(
+            "Before dawn one day in 1959 a couple were driving to Saltville, Virginia, when something ran at the " +
+                "car. It had light, taffy-colored hair, a white blaze down its neck and belly, and two strong hind " +
+                "legs. It kept up long enough to look in at the window.",
+            "It left three long scratches in the metal, from the front door back. The driver stopped and got out " +
+                "with a handgun, and was talked out of it. Around the same time, something is said to have torn the " +
+                "top off a convertible with two nurses in it.",
+            "Another family near Saltville saw a gray one on all fours, with a long muzzle and feet like a " +
+                "kangaroo's. They thought it looked old. The couple's story wasn't printed until 2000, and nobody at " +
+                "the time had called it a Devil Monkey.",
+        ),
+    ),
+    "lake-kampeska-monster" to CreatureLore(
+        listOf(
+            "In 1886 men building a steamer on Lake Kampeska, at Watertown, South Dakota, reported a creature like a " +
+                "snake, 20 feet long. Nobody took them seriously until four of the town's businessmen saw it too.",
+            "In 1888 it broke up a picnic. This time it was 200 feet long and scaly, with a fluked tail and a " +
+                "crested head as big as a yearling calf. It opened its jaws and gave \"the most unearthly laugh that " +
+                "ever broke on mortal ears\". The party left their lunch and went home.",
+            "The businessmen had allowed that it might be a very large sturgeon. Later papers wondered if it was " +
+                "something they'd made up to bring in visitors. No sturgeon is known to laugh.",
+        ),
+    ),
+    "el-reno-chicken-man" to CreatureLore(
+        listOf(
+            "One morning in December 1970 a farmer near El Reno, Oklahoma, found the door torn off his chicken coop " +
+                "and several hens gone. There were strange handprints on the door and on the walls inside.",
+            "The door went to the director of the Oklahoma City Zoo. The print was about seven inches by five, with " +
+                "a crooked thumb. He said it was a primate's, that it went on all fours, and that it was barefoot. " +
+                "In December.",
+            "Nobody ever saw it. A reporter wrote that it liked chickens, and for want of a better name called it " +
+                "the Abominable Chicken Man. In Calumet, 16 miles away, a man had been putting out bananas for a " +
+                "chimpanzee since 1967. He never caught that either.",
+        ),
+    ),
+    "derry-fairy" to CreatureLore(
+        listOf(
+            "On December 15, 1956 a man went into the woods of Derry, New Hampshire, to cut Christmas trees. " +
+                "Something was standing there watching him. It was two feet tall and green, with wrinkled skin, a " +
+                "big domed head, long floppy ears and nothing on.",
+            "It had two slits for a nose, a clear film over its eyes, and stumps where its hands and feet should " +
+                "have been. They looked at each other for about twenty minutes. Then he tried to catch it. It " +
+                "screamed so horribly that he ran, and it was never seen again.",
+            "He told nobody for six years. Then he wrote to an astronomer in Boston who looked into flying saucers. " +
+                "The local paper doesn't seem to have heard about it at the time. As far as anyone can tell, he " +
+                "never called it a fairy. That came later, and it does rhyme.",
+        ),
+    ),
+    "devils-lake-monster" to CreatureLore(
+        listOf(
+            "In October 1894 a New York paper told the world about the sea serpent in Devils Lake, North Dakota: " +
+                "alligator jaws, glaring red eyes, slimy green, with ragged fins on its sides. It came in August, " +
+                "about sunset, and went slowly round the lake half a mile out.",
+            "The next summer a fisherman was said to have hooked it, and been towed round the lake at high speed. In " +
+                "1904 it had a darting tongue and eyes as big as goose eggs. In 1915 it lay on the water off the " +
+                "summer resort while the crowds admired it, and by one account it was sixty feet long.",
+            "The railroad had reached the lake in 1883, and a monster did the hotels no harm. One local paper said " +
+                "the lake \"wouldn't be of much account\" without it. To the Dakota the lake is Mni Wakan, sacred " +
+                "water. Their own story of it is a different one, and the newspapers never asked.",
+        ),
+    ),
+    "boojum" to CreatureLore(
+        listOf(
+            "A grand hotel opened on Eaglenest Mountain, above Waynesville, North Carolina, around 1900. Its guests " +
+                "were told about the neighbor: eight feet of shaggy gray hair with a human face. Some complained " +
+                "that they'd heard it grunting with pleasure in the night, burying its treasure.",
+            "The treasure was rubies, emeralds, amethysts and sapphires. The Boojum kept them in liquor jugs that " +
+                "the tourists had thrown away, topped up with moonshine. Anyone who found a jug would drink it dry " +
+                "and fall asleep, and the Boojum would come and take its stones back.",
+            "A local girl called Annie looked into its sad eyes, and left home to live with it. When they lost each " +
+                "other in the hills they would call, half owl and half monkey, until they met. The hotel burned in " +
+                "1918. Its owner may have made the whole thing up for the cocktail hour.",
+        ),
+    ),
+    "chatawa-monster" to CreatureLore(
+        listOf(
+            "The story goes that a circus train bound for New Orleans on the Illinois Central left the rails in the " +
+                "Tangipahoa swamps, near Chatawa, Mississippi. In a car of its own, behind iron bars, was a " +
+                "ferocious ape. When they looked, the cage was empty.",
+            "A couple of weeks later it was seen near a convent school in the woods. A search party went out and " +
+                "came back with nothing. Years afterwards a highway patrolman, plowing at night, caught something " +
+                "upright and hairy in the tractor's headlights. He never went back to that field alone.",
+            "Nobody has found any record of the wreck. The older boarders told the story to the new ones, so they " +
+                "wouldn't run off home, and one remembered signs in the woods: \"Beware of the Chatawa monster\". " +
+                "The nuns did see monkeys. A man down the road kept exotic animals, and some had got out.",
+        ),
+    ),
     "loveland-frog" to CreatureLore(
         listOf(
             "The 1972 reports came from two Loveland police officers, Ray Shockey and Mark Matthews, " +

@@ -53,6 +53,11 @@ private const val CLAWED = "clawed"
 private const val HOOVES = "hooves"
 private const val PADDED = "padded"
 private const val CANINE = "canine"
+private const val SIX_TOED = "six-toed"
+private const val THREE_TOED = "three-toed"
+private const val TOELESS = "toeless"
+private const val LONG_FOOTED = "long-footed"
+private const val HAND = "hand"
 private const val BIRD = "bird"
 private const val SHRILL = "shrill"
 private const val HOWL = "howl"
@@ -61,6 +66,7 @@ private const val VOICE = "voice"
 private const val KNOCK = "knock"
 private const val WEEP = "weep"
 private const val BARK = "bark"
+private const val LAUGH = "laugh"
 private const val LOW = "low"
 private const val UPRIGHT = "upright"
 private const val SHADOW = "shadow"
@@ -76,6 +82,14 @@ private const val HORNED = "horned"
 private const val HORNED_BEAST = "horned-beast"
 private const val TURTLE = "turtle"
 private const val TUFT = "tuft"
+private const val MANE = "mane"
+private const val HAYSTACK = "haystack"
+private const val EARS = "ears"
+private const val JAWS = "jaws"
+private const val JUG = "jug"
+private const val LONG_ARMS = "long-arms"
+private const val MOUTH = "mouth"
+private const val THREE_LEGS = "three-legs"
 private const val DOG = "dog"
 private const val CAT = "cat"
 private const val HOOP = "hoop"
@@ -85,6 +99,7 @@ private const val SPIDER = "spider"
 private const val PENGUIN = "penguin"
 private const val MELON = "melon"
 private const val SERPENT = "serpent"
+private const val WORM = "worm"
 private const val PIG = "pig"
 private const val HAIR = "hair"
 private const val FEATHER = "feather"
@@ -94,6 +109,7 @@ private const val SILK = "silk"
 private const val QUILL = "quill"
 private const val SALT = "salt"
 private const val THORN = "thorn"
+private const val GEM = "gem"
 
 private val HairDark = Color(0xFF2E2119)
 private val HairMid = Color(0xFF4B3526)
@@ -153,6 +169,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         QUILL -> "A long grey quill with a dark, needle-sharp tip in an evidence bag"
         SALT -> "A thick flake of salt crust, shining in rainbow colors, in an evidence bag"
         THORN -> "A stiff, pale thorn with a root like a hair's in an evidence bag"
+        GEM -> "Three rough, uncut stones, red, green and purple, in an evidence bag"
         else -> "An empty evidence bag"
     }
     ClueType.FOOTPRINTS -> when (trait) {
@@ -162,6 +179,11 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         HOOVES -> "A line of cloven hoof prints in the mud"
         PADDED -> "Round prints of four toes and a broad pad, with no claw marks, in the mud"
         CANINE -> "A neat line of narrow, oval dog prints, four toes with claw marks, in the mud"
+        SIX_TOED -> "Broad prints like a dog's, but with six toes to each, in the mud"
+        TOELESS -> "Small, round, flat prints in the mud, with no toes"
+        THREE_TOED -> "Long, deep prints in the mud, with a wide heel and three round toes"
+        HAND -> "Handprints pressed flat in the mud, each with four fingers and a crooked thumb"
+        LONG_FOOTED -> "Very long, narrow prints in the mud, with three clawed toes"
         BIRD -> "Bird prints in the mud, three long toes splayed forward"
         else -> "Smooth mud beside a ruler, with no prints in it"
     }
@@ -172,6 +194,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         VOICE -> "A recording's trace broken into phrases, like someone singing"
         KNOCK -> "A recording's trace of sharp, evenly spaced taps"
         WEEP -> "A recording's trace of soft, uneven sobs with gasps between them"
+        LAUGH -> "A recording's trace of a run of quick, loud bursts that get smaller and further apart"
         BARK -> "A recording's trace with one short, rough burst and a smaller one after it"
         else -> "A recording's trace, flat and silent"
     }
@@ -194,6 +217,14 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         HORNED_BEAST -> "A pencil sketch of something on four legs with a pair of horns"
         TURTLE -> "A rough pencil sketch of a big round hump on four short legs"
         TUFT -> "A rough pencil sketch of a lump on two thin legs, with a scribble of hair on top"
+        MANE -> "A rough pencil sketch of a great scribble of hair on four thin legs"
+        HAYSTACK -> "A rough pencil sketch of a haystack with two feet"
+        EARS -> "A rough pencil sketch of a round head with two long ears hanging down"
+        JAWS -> "A rough pencil sketch of one long wiggle with a pair of toothy jaws at the front"
+        JUG -> "A rough pencil sketch of a tall scribble of hair with a jug under one arm"
+        LONG_ARMS -> "A rough pencil sketch of a lump on two short legs, with arms that reach the ground"
+        MOUTH -> "A rough pencil sketch of something that's nearly all mouth, with a dot for an eye"
+        THREE_LEGS -> "A rough pencil sketch of a lump on three thin legs"
         DOG -> "A pencil sketch of an upright figure with a dog's head and pointed ears"
         CAT -> "A pencil sketch of a long, low cat with a long tail"
         HOOP -> "A pencil sketch of a snake bent into a ring, its tail in its mouth"
@@ -202,6 +233,7 @@ private fun describeClueArt(type: ClueType, trait: String?): String = when (type
         SPIDER -> "A pencil sketch of a round, hairy body on eight jointed legs"
         PENGUIN -> "A pencil sketch of a fat bird standing upright, with flippers for wings"
         SERPENT -> "A pencil sketch of a long snake up in the air, its body bent in waves"
+        WORM -> "A rough pencil sketch of a fat worm with a big smile"
         PIG -> "A pencil sketch of an upright figure with a pig's pointed ears and flat, round snout"
         MELON -> "A pencil sketch of a thin little figure with a huge, melon-shaped head and two big round eyes"
         else -> "A pencil sketch"
@@ -258,11 +290,56 @@ private val HUMP_ON_LEGS = outline(
     0.93f, 0.68f, 0.70f, 0.75f, 0.45f, 0.69f, 0.26f, 0.74f,
 )
 
-/** A leaning potato of a body, with no head to speak of. Its legs and hair are only lines: see the TUFT sketch. */
+/** A leaning potato of a body, with no head to speak of. Its legs and hair are only lines: see TUFT and THREE_LEGS. */
 private val LUMP = outline(
     0.62f,
     0.34f, 0.20f, 0.52f, 0.14f, 0.74f, 0.20f, 0.80f, 0.38f, 0.90f, 0.56f, 0.78f, 0.72f, 0.48f, 0.75f,
     0.20f, 0.70f, 0.14f, 0.52f, 0.26f, 0.38f,
+)
+
+/** A lopsided wedge, blunt at one end. Its mouth and eye are only lines: see the MOUTH sketch. */
+private val WEDGE = outline(
+    1.6f,
+    0.03f, 0.56f, 0.08f, 0.26f, 0.28f, 0.10f, 0.50f, 0.16f, 0.74f, 0.36f, 0.97f, 0.48f, 0.94f, 0.58f,
+    0.70f, 0.70f, 0.44f, 0.90f, 0.18f, 0.88f, 0.06f, 0.76f,
+)
+
+/** A bent sausage of a body, no thinner at one end than the other. Its face is only lines: see the WORM sketch. */
+private val SAUSAGE = outline(
+    2.0f,
+    0.02f, 0.34f, 0.08f, 0.08f, 0.22f, 0.04f, 0.38f, 0.22f, 0.54f, 0.42f, 0.70f, 0.40f, 0.86f, 0.24f,
+    0.97f, 0.36f, 0.96f, 0.62f, 0.82f, 0.82f, 0.60f, 0.90f, 0.40f, 0.78f, 0.24f, 0.60f, 0.08f, 0.58f,
+)
+
+/** How many short lines the MANE sketch's scribble is drawn in. */
+private const val SCRIBBLE_STEPS = 96
+
+/** A sagging sack of a body, thicker at one end. Its legs and hair are only lines: see the MANE sketch. */
+private val SHAGGY_SACK = outline(
+    1.6f,
+    0.12f, 0.40f, 0.22f, 0.20f, 0.42f, 0.16f, 0.64f, 0.26f, 0.88f, 0.30f, 0.95f, 0.46f, 0.88f, 0.60f,
+    0.62f, 0.60f, 0.40f, 0.70f, 0.18f, 0.66f,
+)
+
+/** A tall, narrow shape with no neck, set to the right to leave room for its jug: see the JUG sketch. */
+private val TALL_SCRIBBLE = outline(
+    0.62f,
+    0.66f, 0.03f, 0.78f, 0.07f, 0.84f, 0.18f, 0.92f, 0.34f, 0.94f, 0.60f, 0.90f, 0.88f, 0.66f, 0.92f,
+    0.44f, 0.88f, 0.42f, 0.60f, 0.42f, 0.34f, 0.48f, 0.18f, 0.54f, 0.07f,
+)
+
+/** An egg of a body with no neck. Its arms and legs are only lines: see the LONG_ARMS sketch. */
+private val LUMP_WITH_ARMS = outline(
+    0.85f,
+    0.50f, 0.03f, 0.62f, 0.06f, 0.67f, 0.16f, 0.74f, 0.30f, 0.76f, 0.52f, 0.68f, 0.70f, 0.50f, 0.74f,
+    0.32f, 0.70f, 0.24f, 0.52f, 0.26f, 0.30f, 0.33f, 0.16f, 0.38f, 0.06f,
+)
+
+/** A tall heap, wider at the bottom. Its hair and feet are only lines: see the HAYSTACK sketch. */
+private val HEAP = outline(
+    0.62f,
+    0.50f, 0.03f, 0.68f, 0.08f, 0.80f, 0.24f, 0.86f, 0.46f, 0.94f, 0.70f, 0.92f, 0.86f, 0.70f, 0.88f,
+    0.50f, 0.86f, 0.28f, 0.89f, 0.07f, 0.85f, 0.08f, 0.66f, 0.16f, 0.44f, 0.20f, 0.22f, 0.33f, 0.07f,
 )
 
 private val WINGED_FIGURE = outline(
@@ -401,6 +478,7 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
         QUILL -> drawQuill()
         SALT -> drawSalt()
         THORN -> drawThorn()
+        GEM -> drawGems()
         else -> Unit
     }
     // The plastic itself: a sheen down one side and the seal across the top.
@@ -447,13 +525,14 @@ private fun DrawScope.drawSample(trait: String?, text: TextMeasurer) {
             QUILL -> "quill"
             SALT -> "salt"
             THORN -> "thorn"
+            GEM -> "stones"
             else -> "none found"
         },
         Offset(tag.left + w * 0.02f, tag.top + h * 0.085f),
         TextStyle(fontFamily = HandFont, fontSize = 15.sp, color = BluePencil),
     )
 
-    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL, SALT, THORN)) {
+    if (trait !in setOf(HAIR, FEATHER, SLIME, SCALE, SILK, QUILL, SALT, THORN, GEM)) {
         rotate(-12f, Offset(w * 0.58f, h * 0.42f)) {
             val stamp = text.measure(
                 "NOTHING FOUND",
@@ -670,6 +749,40 @@ private fun DrawScope.drawSilk() {
             cap = StrokeCap.Round,
         )
     }
+}
+
+/** Three rough stones, dug up and never cut: a big red one, a green one and a purple one, with a few flat faces each. */
+private fun DrawScope.drawGems() {
+    val w = size.width
+    val h = size.height
+    val outline = Stroke(1.2.dp.toPx(), join = StrokeJoin.Round)
+    fun closed(points: List<Offset>) = Path().apply {
+        points.forEachIndexed { k, p -> if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+        close()
+    }
+
+    fun stone(center: Offset, radius: Float, turn: Float, color: Color) {
+        val reach = listOf(1f, 0.86f, 1.04f, 0.92f, 0.82f, 1.02f, 0.9f)
+        val rim = reach.mapIndexed { k, r ->
+            val a = turn + k * 2f * PI.toFloat() / reach.size
+            center + Offset(cos(a) * radius * r, sin(a) * radius * r * 0.86f)
+        }
+        val face = closed(rim)
+        val peak = center - Offset(radius * 0.18f, radius * 0.2f)
+        drawPath(face, color)
+        // The faces turned to the light are pale, and the ones underneath are dark.
+        rim.forEachIndexed { k, p ->
+            val next = rim[(k + 1) % rim.size]
+            val low = ((p.y + next.y) / 2f - center.y) / radius
+            val shade = if (low < 0f) Color.White.copy(alpha = -low * 0.45f) else Ink.copy(alpha = low * 0.45f)
+            drawPath(closed(listOf(p, next, peak)), shade)
+            drawLine(Color.White.copy(alpha = 0.45f), p, peak, 1.dp.toPx())
+        }
+        drawPath(face, Ink.copy(alpha = 0.65f), style = outline)
+    }
+    stone(Offset(w * 0.46f, h * 0.38f), w * 0.13f, 0.3f, Color(0xFFB5304A))
+    stone(Offset(w * 0.67f, h * 0.47f), w * 0.075f, 1.1f, Color(0xFF2F8F68))
+    stone(Offset(w * 0.32f, h * 0.62f), w * 0.065f, 2.0f, Color(0xFF8257B5))
 }
 
 /**
@@ -959,6 +1072,29 @@ private fun DrawScope.drawPrints(trait: String?) {
             shapedPrint(trait, Offset(w * 0.50f, h * 0.46f), 58f, h * 2.6f)
             shapedPrint(trait, Offset(w * 0.78f, h * 0.26f), 62f, h * 2.6f)
         }
+        SIX_TOED -> {
+            shapedPrint(trait, Offset(w * 0.30f, h * 0.60f), 24f, h * 1.7f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.36f), 30f, h * 1.7f)
+        }
+        // Short legs, so they come close together, in two rows.
+        TOELESS -> {
+            shapedPrint(trait, Offset(w * 0.18f, h * 0.66f), 64f, h * 2.6f)
+            shapedPrint(trait, Offset(w * 0.34f, h * 0.36f), 64f, h * 2.6f)
+            shapedPrint(trait, Offset(w * 0.52f, h * 0.56f), 64f, h * 2.6f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.24f), 64f, h * 2.6f)
+        }
+        THREE_TOED -> {
+            shapedPrint(trait, Offset(w * 0.30f, h * 0.55f), 20f, h * 1.45f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.42f), 28f, h * 1.45f)
+        }
+        HAND -> {
+            shapedPrint(trait, Offset(w * 0.30f, h * 0.58f), 18f, h * 2.3f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.38f), 26f, h * 2.3f)
+        }
+        LONG_FOOTED -> {
+            shapedPrint(trait, Offset(w * 0.30f, h * 0.55f), 24f, h * 1.9f)
+            shapedPrint(trait, Offset(w * 0.68f, h * 0.45f), 30f, h * 1.9f)
+        }
         BIRD -> {
             shapedPrint(trait, Offset(w * 0.30f, h * 0.66f), 50f, h * 1.9f)
             shapedPrint(trait, Offset(w * 0.68f, h * 0.36f), 66f, h * 1.9f)
@@ -1177,7 +1313,7 @@ private fun DrawScope.drawRecording(trait: String?, text: TextMeasurer) {
             bursts.toFloat() * sin(x * 520f) * 0.95f
         }
         HOWL -> {
-            val swell = sin(PI.toFloat() * ((x - 0.08f) / 0.84f).coerceIn(0f, 1f)).pow(1.4f)
+            val swell = sin(PI.toFloat() * ((x - 0.08f) / 0.84f).coerceIn(0f, 1f)).coerceAtLeast(0f).pow(1.4f)
             swell * sin(x * 110f + 6f * sin(x * 5f)) * 0.85f
         }
         SPLASH -> {
@@ -1210,6 +1346,14 @@ private fun DrawScope.drawRecording(trait: String?, text: TextMeasurer) {
                 paperNoise(83, (x * 600).toInt()) * 0.12f
             }
         }
+        // A run of quick bursts that swell, then shrink and spread out, and a long one to finish.
+        LAUGH -> (0 until 9).sumOf { k ->
+            val start = 0.06f + 0.076f * k + 0.0024f * k * (k - 1)
+            val long = if (k == 8) 0.15f else 0.062f
+            val u = (x - start) / long
+            val size = if (k < 3) 0.7f + 0.15f * k else 1f - 0.09f * (k - 2)
+            if (u < 0f || u > 1f) 0.0 else (sin(PI.toFloat() * u) * size * sin(x * (430f - 18f * k))).toDouble()
+        }.toFloat() * 0.95f
         // One short, rough burst, loud at once and gone fast, then a smaller one after a pause.
         BARK -> listOf(0.24f to 1f, 0.58f to 0.55f).sumOf { (start, size) ->
             val u = x - start
@@ -1245,6 +1389,7 @@ private fun DrawScope.drawRecording(trait: String?, text: TextMeasurer) {
             trait == VOICE ||
             trait == KNOCK ||
             trait == WEEP ||
+            trait == LAUGH ||
             trait == BARK
         ) {
             "-12 dB"
@@ -1440,6 +1585,213 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
             }
             drawPath(hair, Graphite.copy(alpha = 0.9f), style = line)
         }
+        MANE -> {
+            // Only the gist: a sack on four sticks, and one long scribble round and round where the hair was.
+            val box = fit(SHAGGY_SACK, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(SHAGGY_SACK, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for ((x, foot) in listOf(0.24f to 0.97f, 0.40f to 0.94f, 0.70f to 0.99f, 0.86f to 0.95f)) {
+                val heel = at(x - 0.02f, foot)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.58f), heel, line.width, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), heel, at(x - 0.07f, foot), line.width, StrokeCap.Round)
+            }
+            val scribble = Path()
+            for (i in 0..SCRIBBLE_STEPS) {
+                // Loops drifting along the front of the body, each a little off the last.
+                val turn = i / 12f * 2 * PI.toFloat()
+                val drift = i / SCRIBBLE_STEPS.toFloat()
+                val reach = 0.75f + 0.25f * sin(turn * 0.37f)
+                val p = at(0.20f + 0.26f * drift + 0.17f * reach * cos(turn), 0.42f + 0.33f * reach * sin(turn))
+                if (i == 0) scribble.moveTo(p.x, p.y) else scribble.lineTo(p.x, p.y)
+            }
+            drawPath(scribble, Graphite.copy(alpha = 0.85f), style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
+        }
+        HAYSTACK -> {
+            // Only the gist: a heap, a lot of lines down it, and two feet. No face and no arms.
+            val box = fit(HEAP, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(HEAP, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for (x in listOf(0.34f, 0.64f)) {
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.87f), at(x, 0.98f), line.width, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.98f), at(x - 0.15f, 0.98f), line.width, StrokeCap.Round)
+            }
+            val hair = Path()
+            for (i in 0 until 13) {
+                val u = (i - 6) / 6f
+                val from = at(0.50f + u * 0.14f, 0.09f + 0.07f * abs(u) + 0.05f * (i % 3))
+                val bend = at(0.50f + u * 0.34f, 0.40f)
+                val to = at(0.50f + u * 0.37f, 0.80f - 0.07f * (i * 5 % 4))
+                hair.moveTo(from.x, from.y)
+                hair.quadraticTo(bend.x, bend.y, to.x, to.y)
+            }
+            drawPath(hair, Graphite.copy(alpha = 0.8f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+        }
+        EARS -> {
+            // Only the gist: a circle, two long loops, and two sticks for a body that ran out of paper. No face.
+            val mid = Offset(area.center.x, area.top + area.height * 0.34f)
+            val r = area.height * 0.25f
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for ((grow, alpha) in listOf(1f to 0.9f, 1.07f to 0.45f)) {
+                drawCircle(Graphite.copy(alpha = alpha), r * grow, mid, style = line)
+                for (side in listOf(-1f, 1f)) {
+                    val root = mid + Offset(side * r * 0.86f, -r * 0.5f)
+                    val tip = mid + Offset(side * r * 1.55f * grow, r * 1.75f * grow)
+                    val ear = Path().apply {
+                        moveTo(root.x, root.y)
+                        cubicTo(root.x + side * r * 1.3f, root.y, tip.x + side * r * 0.6f, tip.y, tip.x, tip.y)
+                        cubicTo(tip.x - side * r * 0.6f, tip.y, root.x + side * r * 0.1f, mid.y + r, root.x, root.y)
+                    }
+                    drawPath(ear, Graphite.copy(alpha = alpha), style = line)
+                }
+            }
+            for (side in listOf(-1f, 1f)) {
+                val top = mid + Offset(side * r * 0.3f, r * 1.02f)
+                val foot = top + Offset(side * r * 0.1f, r * 1.4f)
+                drawLine(Graphite.copy(alpha = 0.9f), top, foot, line.width, StrokeCap.Round)
+            }
+        }
+        JAWS -> {
+            // Only the gist: two wavy lines that meet at the back, and a pair of jaws. No eye and no fins.
+            val half = minOf(area.width / 2.2f, area.height) / 2
+            val corner = Offset(half * 2.2f, half)
+            val box = Rect(area.center - corner, area.center + corner)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val wiggle = { edge: Float ->
+                Path().apply {
+                    for (n in 0..60) {
+                        val t = n / 60f
+                        val wave = 0.17f * sin(t * 5f * PI.toFloat() + 0.6f) * (0.35f + 0.65f * t)
+                        val p = at(0.30f + 0.68f * t, 0.50f + wave + edge * 0.10f * (1f - t))
+                        if (n == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                    }
+                }
+            }
+            for (edge in listOf(-1f, 1f)) drawPath(wiggle(edge), Graphite.copy(alpha = 0.9f), style = line)
+            drawPath(wiggle(-0.8f), Graphite.copy(alpha = 0.4f), style = line)
+            // Each jaw is a long wedge, with a zigzag for its teeth.
+            for (side in listOf(-1f, 1f)) {
+                val hinge = at(0.31f, 0.50f)
+                val tip = at(0.03f, 0.50f + side * 0.24f)
+                val back = at(0.30f, 0.534f + side * 0.10f)
+                val jaw = Path().apply {
+                    moveTo(back.x, back.y)
+                    lineTo(tip.x, tip.y)
+                    for (n in 1..12) {
+                        val t = n / 12f
+                        val bite = if (n % 2 == 1) -side * box.height * 0.07f * (1f - t * 0.6f) else 0f
+                        lineTo(tip.x + (hinge.x - tip.x) * t, tip.y + (hinge.y - tip.y) * t + bite)
+                    }
+                }
+                drawPath(jaw, Graphite.copy(alpha = 0.9f), style = line)
+            }
+        }
+        JUG -> {
+            // Only the gist: a tall shape scribbled over with hair, two feet, and a jug held out in front. No face.
+            val box = fit(TALL_SCRIBBLE, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(TALL_SCRIBBLE, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for (k in 0..6) {
+                val x = 0.47f + 0.065f * k
+                val top = 0.10f + 0.03f * abs(k - 3)
+                val hair = Path().apply {
+                    moveTo(at(x, top).x, at(x, top).y)
+                    for (n in 1..5) {
+                        val y = top + 0.14f * n
+                        val side = if ((n + k) % 2 == 0) 0.05f else -0.05f
+                        quadraticTo(at(x + side, y).x, at(x, y - 0.07f).y, at(x, y).x, at(x, y).y)
+                    }
+                }
+                drawPath(hair, Graphite.copy(alpha = 0.55f), style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round))
+            }
+            for (x in listOf(0.56f, 0.76f)) {
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.90f), at(x, 0.98f), line.width, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.98f), at(x - 0.10f, 0.98f), line.width, StrokeCap.Round)
+            }
+            val jug = Path().apply {
+                moveTo(at(0.17f, 0.36f).x, at(0.17f, 0.36f).y)
+                lineTo(at(0.17f, 0.41f).x, at(0.17f, 0.41f).y)
+                quadraticTo(at(0.02f, 0.45f).x, at(0.02f, 0.45f).y, at(0.04f, 0.62f).x, at(0.04f, 0.62f).y)
+                lineTo(at(0.40f, 0.62f).x, at(0.40f, 0.62f).y)
+                quadraticTo(at(0.42f, 0.45f).x, at(0.42f, 0.45f).y, at(0.28f, 0.41f).x, at(0.28f, 0.41f).y)
+                lineTo(at(0.28f, 0.36f).x, at(0.28f, 0.36f).y)
+                close()
+            }
+            drawPath(jug, Paper)
+            drawPath(jug, Graphite.copy(alpha = 0.9f), style = line)
+            val arm = Path().apply {
+                moveTo(at(0.62f, 0.38f).x, at(0.62f, 0.38f).y)
+                quadraticTo(at(0.56f, 0.60f).x, at(0.56f, 0.60f).y, at(0.24f, 0.55f).x, at(0.24f, 0.55f).y)
+            }
+            drawPath(arm, Graphite.copy(alpha = 0.9f), style = line)
+        }
+        LONG_ARMS -> {
+            // Only the gist: a lump, two short sticks for legs, and two long ones for arms, gone over twice. No face.
+            val box = fit(LUMP_WITH_ARMS, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(LUMP_WITH_ARMS, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for (x in listOf(0.40f, 0.60f)) {
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.70f), at(x, 0.97f), line.width, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, 0.97f), at(x - 0.08f, 0.97f), line.width, StrokeCap.Round)
+            }
+            for (side in listOf(-1f, 1f)) {
+                for ((out, alpha) in listOf(0f to 0.9f, 0.025f to 0.6f)) {
+                    val arm = Path().apply {
+                        moveTo(at(0.5f + side * 0.20f, 0.24f).x, at(0.5f, 0.24f).y)
+                        quadraticTo(
+                            at(0.5f + side * (0.44f + out), 0.44f).x,
+                            at(0.5f, 0.44f).y,
+                            at(0.5f + side * (0.37f + out), 0.96f).x,
+                            at(0.5f, 0.96f).y,
+                        )
+                    }
+                    drawPath(arm, Graphite.copy(alpha = alpha), style = line)
+                }
+            }
+        }
+        MOUTH -> {
+            // Only the gist: a wedge with one great gash of a mouth, gone over twice, and a dot.
+            val box = fit(WEDGE, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(WEDGE, box))
+            for ((rise, alpha) in listOf(0f to 0.9f, 0.04f to 0.6f)) {
+                val gash = Path().apply {
+                    moveTo(at(0.02f, 0.60f + rise).x, at(0.02f, 0.60f + rise).y)
+                    quadraticTo(
+                        at(0.30f, 0.86f + rise).x,
+                        at(0.30f, 0.86f + rise).y,
+                        at(0.66f, 0.42f - rise).x,
+                        at(0.66f, 0.42f - rise).y,
+                    )
+                    quadraticTo(
+                        at(0.30f, 0.56f + rise).x,
+                        at(0.30f, 0.56f + rise).y,
+                        at(0.02f, 0.60f + rise).x,
+                        at(0.02f, 0.60f + rise).y,
+                    )
+                }
+                if (rise == 0f) drawPath(gash, Graphite.copy(alpha = 0.45f))
+                drawPath(gash, Graphite.copy(alpha = alpha), style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+            }
+            drawCircle(Graphite.copy(alpha = 0.9f), 3.dp.toPx(), at(0.24f, 0.30f))
+        }
+        THREE_LEGS -> {
+            // Only the gist: a lump, and three sticks for legs. No face and no arms.
+            val box = fit(LUMP, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(LUMP, box))
+            val line = 2.dp.toPx()
+            val legs = listOf(Triple(0.26f, 0.68f, 0.96f), Triple(0.50f, 0.74f, 0.99f), Triple(0.76f, 0.70f, 0.95f))
+            for ((x, y, foot) in legs) {
+                val heel = at(x + (x - 0.5f) * 0.7f, foot)
+                drawLine(Graphite.copy(alpha = 0.9f), at(x, y), heel, line, StrokeCap.Round)
+                drawLine(Graphite.copy(alpha = 0.9f), heel, heel - Offset(box.width * 0.10f, 0f), line, StrokeCap.Round)
+            }
+        }
         MAN -> pencil(shapePath(BIPED, fit(BIPED, area)))
         DOG -> {
             // Man-shaped, but with pointed ears and a long muzzle out to one side.
@@ -1473,6 +1825,24 @@ private fun DrawScope.drawSketch(trait: String?, text: TextMeasurer) {
         }
         MELON -> sketchMelon(area)
         SERPENT -> sketchSerpent(area)
+        WORM -> {
+            // Only the gist: a sausage, a dot and a smile. No fin and no tail.
+            val box = fit(SAUSAGE, area)
+            val at = { x: Float, y: Float -> Offset(box.left + box.width * x, box.top + box.height * y) }
+            pencil(shapePath(SAUSAGE, box))
+            val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            for ((drop, alpha) in listOf(0f to 0.9f, 0.05f to 0.6f)) {
+                val from = at(0.05f, 0.40f + drop)
+                val dip = at(0.16f, 0.68f + drop)
+                val to = at(0.27f, 0.32f + drop)
+                val smile = Path().apply {
+                    moveTo(from.x, from.y)
+                    quadraticTo(dip.x, dip.y, to.x, to.y)
+                }
+                drawPath(smile, Graphite.copy(alpha = alpha), style = line)
+            }
+            drawCircle(Graphite.copy(alpha = 0.9f), 3.dp.toPx(), at(0.16f, 0.24f))
+        }
         PIG -> sketchPig(area)
         FROG -> {
             val box = fit(FROG_MAN, area)

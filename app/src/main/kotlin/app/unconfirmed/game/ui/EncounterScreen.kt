@@ -481,6 +481,21 @@ fun creatureFrames(creatureId: String): List<Int> = when (creatureId) {
     "hodag" -> CreatureFrames.hodag
     "beast-of-busco" -> CreatureFrames.beastOfBusco
     "creature-of-the-cumberlands" -> CreatureFrames.cumberlandCreature
+    "white-thang" -> CreatureFrames.whiteThang
+    "slide-rock-bolter" -> CreatureFrames.slideRockBolter
+    "glawackus" -> CreatureFrames.glawackus
+    "selbyville-swamp-monster" -> CreatureFrames.selbyvilleSwampMonster
+    "enfield-monster" -> CreatureFrames.enfieldMonster
+    "sinkhole-sam" -> CreatureFrames.sinkholeSam
+    "lake-mazaska-serpent" -> CreatureFrames.lakeMazaskaSerpent
+    "momo" -> CreatureFrames.momo
+    "chatawa-monster" -> CreatureFrames.chatawaMonster
+    "boojum" -> CreatureFrames.boojum
+    "devils-lake-monster" -> CreatureFrames.devilsLakeMonster
+    "derry-fairy" -> CreatureFrames.derryFairy
+    "devil-monkey" -> CreatureFrames.devilMonkey
+    "lake-kampeska-monster" -> CreatureFrames.lakeKampeskaMonster
+    "el-reno-chicken-man" -> CreatureFrames.elRenoChickenMan
     "loveland-frog" -> CreatureFrames.lovelandFrog
     "hopkinsville-goblin" -> CreatureFrames.hopkinsvilleGoblin
     "pukwudgie" -> CreatureFrames.pukwudgie
@@ -834,6 +849,114 @@ private fun creatureProfile(creatureId: String): CreatureProfile = when (creatur
         fill = 0.37f,
         footprint = 0.44f,
         nearness = 0.7,
+    )
+    // It never moves from its crag, so it keeps watch from its posts. Nobody gave its size, only an "immense" head: at
+    // 5 m to the top of its tail, 87 units, a unit is 5.7 cm and it's about 6 m from lip to crest.
+    "slide-rock-bolter" -> CreatureProfile(CreatureMotion.STANDS, 5.0f, fill = 0.87f, footprint = 0.45f)
+    // Thirty feet of it stretched out would stand about twice this tall, which wouldn't fit. At 3.2 m to the tips of its
+    // horns, 89 units up, a unit is 3.6 cm. Its walk covers stride / duty = 25 / 0.58 = 43 units a cycle, 1.55 m.
+    "lake-mazaska-serpent" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        3.2f,
+        strideMeters = 1.55,
+        fill = 0.89f,
+        footprint = 0.3f,
+    )
+    // Seven feet of it, 2.1 m over 85 units, so a unit is 2.5 cm. Its feet cover about 60 units a cycle: 1.49 m.
+    "momo" -> CreatureProfile(CreatureMotion.WALKS, 2.1f, strideMeters = 1.49, fill = 0.85f, footprint = 0.22f)
+    // On the serpents' waterline. Its head is 25 units long, and "as large as a yearling calf": at 3 m to 62.5 units
+    // that's 1.2 m. The papers' 200 feet of it wouldn't fit in the lake's shallows, or the picture.
+    "lake-kampeska-monster" -> CreatureProfile(CreatureMotion.SWIMS, 3.0f, fill = SERPENT_FILL)
+    // Three feet high on all fours, so 0.94 m to the top of its haunches, 62 units, and a unit is 1.5 cm. A foot cycle
+    // covers 20 / 0.62 = 32.3 units, 0.49 m.
+    "devil-monkey" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.94f,
+        strideMeters = 0.49,
+        fill = 0.62f,
+        footprint = 0.4f,
+        nearness = 0.7,
+    )
+    // Nobody saw it, so its size is worked out. Its hand is 15.6 units long, and the print was seven inches: at
+    // that it would hardly reach a door handle, so it's a metre to the crown, 65 units, and the hand is a bit big for
+    // its print. A foot cycle covers 21 / 0.62 = 33.9 units, 0.52 m.
+    "el-reno-chicken-man" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.0f,
+        strideMeters = 0.52,
+        fill = 0.65f,
+        footprint = 0.4f,
+        nearness = 0.7,
+    )
+    // Two feet, so 0.61 m over 69 units, and a unit is 0.88 cm. Its feet step 12 units with a duty of 0.62: 19.4 units a
+    // cycle, 0.17 m. It's in no hurry, and it's the smallest creature on two legs, so it comes in close.
+    "derry-fairy" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        0.61f,
+        strideMeters = 0.17,
+        fill = 0.69f,
+        footprint = 0.16f,
+        nearness = 0.35,
+    )
+    // On the serpents' waterline. Its body is 13 units thick, and 2.4 m makes that half a metre: the papers of 1915 said
+    // between one foot and two.
+    "devils-lake-monster" -> CreatureProfile(CreatureMotion.SWIMS, 2.4f, fill = SERPENT_FILL)
+    // About eight feet, so 2.4 m over 92 units. A unit is 2.6 cm, and its feet cover about 58 a cycle: 1.51 m.
+    "boojum" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        2.4f,
+        strideMeters = 1.51,
+        fill = 0.92f,
+        footprint = 0.24f,
+    )
+    // Put at 2 to 2.5 m, so 2.1 m over 86 units, stooped. A unit is 2.4 cm, and its feet cover about 53 a cycle: 1.29 m.
+    "chatawa-monster" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        2.1f,
+        strideMeters = 1.29,
+        fill = 0.86f,
+        footprint = 0.24f,
+    )
+    // On the serpents' waterline, but fatter: its body is 16 units thick, and 2.6 m makes that about 0.67 m, a tire.
+    "sinkhole-sam" -> CreatureProfile(CreatureMotion.SWIMS, 2.6f, fill = SERPENT_FILL)
+    // Four and a half feet tall, 1.4 m, over the 75 units it stands between hops, so a unit is 1.87 cm. It goes 64
+    // units a hop, 1.2 m, an easy pace for something said to do seventeen feet when it's in a hurry.
+    "enfield-monster" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.4f,
+        strideMeters = 1.2,
+        fill = 0.75f,
+        footprint = 0.2f,
+        nearness = 0.8,
+    )
+    // Only "large and heavy" in the old story. It's seven feet to the top of its hump here, 2.1 m over 78 units, so a
+    // unit is 2.7 cm. The ears of the hat go a little higher. A foot cycle covers 21 / 0.62 = 33.9 units, 0.91 m.
+    "selbyville-swamp-monster" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        2.1f,
+        strideMeters = 0.91,
+        fill = 0.78f,
+        footprint = 0.2f,
+    )
+    // Witnesses made it anything from a yard long to the size of a lion. It's as big as a black bear here: 57 units
+    // to the top of its hump, 1.1 m, so a unit is 1.9 cm. A foot cycle covers 16 / 0.66 = 24.2 units, 0.47 m.
+    "glawackus" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.1f,
+        strideMeters = 0.47,
+        fill = 0.57f,
+        footprint = 0.4f,
+        nearness = 0.7,
+    )
+    // Lion-sized: 1.1 m at the back, which is 48 units up in the art, so a unit is 2.3 cm and the brush of its
+    // raised tail is at 1.4 m, 62 units. A foot cycle covers 19 / 0.64 = 29.7 units, 0.68 m.
+    "white-thang" -> CreatureProfile(
+        CreatureMotion.WALKS,
+        1.4f,
+        strideMeters = 0.68,
+        fill = 0.62f,
+        footprint = 0.4f,
+        nearness = 0.8,
     )
     "squonk" -> CreatureProfile(
         CreatureMotion.WALKS,

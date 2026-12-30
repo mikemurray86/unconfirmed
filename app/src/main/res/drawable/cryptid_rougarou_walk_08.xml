@@ -207,54 +207,54 @@
         android:pathData="M38.42,10.64C35.47,11.32,34.12,12.96,32.77,14.59C30.33,15.43,27.92,16.46,26.42,17.61M38.85,11L41.43,4.33M38.41,21.13C34.8,25.03,34.28,30.61,36.59,35.4" />
     <path
         android:fillColor="#4A3A31"
-        android:pathData="M45.87,74.5L61.82,86.64A3.2,3.2 0 0 0 66.34,86.35A3.2,3.2 0 0 0 66.04,81.83L51.93,67.59A4.6,4.6 0 0 0 45.44,68.01A4.6,4.6 0 0 0 45.87,74.5Z" />
+        android:pathData="M44.67,74.39L60.55,86.63A3.2,3.2 0 0 0 65.07,86.36A3.2,3.2 0 0 0 64.81,81.84L50.79,67.51A4.6,4.6 0 0 0 44.29,67.9A4.6,4.6 0 0 0 44.67,74.39Z" />
     <path
         android:fillColor="#4A3A31"
-        android:pathData="M66.87,86.52L65.97,89.31L54.08,85.45Q53.71,83.34 60.67,82.65Z" />
+        android:pathData="M66.38,84.63L67.08,87.49L54.93,90.45Q53.51,88.86 59.06,84.61Z" />
     <path
         android:fillColor="#4A3A31"
-        android:pathData="M58.1,74.06L60.73,75.64L59.75,75.51Z" />
+        android:pathData="M56.91,74.02L59.53,75.62L58.55,75.48Z" />
     <path
         android:fillColor="#4A3A31"
-        android:pathData="M61.1,76.7L63.74,78.28L62.76,78.15Z" />
+        android:pathData="M59.9,76.68L62.52,78.27L61.54,78.14Z" />
     <path
         android:fillColor="#4A3A31"
-        android:pathData="M64.11,79.34L66.75,80.91L65.76,80.79Z" />
+        android:pathData="M62.89,79.34L65.51,80.93L64.53,80.8Z" />
     <path
         android:fillColor="#231D19"
         android:fillAlpha="0.9"
-        android:pathData="M54.7,84.18L51.38,84.68L54.65,85.64Z" />
+        android:pathData="M54.8,89.05L52.24,91.22L55.52,90.31Z" />
     <path
         android:fillColor="#231D19"
         android:fillAlpha="0.9"
-        android:pathData="M56.41,84.74L53.1,85.24L56.36,86.19Z" />
+        android:pathData="M56.54,88.62L53.99,90.79L57.27,89.88Z" />
     <path
         android:fillColor="#434C57"
-        android:pathData="M41.41,49.62L42.91,70.73A6,6 0 0 0 48.59,77.04A6,6 0 0 0 54.89,71.36L58.59,50.53A8.6,8.6 0 0 0 50.45,41.49A8.6,8.6 0 0 0 41.41,49.62Z" />
+        android:pathData="M41.45,49.15L41.76,70.3A6,6 0 0 0 47.08,76.92A6,6 0 0 0 53.69,71.6L58.55,51A8.6,8.6 0 0 0 50.93,41.53A8.6,8.6 0 0 0 41.45,49.15Z" />
     <path
         android:fillColor="#434C57"
-        android:pathData="M52.86,66.54L59.17,72.08L61.01,74.83L57.93,74.4L58,76.75L55.37,76.72L56.19,79.72L53.56,79.69L54.53,82.83L51.26,81.1L44.94,75.56Z" />
+        android:pathData="M51.72,66.47L57.99,72.05L59.82,74.81L56.73,74.37L56.79,76.71L54.16,76.66L54.96,79.67L52.33,79.63L53.28,82.77L50.02,81.02L43.74,75.44Z" />
     <path
         android:strokeColor="#5F6976"
         android:strokeAlpha="0.6"
         android:strokeWidth="0.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M56.44,53.57L56,56L55.57,58.43L55.14,60.86L54.71,63.29L54.28,65.72L53.85,68.15Q52.96,69.34 53.38,69.12L54.33,69.95L55.28,70.79L56.22,71.62L57.17,72.45" />
+        android:pathData="M56.23,53.92L55.66,56.32L55.1,58.73L54.53,61.13L53.96,63.53L53.4,65.94L52.83,68.34Q51.83,69.37 52.22,69.06L53.16,69.89L54.11,70.73L55.05,71.57L55.99,72.41" />
     <path
         android:strokeColor="#D2C8B8"
         android:strokeAlpha="0.3"
         android:strokeWidth="0.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M42.49,54.94L42.63,57.05L42.78,59.16L42.93,61.27L43.08,63.38L43.23,65.49L43.38,67.6Q44.02,73.11 46.98,76.42L47.85,77.18L48.72,77.94L49.59,78.7L50.46,79.46" />
+        android:pathData="M42.22,54.51L42.26,56.63L42.29,58.74L42.32,60.86L42.35,62.97L42.38,65.09L42.41,67.21Q42.78,72.86 45.78,76.31L46.64,77.08L47.51,77.84L48.37,78.61L49.23,79.38" />
     <path
         android:strokeColor="#D2C8B8"
         android:strokeAlpha="0.4"
         android:strokeWidth="0.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M53.65,80.8L59.66,86.07" />
+        android:pathData="M52.41,80.73L58.39,86.05" />
     <path
         android:fillColor="#4A3A31"
         android:pathData="M40.8,25.51L42.74,40.95A4.2,4.2 0 0 0 47.08,45A4.2,4.2 0 0 0 51.13,40.66L51.99,25.12A5.6,5.6 0 0 0 46.2,19.72A5.6,5.6 0 0 0 40.8,25.51Z" />

@@ -42,8 +42,15 @@ REVIEW = os.path.join(cf.ROOT, "shared", "build", "cryptid-review.json")
 CLUE_ART = os.path.join(cf.ROOT, "app", "build", "clue-art")
 
 OUT_DIR = os.path.join(cf.ROOT, "build", "creature-previews")
-UNITS = {"walk": "strides", "run": "strides", "fly": "wingbeats", "stand": "loops"}
-DEFAULT_RATE = {"walk": 0.9, "run": 1.6, "fly": 1.2, "stand": 0.25}
+UNITS = {"walk": "strides", "run": "strides", "trot": "strides", "hop": "hops", "fly": "wingbeats", "stand": "loops", "swim": "strokes"}
+DEFAULT_RATE = {"walk": 0.9, "run": 1.6, "trot": 1.4, "hop": 1.0, "fly": 1.2, "stand": 0.25, "swim": 0.6}
+
+# Rigs whose ground speed is worked out by hand, for feet that ground_travel() can't follow: with toes close together,
+# it mistakes one for the next.
+TRAVEL = {"enfield_monster": round(cf.ENF_HOP), "lake_mazaska_serpent": round(cf.MAZ_STEP / cf.MAZ_DUTY), "momo": 60,
+          "chatawa_monster": 53, "boojum": 58, "derry_fairy": 19.4,
+          "el_reno_chicken_man": round(cf.CHKN_STEP / cf.CHKN_DUTY),
+          "devil_monkey": round(cf.DEVM_STEP / cf.DEVM_DUTY)}
 
 
 def find(name):
@@ -87,7 +94,7 @@ def ground_travel(svgs):
 
 def build(name, prefix, rig, kind, about, review=""):
     svgs = frame_svgs(rig)
-    travel = ground_travel(svgs) if kind in ("walk", "run") else 0
+    travel = TRAVEL.get(name) or (ground_travel(svgs) if kind in ("walk", "run", "trot", "hop") else 0)
     stage = "".join(f'<g class="fn" data-i="{i}"{"" if i == 0 else " hidden"}>{s}</g>' for i, s in enumerate(svgs))
     strip = "".join(
         f'<button class="cell" data-i="{i}" aria-label="Frame {i + 1}"><svg viewBox="0 0 100 100">{s}</svg><span>{i + 1}</span></button>'

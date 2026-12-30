@@ -16,6 +16,21 @@ internal const val PRINTS_PADDED = "padded"
 /** Narrow, oval dog prints: four toes round a pad, with claw marks ahead of them. A coyote's. */
 internal const val PRINTS_CANINE = "canine"
 
+/** Dog-like, but broader and with six toe pads: the Enfield Monster. */
+internal const val PRINTS_SIX_TOED = "six-toed"
+
+/** A long foot with a wide heel and three thick, round toes: Momo. */
+internal const val PRINTS_THREE_TOED = "three-toed"
+
+/** Small, round and flat, with no toes at all: the Derry Fairy. */
+internal const val PRINTS_TOELESS = "toeless"
+
+/** The print of a broad hand, four fingers and a crooked thumb, set down flat: the El Reno Chicken Man. */
+internal const val PRINTS_HAND = "hand"
+
+/** A long, narrow foot like a kangaroo's, with three clawed toes: the Devil Monkey. */
+internal const val PRINTS_LONG_FOOTED = "long-footed"
+
 /** A big bird's: three long toes forward from a narrow heel. A crane's. */
 internal const val PRINTS_BIRD = "bird"
 
@@ -32,6 +47,9 @@ internal const val CALL_KNOCK = "knock"
 
 /** Soft, broken sobbing, like someone crying: the Squonk. */
 internal const val CALL_WEEP = "weep"
+
+/** A great, wild laugh that runs down as it goes: the Lake Kampeska Monster. */
+internal const val CALL_LAUGH = "laugh"
 
 /** A short, gruff bark from down low, like a small dog's: the barking spider. */
 internal const val CALL_BARK = "bark"
@@ -67,6 +85,30 @@ internal const val SKETCH_TURTLE = "turtle"
 /** A small, lumpy figure on two thin legs with a scribbled tuft on top: the Creature of the Cumberlands. */
 internal const val SKETCH_TUFT = "tuft"
 
+/** A great scribble of hair on four thin legs, drawn too roughly to say more: the White Thang. */
+internal const val SKETCH_MANE = "mane"
+
+/** A haystack with two feet sticking out of the bottom, drawn too roughly to say more: Momo. */
+internal const val SKETCH_HAYSTACK = "haystack"
+
+/** A small round head with two long ears hanging down past it: the Derry Fairy. */
+internal const val SKETCH_EARS = "ears"
+
+/** A long wiggle with a pair of toothy jaws at one end: the Devils Lake Monster. */
+internal const val SKETCH_JAWS = "jaws"
+
+/** A tall scribble of hair with a jug under one arm: the Boojum. */
+internal const val SKETCH_JUG = "jug"
+
+/** A lump on two short legs, with arms that reach the ground: the Chatawa Monster. */
+internal const val SKETCH_LONG_ARMS = "long-arms"
+
+/** A wedge that's nearly all mouth, with a dot for an eye: the Slide-Rock Bolter. */
+internal const val SKETCH_MOUTH = "mouth"
+
+/** A lump on three stick legs, drawn too roughly to say more: the Enfield Monster. */
+internal const val SKETCH_THREE_LEGS = "three-legs"
+
 /** A man-shaped figure with a dog's head and pointed ears: Dogman. */
 internal const val SKETCH_DOG = "dog"
 
@@ -94,6 +136,9 @@ internal const val SKETCH_MELON = "melon"
 /** A long snake up in the air, its body bent in waves: the Flying Serpent. */
 internal const val SKETCH_SERPENT = "serpent"
 
+/** A fat worm of a thing with a great smile, drawn too roughly to say more: Sinkhole Sam. */
+internal const val SKETCH_WORM = "worm"
+
 /** A man-shaped figure with a pig's ears and a flat, round snout: the Northfield Pigman. */
 internal const val SKETCH_PIG = "pig"
 
@@ -114,6 +159,9 @@ internal const val SAMPLE_SALT = "salt"
 
 /** A stiff, pale thorn with a root like a hair's: the Cactus Cat. */
 internal const val SAMPLE_THORN = "thorn"
+
+/** A few rough, uncut gemstones: the Boojum. */
+internal const val SAMPLE_GEM = "gem"
 
 internal fun traits(prints: String, call: String, cam: String, sketch: String, sample: String) = mapOf(
     ClueType.FOOTPRINTS to prints,

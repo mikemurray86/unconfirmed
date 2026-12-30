@@ -2,8 +2,7 @@
 id: slide-rock-bolter
 name: Slide-Rock Bolter
 states: [CO]
-status: candidate
-fit: strong
+status: added
 ---
 
 # Slide-Rock Bolter
@@ -27,8 +26,9 @@ William T. Cox wrote it up in Fearsome Creatures of the Lumberwoods in 1910. He 
 
 ## Notes for the game
 
-- The clear first pick for Colorado, which has no creature of its own. The squonk, already in the game, comes from the same book.
-- Possible traits: `PRINTS_NONE`, `CALL_NONE`, `CAM_LOW`, `SAMPLE_SLIME` for the skid grease, and a new sketch of a huge mouth with a hooked tail. No other Colorado creature leaves slime.
-- Needs its own rig. Hanging still by its tail could be a "stand" rig, but the slide is a new kind of motion, so ask first.
-- It's whale-sized, so think about the scene: show it hanging on a far ridge, or have the reports be of a small one.
-- It eats tourists, which is the joke. Keep it as a joke, and never send the player towards a steep slope.
+- The squonk, already in the game, comes from the same book.
+- Its own rig in `tools/cryptid_frames.py` (`slide_rock_bolter`), a "stand" rig: it hangs head down on its own crag, as Cox has it for days at a time. The slide is told in the case text and not animated. It would be a new kind of motion, so ask first.
+- Cox gives no size beyond an "immense" head, so the 6 m in the encounter is ours. So is the gray hide.
+- Its sketch clue is `SKETCH_MOUTH`, a wedge that's nearly all mouth. No other Colorado creature leaves slime.
+- It eats tourists, which is the joke. In the cases it only gets a mannequin and a picnic table. Never send the player towards a steep slope.
+- The cases keep away from Rico, Ophir and Lizard Head, which are named in the book.

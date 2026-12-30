@@ -486,7 +486,7 @@ class GameRulesTest {
             local("WV"),
         )
         assertEquals(
-            setOf("Chupacabra", "Bigfoot", "Thunderbird", "Black Panther", "Hoop Snake"),
+            setOf("El Reno Chicken Man", "Chupacabra", "Bigfoot", "Thunderbird", "Black Panther", "Hoop Snake"),
             local("OK"),
         )
         assertEquals(

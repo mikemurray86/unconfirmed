@@ -1977,6 +1977,255 @@ private val CREATURE_OF_THE_CUMBERLANDS = Suspect(
 
 private val TENNESSEE_SUSPECTS = fieldGuide("TN", listOf(CREATURE_OF_THE_CUMBERLANDS), REGIONAL_CREATURES)
 
+/*
+ * Alabama: the White Thang, with Bigfoot, the Chupacabra, the black panther, the hoop snake and the barking
+ * spider. Research notes are in research/cryptids/white-thang.md. It's the only one in the guide drawn as a
+ * scribble of hair. It shares its scream and going low with the panther and the Chupacabra, clawed prints with
+ * the Chupacabra, and hair with the panther and Bigfoot.
+ */
+private val WHITE_THANG = Suspect(
+    "white-thang",
+    "White Thang",
+    "North Alabama's screaming white creature, told of round Etowah, Morgan and Winston counties since the " +
+        "1930s or so. Nobody agrees on its shape, but often it's something between a dog and a big cat, on all " +
+        "fours, with long white hair, red eyes and a bush of hair on the end of its tail. It's far too fast for " +
+        "its size, and leaves big clawed prints. Its scream is like a woman's. It has never hurt anybody.",
+    traits(PRINTS_CLAWED, CALL_SHRILL, CAM_LOW, SKETCH_MANE, SAMPLE_HAIR),
+)
+
+private val ALABAMA_SUSPECTS = fieldGuide("AL", listOf(WHITE_THANG), REGIONAL_CREATURES)
+
+/*
+ * Colorado: the Slide-Rock Bolter, with Bigfoot, the Thunderbird, the Jackalope, the Hidebehind, the
+ * Tommyknocker and the barking spider. Research notes are in research/cryptids/slide-rock-bolter.md. It's the
+ * only one in the guide drawn as a mouth or that leaves slime. It shares leaving no prints and making no sound
+ * with the Hidebehind, and lying low with the Jackalope and the spider.
+ */
+private val SLIDE_ROCK_BOLTER = Suspect(
+    "slide-rock-bolter",
+    "Slide-Rock Bolter",
+    "A beast of the San Juan Mountains, written up by a forester in 1910. It has an immense head, small eyes and " +
+        "a mouth that runs back past its ears. It hangs by its hooked tail from a ridge, low against the rock, " +
+        "and can stay there for days without a move or a sound, watching the gulch for tourists. Then it lets go " +
+        "and slides. It never sets foot to ground, having none, but it drools skid grease all the way down.",
+    traits(PRINTS_NONE, CALL_NONE, CAM_LOW, SKETCH_MOUTH, SAMPLE_SLIME),
+)
+
+private val COLORADO_SUSPECTS = fieldGuide("CO", listOf(SLIDE_ROCK_BOLTER), REGIONAL_CREATURES)
+
+/*
+ * Connecticut: the Glawackus, with Bigfoot, the Atlantic sea serpent, the black panther, the Hidebehind and the
+ * barking spider. Research notes are in research/cryptids/glawackus.md. It's the only one in the guide with
+ * clawed prints or drawn hunched on all fours. It shares its scream, going low and hair with the panther, which
+ * is what plenty of people in 1939 said it was.
+ */
+private val GLAWACKUS = Suspect(
+    "glawackus",
+    "Glawackus",
+    "The terror of Glastonbury in January 1939. People who saw it called it part bear, part panther and part lion, " +
+        "and one paper said it looked like a dog but somewhat like a cat. It's dark and shaggy, with a cat's " +
+        "face, a hunched back and a long bushy tail, and goes on all fours. It leaves big clawed tracks and gives " +
+        "blood-curdling yells at night.",
+    traits(PRINTS_CLAWED, CALL_SHRILL, CAM_LOW, SKETCH_HUNCHED, SAMPLE_HAIR),
+)
+
+private val CONNECTICUT_SUSPECTS = fieldGuide("CT", listOf(GLAWACKUS), REGIONAL_CREATURES)
+
+/*
+ * Delaware: the Selbyville Swamp Monster, with the regional creatures. Research notes are in
+ * research/cryptids/selbyville-swamp-monster.md. It shares its heavy prints, upright walk and hair with Bigfoot, which
+ * is what most later sightings made of it. Its scream and its stoop are what tell them apart.
+ */
+private val SELBYVILLE_SWAMP_MONSTER = Suspect(
+    "selbyville-swamp-monster",
+    "Selbyville Swamp Monster",
+    "Heard screaming in the Great Cypress Swamp since at least the 1920s, and followed two hunters out of it. It's " +
+        "big, hairy and stooped, and walks on two legs. In 1964 a local man played it for the newspaper in his " +
+        "aunt's raccoon coat, a mask and a spiked club. He gave it up that year. Somebody still seems to be wearing the coat.",
+    traits(PRINTS_DEEP, CALL_SHRILL, CAM_UPRIGHT, SKETCH_HUNCHED, SAMPLE_HAIR),
+)
+
+private val DELAWARE_SUSPECTS = fieldGuide("DE", listOf(SELBYVILLE_SWAMP_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * Illinois: the Enfield Monster, with the regional creatures. Research notes are in
+ * research/cryptids/enfield-monster.md. Its six-toed prints and its three legs are its own. It shares a scream with the winged ones and the panther, and
+ * eyeshine with Dogman and the goblins.
+ */
+private val ENFIELD_MONSTER = Suspect(
+    "enfield-monster",
+    "Enfield Monster",
+    "It scratched at a front door in Enfield in April 1973. It was gray and four and a half feet tall, with a short " +
+        "body, two little arms, two pink eyes as big as flashlights, and three legs. It went off in jumps that " +
+        "covered fifty feet in three. It leaves prints like a dog's with six toes, and has been recorded crying out in the night.",
+    traits(PRINTS_SIX_TOED, CALL_SHRILL, CAM_GLOW, SKETCH_THREE_LEGS, SAMPLE_NOTHING),
+)
+
+private val ILLINOIS_SUSPECTS = fieldGuide("IL", listOf(ENFIELD_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * Kansas: Sinkhole Sam, with the regional creatures. Research notes are in research/cryptids/sinkhole-sam.md.
+ * Sam is the only one in the guide that splashes, and the only worm. The hoop snake leaves no prints
+ * either, and shows as something long and low. No report mentions slime, or anything else left behind.
+ */
+private val SINKHOLE_SAM = Suspect(
+    "sinkhole-sam",
+    "Sinkhole Sam",
+    "A great fat worm that turned up in a sinkhole pond outside Inman in 1952. It's fifteen feet long or more and as " +
+        "big around as a tire, with a long fin, a fluted tail and a wide grin. It never leaves the water, so there " +
+        "are no tracks. There's only a splash and a long, low back going by, and it has never left so much as a scale.",
+    traits(PRINTS_NONE, CALL_SPLASH, CAM_LOW, SKETCH_WORM, SAMPLE_NOTHING),
+)
+
+private val KANSAS_SUSPECTS = fieldGuide("KS", listOf(SINKHOLE_SAM), REGIONAL_CREATURES)
+
+/*
+ * Minnesota: the Lake Mazaska Serpent, with the regional creatures. Research notes are in
+ * research/cryptids/lake-mazaska-serpent.md. It's the only one in the guide with a splash or horns. It
+ * shares clawed prints with Dogman, an upright shape on camera with Bigfoot, and scales with the hoop snake.
+ */
+private val LAKE_MAZASKA_SERPENT = Suspect(
+    "lake-mazaska-serpent",
+    "Lake Mazaska Serpent",
+    "The pride of Shieldsville, in the papers from 1875. Most people saw something thirty feet long go by in the " +
+        "water. In 1886 it was said to have got up on its hind feet and walked out into the road, with two straight " +
+        "horns, a great many teeth and its tail over its shoulder. A splash, clawed prints up the bank, and bright scales.",
+    traits(PRINTS_CLAWED, CALL_SPLASH, CAM_UPRIGHT, SKETCH_HORNED, SAMPLE_SCALE),
+)
+
+private val MINNESOTA_SUSPECTS = fieldGuide("MN", listOf(LAKE_MAZASKA_SERPENT), REGIONAL_CREATURES)
+
+/*
+ * Missouri: Momo, with the regional creatures. Research notes are in research/cryptids/momo.md. It's the only one
+ * in the guide with three toes or drawn as a haystack. It shares an upright shape on camera and hair with Bigfoot,
+ * but Bigfoot has five toes, howls, and has a face.
+ */
+private val MOMO = Suspect(
+    "momo",
+    "Momo",
+    "The Missouri Monster, seen round the river town of Louisiana in July 1972. Seven feet tall and upright, with a " +
+        "head like a pumpkin, no neck, and black hair hanging right over its face. It left deep, three-toed prints, " +
+        "and a low roar that climbed to a shrill whistle. Above all, people remembered the smell.",
+    traits(PRINTS_THREE_TOED, CALL_SHRILL, CAM_UPRIGHT, SKETCH_HAYSTACK, SAMPLE_HAIR),
+)
+
+private val MISSOURI_SUSPECTS = fieldGuide("MO", listOf(MOMO), REGIONAL_CREATURES)
+
+/*
+ * Mississippi: the Chatawa Monster, with the regional creatures. Research notes are in
+ * research/cryptids/chatawa-monster.md. Only its sketch is its own. It shares clawed prints and a scream with the
+ * Chupacabra, and an upright shape on camera and hair with Bigfoot.
+ */
+private val CHATAWA_MONSTER = Suspect(
+    "chatawa-monster",
+    "Chatawa Monster",
+    "An ape that got out of its iron cage when a circus train left the rails in the Tangipahoa River swamps. Seven " +
+        "feet tall, upright and shaggy, with arms that hang down lower than a man's. It screams at night, and has " +
+        "been blamed for clawed trees, missing chickens and hair on the fence.",
+    traits(PRINTS_CLAWED, CALL_SHRILL, CAM_UPRIGHT, SKETCH_LONG_ARMS, SAMPLE_HAIR),
+)
+
+private val MISSISSIPPI_SUSPECTS = fieldGuide("MS", listOf(CHATAWA_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * North Carolina: the Boojum, with the regional creatures. Research notes are in research/cryptids/boojum.md. Its
+ * prints, call and shape on camera are Bigfoot's too. The stones and the jug are what tell them apart.
+ */
+private val BOOJUM = Suspect(
+    "boojum",
+    "Boojum",
+    "Not quite a man and not quite an animal, from the Balsam Mountains. Eight feet tall and covered in shaggy gray " +
+        "hair, but with a sad, human face. It digs up rubies and emeralds, and hides them in old liquor jugs. Hikers " +
+        "hear it moaning deep in the woods, or calling across the hills like an owl with something wrong.",
+    traits(PRINTS_DEEP, CALL_HOWL, CAM_UPRIGHT, SKETCH_JUG, SAMPLE_GEM),
+)
+
+private val NORTH_CAROLINA_SUSPECTS = fieldGuide("NC", listOf(BOOJUM), REGIONAL_CREATURES)
+
+/*
+ * North Dakota: the Devils Lake Monster, with the regional creatures. Research notes are in
+ * research/cryptids/devils-lake-monster.md. It's the one in the newspapers. The lake is sacred to the Dakota, and their
+ * own tradition about it stays out of the game.
+ */
+private val DEVILS_LAKE_MONSTER = Suspect(
+    "devils-lake-monster",
+    "Devils Lake Monster",
+    "A sea serpent a very long way from any sea. The papers of 1894 gave it an alligator's jaws set with horny " +
+        "growths, glaring red eyes, slimy green scales and ragged fins along its sides. It lashes the water to foam, " +
+        "leaves a shining wake, and has never been known to come ashore. It turns up in summer, when the hotels are " +
+        "open.",
+    traits(PRINTS_NONE, CALL_SPLASH, CAM_LOW, SKETCH_JAWS, SAMPLE_SCALE),
+)
+
+private val NORTH_DAKOTA_SUSPECTS = fieldGuide("ND", listOf(DEVILS_LAKE_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * New Hampshire: the Derry Fairy, with the regional creatures. Research notes are in research/cryptids/derry-fairy.md.
+ * Its toeless prints and its ears are its own. It shares its scream with the black panther, and leaving nothing behind
+ * with the Hidebehind.
+ */
+private val DERRY_FAIRY = Suspect(
+    "derry-fairy",
+    "Derry Fairy",
+    "Met by a man cutting Christmas trees in the woods of Derry, in December 1956. Two feet tall and bright green, " +
+        "with skin as wrinkled as an elephant's, a big domed head and ears that hang down like a basset hound's. It " +
+        "stands upright on stumpy legs with no toes. It stared at him for twenty minutes. When he tried to grab it, " +
+        "it screamed.",
+    traits(PRINTS_TOELESS, CALL_SHRILL, CAM_UPRIGHT, SKETCH_EARS, SAMPLE_NOTHING),
+)
+
+private val NEW_HAMPSHIRE_SUSPECTS = fieldGuide("NH", listOf(DERRY_FAIRY), REGIONAL_CREATURES)
+
+/*
+ * Oklahoma: the El Reno Chicken Man, with the creatures that range over the state. Research notes are in
+ * research/cryptids/el-reno-chicken-man.md. It's the only one that leaves handprints. People hear the name and look for
+ * a giant chicken, so its feather is there to be misread: it's the hen's.
+ */
+private val EL_RENO_CHICKEN_MAN = Suspect(
+    "el-reno-chicken-man",
+    "El Reno Chicken Man",
+    "In December 1970 something tore the door off a chicken coop near El Reno and left with several hens. On the " +
+        "door was a handprint, seven inches by five, with a crooked thumb. The zoo called it a primate's, and " +
+        "thought it went on all fours. Not a chicken, then, but after one. Nobody saw it or heard it, and any " +
+        "feathers are its dinner's.",
+    traits(PRINTS_HAND, CALL_NONE, CAM_LOW, SKETCH_HUNCHED, SAMPLE_FEATHER),
+)
+
+private val OKLAHOMA_SUSPECTS = fieldGuide("OK", listOf(EL_RENO_CHICKEN_MAN), REGIONAL_CREATURES)
+
+/*
+ * South Dakota: the Lake Kampeska Monster, with the creatures that range over the state. Research notes are in
+ * research/cryptids/lake-kampeska-monster.md. It's the only one that laughs.
+ */
+private val LAKE_KAMPESKA_MONSTER = Suspect(
+    "lake-kampeska-monster",
+    "Lake Kampeska Monster",
+    "Reported from the lake at Watertown in 1886 by men building a steamer, and then by four businessmen. In 1888 it " +
+        "broke up a picnic. A scaly thing like a lizard, with a crested head as big as a yearling calf and a fluked " +
+        "tail. It opened its jaws and let out a most unearthly laugh. It keeps to the water, and sheds a scale now " +
+        "and then.",
+    traits(PRINTS_NONE, CALL_LAUGH, CAM_LOW, SKETCH_HUMPS, SAMPLE_SCALE),
+)
+
+private val SOUTH_DAKOTA_SUSPECTS = fieldGuide("SD", listOf(LAKE_KAMPESKA_MONSTER), REGIONAL_CREATURES)
+
+/*
+ * Virginia: the Devil Monkey, with the creatures that range over the state. Research notes are in
+ * research/cryptids/devil-monkey.md. It's the only one with long-footed prints. The black panther has its scream, its
+ * low shape and its hair, so those three clues can't tell them apart.
+ */
+private val DEVIL_MONKEY = Suspect(
+    "devil-monkey",
+    "Devil Monkey",
+    "Reported from the mountains around Saltville since 1959. Shaggy and taffy-colored, with a white blaze down its " +
+        "throat and belly, a long muzzle and small pointed ears. It goes on all fours, head low, on great hind legs " +
+        "with long clawed feet like a kangaroo's. It has a terrible scream and a worse temper, and leaves hair on " +
+        "whatever it's been fighting with.",
+    traits(PRINTS_LONG_FOOTED, CALL_SHRILL, CAM_LOW, SKETCH_HUNCHED, SAMPLE_HAIR),
+)
+
+private val VIRGINIA_SUSPECTS = fieldGuide("VA", listOf(DEVIL_MONKEY), REGIONAL_CREATURES)
+
 /* Ohio: the Loveland Frog, with Bigfoot, the Thunderbird, South Bay Bessie, Dogman, the black panther and the hoop snake. */
 private val LOVELAND_FROG = Suspect(
     "loveland-frog",
@@ -2358,6 +2607,21 @@ val FIELD_GUIDES: Map<String, List<Suspect>> = allFieldGuides(
         "WI" to WISCONSIN_SUSPECTS,
         "IN" to INDIANA_SUSPECTS,
         "TN" to TENNESSEE_SUSPECTS,
+        "AL" to ALABAMA_SUSPECTS,
+        "CO" to COLORADO_SUSPECTS,
+        "CT" to CONNECTICUT_SUSPECTS,
+        "DE" to DELAWARE_SUSPECTS,
+        "IL" to ILLINOIS_SUSPECTS,
+        "KS" to KANSAS_SUSPECTS,
+        "MN" to MINNESOTA_SUSPECTS,
+        "MO" to MISSOURI_SUSPECTS,
+        "MS" to MISSISSIPPI_SUSPECTS,
+        "NC" to NORTH_CAROLINA_SUSPECTS,
+        "ND" to NORTH_DAKOTA_SUSPECTS,
+        "NH" to NEW_HAMPSHIRE_SUSPECTS,
+        "OK" to OKLAHOMA_SUSPECTS,
+        "SD" to SOUTH_DAKOTA_SUSPECTS,
+        "VA" to VIRGINIA_SUSPECTS,
         "IA" to IOWA_SUSPECTS,
         "NE" to NEBRASKA_SUSPECTS,
         "UT" to UTAH_SUSPECTS,
@@ -7998,6 +8262,1792 @@ private val THE_LEAF_BLOWER = CaseDefinition(
     solvedNote = "Up eight feet and down on the same spot, just as the Knoxville Gazette had it.",
 )
 
+private val UNDER_THE_PORCH = CaseDefinition(
+    id = "under-the-porch",
+    state = "AL",
+    scene = Scene.PASTURE,
+    place = "A farmhouse outside Cullman",
+    headlines = listOf(
+        "Seven Coonhounds Refuse to Come Out",
+        "\"These Dogs Have Treed Bears\"",
+        "Something Screamed Down by the Creek",
+        "Owner Now Sleeping With Seven Hounds",
+        "Prize Pack Retires to Under the Porch",
+    ),
+    teasers = listOf(
+        "A pack of seven coonhounds went under a porch on Tuesday night. They're still there.",
+        "Whatever screamed did it once, from the creek. Then it did it again from the barn.",
+        "The barn is a quarter mile from the creek. It took about as long as it takes to say so.",
+        "The owner has been passing biscuits through the steps.",
+        "Two of the dogs have ribbons for bravery.",
+    ),
+    lead = "A man outside Cullman keeps seven coonhounds that aren't afraid of anything. On Tuesday night " +
+        "something screamed down by the creek, then screamed again behind the barn, a quarter mile off, before " +
+        "he'd got his boots on. All seven dogs went under the porch, and biscuits haven't moved them.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground by the creek: big, broad prints with claw marks ahead of the toes. The next set is " +
+                "a very long way from the first.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The owner's doorbell camera, sound only. A high scream, like a woman's. Then seven dogs going down " +
+                "a set of steps at once.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the feed bin caught something big going by low, on all fours, and already leaving the " +
+                "picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The owner's mother saw it from the kitchen. Her drawing is a great scribble of hair with four legs " +
+                "under it.",
+            Witness(WitnessFigure.GRANDMOTHER, "The owner's mother"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Snagged on the barbed wire behind the barn: a hank of long, coarse hair. None of the hounds has any " +
+                "that long.",
+        ),
+    ),
+    suspects = ALABAMA_SUSPECTS,
+    answerId = WHITE_THANG.id,
+    solvedNote = "One scream, a lot of hair, and gone before the boots were on. The White Thang never did hurt " +
+        "anybody. Try telling the dogs.",
+)
+
+private val THE_BEST_NAP_IN_YEARS = CaseDefinition(
+    id = "the-best-nap-in-years",
+    state = "AL",
+    scene = Scene.TIMBER,
+    place = "The woods near Oneonta",
+    headlines = listOf(
+        "Turkey Hunter Wakes Up With Company",
+        "\"I Thought It Was My Brother-in-Law\"",
+        "Something Slept Beside Him All Afternoon",
+        "Hunter Reports Best Nap in Years, With Reservations",
+        "The Leaves Were Still Warm",
+    ),
+    teasers = listOf(
+        "A turkey hunter sat down against an oak, shut his eyes, and woke up leaning on something.",
+        "It was warm, it was breathing, and it was a good deal bigger than he was.",
+        "He kept his eyes shut and counted to a hundred. It got up at sixty.",
+        "There's a hollow pressed in the leaves next to where he sat, as long as a sofa.",
+        "He didn't get a turkey.",
+    ),
+    lead = "A turkey hunter near Oneonta sat down against an oak and nodded off. He woke up leaning on something " +
+        "warm that was breathing slowly. He kept his eyes shut and counted. At sixty it got up, stretched and " +
+        "left, and a minute later something screamed on the next ridge. He'd like to know who he was sleeping next to.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the bare dirt between the roots: a pair of wide prints, side by side, with the claws stretched " +
+                "right out in front.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "He'd left a recorder running for turkeys. Two sets of snoring. One stops. Then, from far off, a long, " +
+                "high scream.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the next tree shows his boots, and past them something long and low, walking off on four " +
+                "legs.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "He opened one eye, once. His drawing is a big mess of hair going away on four thin legs.",
+            Witness(WitnessFigure.HUNTER, "The turkey hunter"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "All down the left sleeve of his jacket: long, coarse hairs, enough to stuff a cushion.",
+        ),
+    ),
+    suspects = ALABAMA_SUSPECTS,
+    answerId = WHITE_THANG.id,
+    solvedNote = "They tell the same story in Winston County: a man fell asleep against a tree, and the White Thang " +
+        "lay down beside him. It didn't hurt him, either.",
+)
+
+private val THE_DUMMY_TOURIST = CaseDefinition(
+    id = "the-dummy-tourist",
+    state = "CO",
+    scene = Scene.RIDGE,
+    place = "A gift shop outside Silverton",
+    headlines = listOf(
+        "Shop's Dummy Tourist Is Missing",
+        "Mannequin Taken, Fudge Untouched",
+        "\"He Never Did Anybody Any Harm\"",
+        "Plastic Visitor Vanishes From Parking Lot",
+        "Owner Offers Reward for a Man in Plaid Shorts",
+    ),
+    teasers = listOf(
+        "The mannequin stood outside the shop for eleven summers, in plaid shorts, with a camera and a map.",
+        "The bench he was leaning on is gone too.",
+        "Whoever took him left the till, the fudge and the good binoculars.",
+        "There's a smooth stripe down the parking lot, and the gravel in it is shiny.",
+        "Live tourists are asked to stop standing in his spot for photos.",
+    ),
+    lead = "For eleven summers a mannequin in plaid shorts stood outside a gift shop near Silverton, holding a map " +
+        "and looking lost. On Sunday night he went, bench and all. Nothing was stolen from the shop. A smooth stripe " +
+        "runs across the parking lot where he stood, straight as a ruler, and it's slippery.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Not one footprint in the gravel, coming or going. Only the stripe, as smooth as if somebody had " +
+                "ironed it.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The shop's alarm records sound. Crickets, a creak from the bench, and then no bench. Nothing calls or " +
+                "growls. The crickets don't come back.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The parking lot camera has one frame of it: something big lying low along the ground, going out of the " +
+                "bottom of the picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The shop owner looked out at the wrong moment. Her drawing is nearly all mouth, with a dot for an eye.",
+            Witness(WitnessFigure.WOMAN, "The shop owner"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Scraped off the gravel: a thick, clear slime, as slick as axle grease. It took two days to get it " +
+                "off the spatula.",
+        ),
+    ),
+    suspects = COLORADO_SUSPECTS,
+    answerId = SLIDE_ROCK_BOLTER.id,
+    solvedNote = "In 1910 a ranger was said to have put out a dummy tourist for the Slide-Rock Bolter, packed with " +
+        "explosives. This one was only full of sawdust. It may be disappointed.",
+)
+
+private val AVALANCHE_IN_AUGUST = CaseDefinition(
+    id = "avalanche-in-august",
+    state = "CO",
+    scene = Scene.TIMBER,
+    place = "A campground near Lake City",
+    headlines = listOf(
+        "Avalanche Reported, No Snow Involved",
+        "Something Mowed Down the Spruces in One Go",
+        "\"It Went Down This Side and Up the Other\"",
+        "New Clearing Appears Overnight",
+        "Campground Gains a View",
+    ),
+    teasers = listOf(
+        "Campers woke to find a lane through the spruces, sixty feet wide and as straight as a street.",
+        "All the trees are lying the same way, and every one of them is greasy.",
+        "The lane runs down one side of the gulch and carries on up the other.",
+        "It missed the campground by about the length of a picnic table. It took the picnic table.",
+        "The county road crew says it wasn't them, but they'd like to know how it was done.",
+    ),
+    lead = "Campers near Lake City woke to a new view. A lane as wide as a street had been mown through the spruces " +
+        "overnight, down one side of the gulch and up the other, with every tree laid flat the same way. One picnic " +
+        "table is missing, along with somebody's guidebook.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "No tracks anywhere in the lane. The dirt between the stumps has been pressed flat and polished, and " +
+                "nothing has walked on it.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A camper recorded the creek to help her sleep. No roar, no cry, no voice of any kind. Just a long, soft " +
+                "rush going by, and then the creek again.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A wildlife camera, found under a spruce. The last thing it took is a dark shape pressed low to the " +
+                "slope, much too wide for the frame.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A boy who'd got up for a drink of water drew what he saw go by: an enormous mouth, and not much else.",
+            Witness(WitnessFigure.BOY, "The boy who got up for a drink"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "All down the flattened trunks: a clear, sticky slime that smells of old bacon. The squirrels are " +
+                "sliding off it.",
+        ),
+    ),
+    suspects = COLORADO_SUSPECTS,
+    answerId = SLIDE_ROCK_BOLTER.id,
+    solvedNote = "Down one side, up the other, and grease all the way. The book of 1910 says whole draws of spruce " +
+        "have gone like that.",
+)
+
+private val GOATS_ON_THE_ROOF = CaseDefinition(
+    id = "goats-on-the-roof",
+    state = "CT",
+    scene = Scene.PASTURE,
+    place = "A goat farm near Colchester",
+    headlines = listOf(
+        "Eleven Goats on Barn Roof, Refuse to Come Down",
+        "\"They Know Something\"",
+        "Night Yells Upset Dairy Herd",
+        "Farmer Milks on a Ladder",
+        "Goat Farm Asks: What Was That?",
+    ),
+    teasers = listOf(
+        "The goats went up on Friday night. Nobody knew they could.",
+        "Something yelled in the back field, and the whole herd was on the roof before it had finished.",
+        "The farmer, his wife and his brother all saw it. They've described three different animals.",
+        "The fence is bent in, not out.",
+        "The cheese has been excellent, the farmer says, but he'd like his ladder back.",
+    ),
+    lead = "On Friday night something yelled in the back field of a goat farm near Colchester, and eleven goats went " +
+        "up on the barn roof. They haven't come down. The farmer, his wife and his brother all got a look at it by " +
+        "flashlight, and they aren't speaking, because each of them saw a different animal.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "By the bent fence: broad, heavy prints with a row of claw marks in front. The farmer's own dog has " +
+                "looked at them and gone home.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The baby monitor in the kidding pen. A long, high yell that goes up at the end, and then a great many " +
+                "hooves on sheet metal.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the gate has it going by with its head down: something heavy, low to the ground, on all " +
+                "fours.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The brother's drawing: a hunched thing on four legs with its shoulders up. The other two say that's not " +
+                "it at all, except for the hunch and the legs.",
+            Witness(WitnessFigure.FARMER, "The farmer's brother"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "In the bent wire: a tuft of coarse, dark hair. It isn't goat. The goats have been asked.",
+        ),
+    ),
+    suspects = CONNECTICUT_SUSPECTS,
+    answerId = GLAWACKUS.id,
+    solvedNote = "A bear, a panther or a lion? In 1939 nobody could agree either, and they called it the Glawackus.",
+)
+
+private val FORTY_SEARCHERS = CaseDefinition(
+    id = "forty-searchers",
+    state = "CT",
+    scene = Scene.TIMBER,
+    place = "The woods behind Hebron",
+    headlines = listOf(
+        "Forty Searchers Find Each Other",
+        "Hunt for Mystery Beast Ends in Cocoa",
+        "\"It Was Behind Us the Whole Time\"",
+        "Search Party Followed Home",
+        "Volunteers Out All Night, Beast Out Longer",
+    ),
+    teasers = listOf(
+        "Forty volunteers went into the woods in a line. They came out in a circle.",
+        "Two trained hounds picked up the scent, thought about it, and got back in the truck.",
+        "In the morning there was one set of tracks on top of everybody else's.",
+        "It ate the sandwiches.",
+        "A second search is planned, with more sandwiches.",
+    ),
+    lead = "Something has been yelling in the woods behind Hebron, so on Saturday forty people with flashlights went " +
+        "to look for it. They found each other, several times. When it got light they saw that something had been " +
+        "walking along behind them all night, and it had stopped by the truck and eaten the sandwiches.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "On top of eighty boot prints: one line of big, wide paw marks, each with its claws out, keeping about " +
+                "ten feet behind the last person.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Somebody left a walkie-talkie switched on. \"Did you hear that?\" Then a high, blood-curdling yell, and " +
+                "then forty people saying they did.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "Thirty-nine pictures of searchers going past, and a fortieth of something low and heavy on four legs, " +
+                "bringing up the rear.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The last person in the line looked round, once. She's drawn a big, hunched shape on all fours, with its " +
+                "head down.",
+            Witness(WitnessFigure.WOMAN, "The last person in the line"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the sandwich wrapper with mustard: a few long, dark, wiry hairs.",
+        ),
+    ),
+    suspects = CONNECTICUT_SUSPECTS,
+    answerId = GLAWACKUS.id,
+    solvedNote = "Two hundred people went out after the Glawackus in 1939, with hounds, and none of them caught it " +
+        "either.",
+)
+
+private val ELEVEN_EXTRA_CHICKENS = CaseDefinition(
+    id = "eleven-extra-chickens",
+    state = "DE",
+    scene = Scene.PASTURE,
+    place = "A chicken farm near Millsboro",
+    headlines = listOf(
+        "Thief Leaves Eleven Chickens",
+        "\"These Aren't Ours\"",
+        "Farm Broken Into, Comes Out Ahead",
+        "Hens Returned, Reason Unknown",
+        "Police Seek Whoever Isn't Missing Any Chickens",
+    ),
+    teasers = listOf(
+        "The farm had 4,000 chickens on Monday. On Tuesday it had 4,011.",
+        "The gate was opened, the chickens were put inside, and the gate was shut again.",
+        "Whatever it was screamed first, so they'd know.",
+        "The new hens are in good health and won't say where they've been.",
+        "The farmer has asked it to stop, or at least to bring feed.",
+    ),
+    lead = "Somebody has been breaking into a chicken farm near Millsboro and leaving chickens. It's eleven so far. " +
+        "Each time there's a terrible scream from the tree line, then the latch goes, and in the morning there's one " +
+        "more hen than there ought to be. Nobody for miles is missing any.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "By the gate: big, bare footprints, sunk deep in the mud. They're deeper on the way in, with the chicken.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The henhouse alarm picked it up: one long, high scream, a pause, and a latch being closed very gently.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The gate camera shows something tall going by on two legs, with a hen under its arm. The hen looks calm.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The farmer's drawing, done on a feed bill: a great stooped thing, all back and shoulders, with its head " +
+                "hung forward.",
+            Witness(WitnessFigure.FARMER, "The farmer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the latch: a pinch of coarse hair. It smells of smoke and wet ground.",
+        ),
+    ),
+    suspects = DELAWARE_SUSPECTS,
+    answerId = SELBYVILLE_SWAMP_MONSTER.id,
+    solvedNote = "In 1964 people drove out to see the Swamp Monster and threw it chickens. It seems it has been " +
+        "meaning to give them back.",
+)
+
+private val CONES_IN_THE_CYPRESS = CaseDefinition(
+    id = "cones-in-the-cypress",
+    state = "DE",
+    scene = Scene.PINE_BARRENS,
+    place = "A road crew's yard near Gumboro",
+    headlines = listOf(
+        "Sixty Traffic Cones Found Up Trees",
+        "Road Crew Asks for Day Shift",
+        "\"It Screamed, and We Went Home\"",
+        "Resurfacing Delayed by Noises",
+        "Cones Put Back, Taken Again",
+    ),
+    teasers = listOf(
+        "Every night the crew locks up sixty cones. Every morning they're in the cypresses.",
+        "They've been stacked by size, which the foreman says is more than his crew ever does.",
+        "Something screams at nine o'clock, so the crew has started knocking off at ten to.",
+        "The road roller has been moved a foot to the left. Nobody knows how.",
+        "The county has offered to buy it a high-visibility vest.",
+    ),
+    lead = "A road crew near Gumboro keeps losing its traffic cones. They're locked in the yard at night, something " +
+        "screams from the wet woods behind it, and in the morning all sixty are up in the cypress trees in neat " +
+        "stacks. The foreman wants to know who's doing it, and whether they'd like a job.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Across a patch of fresh asphalt: a line of huge bare footprints, pressed in deep. The crew has had to " +
+                "do that bit again.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The night watchman's phone: frogs, then a high scream that goes on much too long, then no frogs.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "One frame from the yard camera. Something is walking off upright, on two legs, with a stack of cones as " +
+                "tall as it is.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The foreman drew it on the back of a work order: a big hunched shape, bent over as if the ceiling were " +
+                "low. There wasn't a ceiling.",
+            Witness(WitnessFigure.FARMER, "The foreman"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the tar on one cone: long, coarse hairs, matted together. The lab has asked for the cone back too.",
+        ),
+    ),
+    suspects = DELAWARE_SUSPECTS,
+    answerId = SELBYVILLE_SWAMP_MONSTER.id,
+    solvedNote = "The man in the raccoon coat hung it up in 1964. The Swamp Monster was there before him, and it's " +
+        "still at work.",
+)
+
+private val UNOFFICIAL_STATE_RECORD = CaseDefinition(
+    id = "unofficial-state-record",
+    state = "IL",
+    scene = Scene.PASTURE,
+    place = "A high school track near Fairfield",
+    headlines = listOf(
+        "Triple Jump Record Falls Overnight",
+        "Nobody Entered, Somebody Won",
+        "\"We'd Like It to Try Out\"",
+        "Fifty Feet, No Name Given",
+        "Coach Asks Sand Pit Intruder to Come Forward",
+    ),
+    teasers = listOf(
+        "The sand was raked on Thursday evening. By Friday morning somebody had jumped fifty feet into it.",
+        "The coach has measured it four times and sat down twice.",
+        "The night custodian heard a yell, a thump, a thump and a thump.",
+        "It can't be a record, the league says, without a birth certificate.",
+        "The hurdles were all still standing. Something had gone over the lot.",
+    ),
+    lead = "Somebody got onto the track of a high school near Fairfield in the night and did fifty feet in the " +
+        "triple jump. That would win the state meet. There was no meet. The coach isn't angry. The coach would like " +
+        "to know what year it's in, and whether it has a physical on file.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the raked sand: prints a good deal like a dog's, only broader. The coach counted the toes, and then " +
+                "had the team count them. Six.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The scoreboard microphone had been left on. One thin, high shriek goes out over the empty bleachers, " +
+                "and then there's a thump.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera over the equipment shed got two great round eyes, shining, about as high as a hurdle. In the " +
+                "next picture they're twice as high.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The custodian's drawing: a lump with three legs. The coach asked if one was a tail. The custodian has " +
+                "underlined all three.",
+            Witness(WitnessFigure.GRANDFATHER, "The night custodian"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The whole pit put through a sieve. Sand, a hair tie and a 1988 penny. Whatever jumped left nothing of itself.",
+        ),
+    ),
+    suspects = ILLINOIS_SUSPECTS,
+    answerId = ENFIELD_MONSTER.id,
+    solvedNote = "Fifty feet in three jumps is just what it did in 1973. The Enfield Monster has kept in shape.",
+)
+
+private val SCRATCHING_AT_THE_DOOR = CaseDefinition(
+    id = "scratching-at-the-door",
+    state = "IL",
+    scene = Scene.RIVER_TOWN,
+    place = "A quiet street in Carmi",
+    headlines = listOf(
+        "Whole Street Kept Up by Scratching",
+        "It Wants In",
+        "Somebody at the Door, Nobody at the Door",
+        "Dogs Decline to Investigate",
+        "Residents Asked Not to Answer",
+    ),
+    teasers = listOf(
+        "It starts at number 2 at ten o'clock and does every front door on the street.",
+        "It scratches low down, waits, and moves on. It's very patient.",
+        "Eleven dogs live on the street. On Tuesday all eleven were under the same bed.",
+        "One household has put out a second doormat.",
+        "The mail carrier says it isn't the mail carrier.",
+    ),
+    lead = "Every night at ten, something scratches at the front doors of a quiet street in Carmi, one after " +
+        "another, down one side and up the other. When people look out it's gone, a long way, very fast. It hasn't " +
+        "done any harm. It just seems to be looking for somebody.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the flower bed by number 9: prints like a big dog's, until you count the toes. There are six on every foot.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From a doorbell: scratching, a pause, more scratching. Somebody inside says \"Who is it?\" and it shrieks.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The doorbell camera at number 14 is all glare. Two big round eyes are shining straight into it.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the boy at number 9, who looked through the mail slot. It's mostly legs, as that was the view. " +
+                "He drew three.",
+            Witness(WitnessFigure.BOY, "The boy at number 9"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "All fourteen doors dusted and swabbed. Long scratches in the paint, and nothing in them. Not a hair, not a flake.",
+        ),
+    ),
+    suspects = ILLINOIS_SUSPECTS,
+    answerId = ENFIELD_MONSTER.id,
+    solvedNote = "It scratched at a door in 1973 and was shot at for it. The Enfield Monster still seems to think " +
+        "somebody will ask it in.",
+)
+
+private val PADDLE_BOAT_AGROUND = CaseDefinition(
+    id = "paddle-boat-aground",
+    state = "KS",
+    scene = Scene.LAKE_SHORE,
+    place = "A city pond near Newton",
+    headlines = listOf(
+        "Paddle Boat Runs Aground, Ground Leaves",
+        "Swan No. 4 Beached in Middle of Pond",
+        "Couple Stranded on Something for Six Minutes",
+        "City Says Pond Has No Sandbar",
+        "\"Then It Went Out From Under Us\"",
+    ),
+    teasers = listOf(
+        "The pond is nine feet deep where the swan boat ran aground. The city has checked.",
+        "They had paid for half an hour and would like six minutes back.",
+        "The boat was stuck fast, and then, very gently, it was put down.",
+        "The ducks have asked for the other pond.",
+        "The rental stand has added a line to the form.",
+    ),
+    lead = "A swan-shaped paddle boat ran aground on Saturday in the middle of a city pond near Newton. The pond is " +
+        "nine feet deep there. The couple aboard sat high and dry for six minutes, and then whatever they were on " +
+        "swam away. The city says there's no sandbar. It has been out in Swan No. 2 to look.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The whole bank walked, a full lap. Duck, duck, goose, and one lost sandal. Nothing big went in or came out.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From a phone on the boat: \"Are you pedaling?\" \"I'm pedaling.\" Then one enormous, slow splash, and " +
+                "nobody says anything.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the rental stand shows the swan sitting a foot too high. There's something long and low " +
+                "under it, and it sticks out at both ends.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of the rental form: a fat worm with a big smile. Under \"Damage to boat\" they've put " +
+                "\"none, it was very careful\".",
+            Witness(WitnessFigure.WOMAN, "The captain of Swan No. 4"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The bottom of the boat wiped down with a clean cloth. Pond water and old paint. Whatever held it up " +
+                "left nothing on it.",
+        ),
+    ),
+    suspects = KANSAS_SUSPECTS,
+    answerId = SINKHOLE_SAM.id,
+    solvedNote = "As big around as a tire, and as good as a sandbar. Sinkhole Sam seems to have enjoyed the company.",
+)
+
+private val WINDOWS_UP = CaseDefinition(
+    id = "windows-up",
+    state = "KS",
+    scene = Scene.LAKE_SHORE,
+    place = "A fishing pond near Lyons",
+    headlines = listOf(
+        "Fishing Derby Held Entirely From Cars",
+        "Anglers Decline to Get Out",
+        "Forty Cars, Forty Rods, All Windows Up",
+        "Derby Won by Man With Sunroof",
+        "It Took the Salad, Say Organizers",
+    ),
+    teasers = listOf(
+        "They cast through a gap of about an inch.",
+        "First prize went to the only car with a sunroof. There have been complaints.",
+        "It didn't touch the bait. It had the coleslaw.",
+        "The picnic table was four feet from the water. That turned out not to be enough.",
+        "Several people described it as friendly. None of them opened a door.",
+    ),
+    lead = "The annual derby at a fishing pond near Lyons went ahead on Sunday with everybody in their cars and the " +
+        "windows up. Something had put its head out of the water at the start and gone along the picnic table. It " +
+        "left the hot dogs. It left the worms. It ate every salad there was, and it looked pleased about it.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Soft mud from the table to the water, and not a mark on it. Whatever had the salads never got out of the pond.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From a dashboard camera: car locks going down, one after another, all along the bank. Then a long, " +
+                "heavy splash.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the dock has something long and low sliding past the end of it. It takes four pictures to go by.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn in the fog on a car window and copied down: a fat worm, smiling. The driver says it smiled first.",
+            Witness(WitnessFigure.FARMER, "The derby's judge"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Eleven salad bowls, collected and swabbed. They're spotless. There's nothing on them at all, not even " +
+                "dressing.",
+        ),
+    ),
+    suspects = KANSAS_SUSPECTS,
+    answerId = SINKHOLE_SAM.id,
+    solvedNote = "They sat round a pond with the windows up in 1952 as well. A newspaper called it a vegetarian " +
+        "then, and Sinkhole Sam has stuck to it.",
+)
+
+private val ROAD_CLOSED_FOR_ONE = CaseDefinition(
+    id = "road-closed-for-one",
+    state = "MN",
+    scene = Scene.LAKE_SHORE,
+    place = "A lake road near Waterville",
+    headlines = listOf(
+        "Pedestrian Holds Up Traffic, Has Tail",
+        "Eleven Cars Wait While Something Crosses",
+        "County Asked for New Kind of Crossing Sign",
+        "It Looked Both Ways, Drivers Agree",
+        "Lake Road Closed for One",
+    ),
+    teasers = listOf(
+        "Nobody honked. They'd like that noted.",
+        "It came up out of the lake, crossed over, had a look round and went back.",
+        "The county has a sign for deer, a sign for ducks and a sign for snowmobiles.",
+        "The third car back was the sheriff's. The sheriff waited too.",
+        "One driver says it nodded. The others say that's just how it walks.",
+    ),
+    lead = "Eleven cars stopped on a lake road near Waterville on Sunday evening to let something cross. It came up " +
+        "from the water on foot, crossed at a walk, stood on the far side for a minute and crossed back. All eleven " +
+        "drivers have reported it. Each of them asked not to be the only one.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Wet prints over the road and back, drying as they were photographed. Big ones, with a long claw at the " +
+                "end of every toe.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A dashboard camera, with the radio on. The fishing report plays right through. Then there's a splash " +
+                "that goes on for some time.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The traffic counter's camera has a tall dark shape in the road, standing straight up. The counter has " +
+                "put it down as a truck.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the driver of the first car: something upright, with two horns. They've also drawn their own " +
+                "car, very small.",
+            Witness(WitnessFigure.WOMAN, "The driver of the first car"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Swept up off the center line: a scale as big as a jar lid. It's yellow or blue. It depends how you hold it.",
+        ),
+    ),
+    suspects = MINNESOTA_SUSPECTS,
+    answerId = LAKE_MAZASKA_SERPENT.id,
+    solvedNote = "It walked out into the road in 1886 as well. The Lake Mazaska Serpent doesn't seem to mind traffic.",
+)
+
+private val BAIT_SHOP_AFTER_HOURS = CaseDefinition(
+    id = "bait-shop-after-hours",
+    state = "MN",
+    scene = Scene.LAKE_SHORE,
+    place = "A bait shop on a lake near Le Center",
+    headlines = listOf(
+        "Bait Shop Broken Into, Shiners Taken",
+        "Thief Ducked to Get In",
+        "Two Holes Found in Ceiling",
+        "Nothing Missing but the Minnows",
+        "Till Untouched, Tank Empty",
+    ),
+    teasers = listOf(
+        "It left the cash. It took nine dozen shiners and the tank's little plastic castle.",
+        "The holes in the ceiling are about a foot apart, and quite neat.",
+        "The bell over the door rang once, very late.",
+        "The owner has put the ducks indoors.",
+        "The insurance form has a box for flood and a box for theft. The owner has ticked both.",
+    ),
+    lead = "Something let itself into a bait shop on a lake near Le Center in the night, emptied the minnow tanks " +
+        "and left by the dock. It didn't touch the till. The ceiling has two new holes in it, side by side, just " +
+        "inside the door. The owner is six foot three and can't reach them.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Mud on the shop floor, in from the dock and out again: clawed prints, long in the toe. It wiped one " +
+                "foot on the mat.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The answering machine picked up at two in the morning. The bell rings, the tanks slosh, and then " +
+                "something very large goes off the end of the dock. Splash.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera over the door is meant for faces. It has a dark shape standing up on two legs, from about " +
+                "the belt down.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The night fisherman on the next dock drew it: standing upright, two horns. He's written \"polite\" underneath.",
+            Witness(WitnessFigure.DECKHAND, "The fisherman on the next dock"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Left in the bottom of the minnow tank: one flat, bright scale. No minnow ever had one that size.",
+        ),
+    ),
+    suspects = MINNESOTA_SUSPECTS,
+    answerId = LAKE_MAZASKA_SERPENT.id,
+    solvedNote = "People blamed it for their missing ducks in 1875. The Lake Mazaska Serpent has moved on to " +
+        "minnows, which is something.",
+)
+
+private val LUNCH_FOR_TWO = CaseDefinition(
+    id = "lunch-for-two",
+    state = "MO",
+    scene = Scene.TIMBER,
+    place = "A roadside picnic table near Clarksville",
+    headlines = listOf(
+        "Lunch for Two Feeds One",
+        "Couple Lock Car, Watch Sandwiches Go",
+        "It Left the Pickles",
+        "Something Came Out of the Woods for Ham on Rye",
+        "Picnic Table Reviewed, One Star",
+    ),
+    teasers = listOf(
+        "They'd only gone back to the car for the mustard.",
+        "It took the whole sack. Then it came back and took the napkins.",
+        "The pickles were found on the bench, in a neat row.",
+        "The windows were up. They'd like them to go up further.",
+        "The highway department says the table is still open, and has moved the sign that says so.",
+    ),
+    lead = "A couple stopped for lunch at a roadside table near Clarksville and went back to the car for the " +
+        "mustard. When they turned round, something had come down out of the trees and was going through the sack. " +
+        "They locked the doors and watched it eat both sandwiches. It left the pickles.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground round the table: long, deep prints, each with a wide heel and three fat toes. They " +
+                "go to the cooler first.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "A phone left on the table, recording the birds. The birds stop. A roar starts low and climbs until it's " +
+                "a shrill whistle. Then there's the sound of a paper sack.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The highway department's litter camera has something dark standing upright at the table. It's holding " +
+                "the lid of the cooler. The department notes that it did put it back.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn through the windshield by the one who made the sandwiches: a haystack with feet. \"I looked for a " +
+                "face,\" they've written. \"I looked for quite a while.\"",
+            Witness(WitnessFigure.WOMAN, "The one who made the sandwiches"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck in the mustard: a few coarse, dark hairs. The mustard has been bagged as well.",
+        ),
+    ),
+    suspects = MISSOURI_SUSPECTS,
+    answerId = MOMO.id,
+    solvedNote = "Two picnickers on Highway 79 lost a sack lunch the same way in 1971. Momo still leaves the pickles.",
+)
+
+private val BINGO_CALLED_OFF = CaseDefinition(
+    id = "bingo-called-off",
+    state = "MO",
+    scene = Scene.RIVER_TOWN,
+    place = "A bingo hall near Elsberry",
+    headlines = listOf(
+        "Bingo Called Off",
+        "Stranger Takes Seat at Back, Clears Room",
+        "Hall Aired for Third Day",
+        "\"It Wasn't the Drains\"",
+        "Everyone Blamed the Dog",
+    ),
+    teasers = listOf(
+        "The drains have been checked. So has the kitchen. So has the dog.",
+        "One player stayed in their seat. They only needed one more number.",
+        "Somebody held the door for it. It seemed the quickest way.",
+        "It was asked to take its hat off. It isn't certain that it was a hat.",
+        "The hall is looking for a new chair for the back row, and a new back row.",
+    ),
+    lead = "Thursday bingo at a hall near Elsberry was called off at nine o'clock over a smell. The players say it " +
+        "came in by the side door, sat down in the last row and stayed for two games. Nobody liked to turn round. " +
+        "When they did, the side door was open and the chair was flat.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud by the side door: big, deep prints with a wide heel and three round toes. The boot scraper " +
+                "has been used.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The caller's microphone was still on. Something in the last row lets out a growl that goes up and up " +
+                "into a shrill whistle. Somebody asks if that was a bingo.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The parking lot camera has a dark figure standing upright by the road, as tall as the bus stop. It lets " +
+                "two cars go by before it crosses.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the caller on the back of a bingo card: a haystack, with feet. \"I took it for a coat,\" " +
+                "they've written.",
+            Witness(WitnessFigure.GRANDFATHER, "The bingo caller"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Off the back of the chair: a tuft of long, dark hair. The hall has it in a jar, and the jar is outside.",
+        ),
+    ),
+    suspects = MISSOURI_SUSPECTS,
+    answerId = MOMO.id,
+    solvedNote = "Three toes, no face, and a smell with its own seat. It was Momo, and nobody checked its card.",
+)
+
+private val SIGNS_TAKEN_DOWN = CaseDefinition(
+    id = "signs-taken-down",
+    state = "MS",
+    scene = Scene.PINE_BARRENS,
+    place = "A summer camp near Osyka",
+    headlines = listOf(
+        "Camp's \"Beware\" Signs Taken Down, Stacked",
+        "Something Objects to Wording",
+        "Nine Signs Pulled Up in One Night",
+        "Counselors Say They Made It Up",
+        "Camp Asks Who, If Not Us",
+    ),
+    teasers = listOf(
+        "The counselors put the signs up to keep the new campers out of the woods. It has worked on the counselors.",
+        "The signs were left by the gate, smallest on top.",
+        "One of them had been put back, facing the camp.",
+        "The canteen is missing two chickens and a tambourine.",
+        "The camp has nobody on its books who can reach that high.",
+    ),
+    lead = "Counselors at a summer camp near Osyka put up nine signs reading \"Beware of the Monster\", so the new " +
+        "campers would stay out of the woods. There isn't a monster. They'd like that understood. In the night all " +
+        "nine were pulled up, posts and all, and stacked by the gate.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the wet ground where the first sign stood: broad prints with long claws. They stop in front of every " +
+                "sign for about as long as it takes to read one.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The camp radio, left on overnight. A shrill scream out in the trees, twice. Then a counselor, " +
+                "whispering: \"That wasn't us.\"",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the gate has something dark standing upright with a post under each arm. The posts are " +
+                "eight feet long.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by one of the campers: a lump on two short legs, with arms that go right down to the ground. The " +
+                "counselors have asked them to draw something else.",
+            Witness(WitnessFigure.BOY, "The camper in the end bunk"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught on a nail in the ninth sign: a tuft of coarse, dark hair. The nail has been pulled out and left " +
+                "on top.",
+        ),
+    ),
+    suspects = MISSISSIPPI_SUSPECTS,
+    answerId = CHATAWA_MONSTER.id,
+    solvedNote = "The boarders at one school told the new ones it was out there, too. The Chatawa Monster can read.",
+)
+
+private val ONE_JACKET_SHORT = CaseDefinition(
+    id = "one-jacket-short",
+    state = "MS",
+    scene = Scene.RIVER_TOWN,
+    place = "A high school band hall near McComb",
+    headlines = listOf(
+        "Marching Band One Jacket Short",
+        "Band Hall Broken Into, Tried On",
+        "Thief Takes Largest Size",
+        "Tuba Found Outside, Played",
+        "Homecoming Will Go Ahead, Says Band",
+    ),
+    teasers = listOf(
+        "Every jacket on the rail had been tried. The small ones didn't survive it.",
+        "It took the drum major's spare, which has never fitted a drum major.",
+        "The cymbals were on the lawn, a long way apart.",
+        "The band's director says the tuba has never sounded better, and isn't happy about it.",
+        "Neighbors heard a march at about two in the morning. They stood up for it.",
+    ),
+    lead = "Somebody got into a high school band hall near McComb on Friday night and tried on the uniforms. Eleven " +
+        "jackets have split up the back. The biggest one is gone. The tuba was out on the lawn in the morning, and " +
+        "the whole street says it was played.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the flower bed under the band hall window: broad, clawed prints, pressed in deep. They're keeping " +
+                "time.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From a doorbell across the street: four notes on a tuba, a pause, and one long, shrill scream. The dog " +
+                "next door joins in on the scream.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The parking lot camera has a big, dark figure standing upright on the marching line. It's in the right " +
+                "place.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by a neighbor in curlers: a lump with two short legs, and arms that reach the ground. \"Good for " +
+                "the cymbals,\" they've written.",
+            Witness(WitnessFigure.GRANDMOTHER, "The neighbor across the street"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "From inside the collar of a split jacket: a handful of coarse, dark hairs. The dry cleaner has sent it " +
+                "back.",
+        ),
+    ),
+    suspects = MISSISSIPPI_SUSPECTS,
+    answerId = CHATAWA_MONSTER.id,
+    solvedNote = "It left the circus in a train wreck. The circus hasn't left the Chatawa Monster.",
+)
+
+private val NOT_THE_PLUMBING = CaseDefinition(
+    id = "not-the-plumbing",
+    state = "NC",
+    scene = Scene.RIDGE,
+    place = "A mountain inn near Balsam",
+    headlines = listOf(
+        "Inn Says Noise Isn't the Plumbing",
+        "Guests Report Happy Grunting",
+        "Croquet Lawn Dug Up, Put Back",
+        "Room Six Asks to Be Moved Again",
+        "Plumber Leaves Inn, Won't Say Why",
+    ),
+    teasers = listOf(
+        "The grunting comes from under the dining room, and it sounds pleased.",
+        "Eleven holes in the croquet lawn, all filled in again. The grass has been combed.",
+        "The inn has knocked ten percent off. The guests would sooner have the grunting stopped.",
+        "The plumber was down there for four minutes. The bill says \"No charge\".",
+        "One guest has written \"very peaceful\" in the visitors' book. Nobody knows that guest.",
+    ),
+    lead = "Guests at an old mountain inn near Balsam have been kept awake by grunting under the dining room floor. " +
+        "They all say it sounds happy. In the mornings there are holes in the croquet lawn, neatly filled in. The " +
+        "owner has had the pipes looked at twice.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Across the croquet lawn: deep, wide prints, bare, with five toes. They go round every hoop.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Left running in the dining room overnight. Forty minutes of digging, and then one long, low howl from " +
+                "up the mountain. The digging stops to listen.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The porch camera has a blurred, upright figure on the steps at 3 a.m. It's wiping its feet.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the guest in Room Six, on the back of the breakfast menu: a tall scribble of hair, with a jug " +
+                "under one arm. They've ticked the eggs.",
+            Witness(WitnessFigure.GRANDMOTHER, "The guest in Room Six"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "From the bottom of the last hole: three rough stones, red, green and purple. The owner had taken them " +
+                "for gravel, and had complained about the color.",
+        ),
+    ),
+    suspects = NORTH_CAROLINA_SUSPECTS,
+    answerId = BOOJUM.id,
+    solvedNote = "The first guests to complain about that noise were at a grand hotel on the next mountain. The " +
+        "Boojum has been burying its treasure ever since.",
+)
+
+private val BEST_OWL_IN_SHOW = CaseDefinition(
+    id = "best-owl-in-show",
+    state = "NC",
+    scene = Scene.TIMBER,
+    place = "An owl-calling contest near Sylva",
+    headlines = listOf(
+        "Owl-Calling Won From Outside Tent",
+        "Judges Can't Find First Place",
+        "Contest's Best Hoot Wasn't Entered",
+        "Runner-Up Asks for Recount",
+        "Owls Also Came to Listen",
+    ),
+    teasers = listOf(
+        "The winning call came from the woods, after the last entrant had sat down.",
+        "All three judges gave it a ten. One of them gave it a ten from under the table.",
+        "The trophy was left on a stump overnight. It's gone, and the stump has been dusted.",
+        "Something on the next ridge answered it. The committee is treating that as a second entry.",
+        "The rules say a contestant must be present, and don't say how near.",
+    ),
+    lead = "The owl-calling contest near Sylva had heard its last entrant when another call came in from the trees. " +
+        "The judges say it was part owl and part something else, and it was the best they'd ever heard. Nobody has " +
+        "come forward. The committee would like to give them the ham.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Behind the judges' tent: deep, wide, bare prints, side by side. Something heavy stood there through the " +
+                "whole junior section.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The contest's own recording. Eleven people being owls, some polite clapping, and then a howl that goes " +
+                "on for most of a minute. Nobody claps. Then everybody does.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "A deer camera up the slope has a blurred, upright shape between two trees, with its head back.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by a junior entrant: a tall scribble of hair, holding a jug. They came fourth, and they'd like it " +
+                "known that they didn't mind losing to this.",
+            Witness(WitnessFigure.GIRL, "Fourth place, juniors"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Left on the stump where the trophy was: three rough, uncut stones. The committee thinks it's the entry " +
+                "fee.",
+        ),
+    ),
+    suspects = NORTH_CAROLINA_SUSPECTS,
+    answerId = BOOJUM.id,
+    solvedNote = "It wasn't calling to the judges. They say there's somebody on the next ridge who always answers " +
+        "the Boojum.",
+)
+
+private val FOUR_LAPS_NO_ENGINE = CaseDefinition(
+    id = "four-laps-no-engine",
+    state = "ND",
+    scene = Scene.LAKE_SHORE,
+    place = "A walleye derby near Garrison",
+    headlines = listOf(
+        "Boat Does Four Laps Without Engine",
+        "Derby Entrant Disqualified for Speed",
+        "\"I Had a Bite,\" Says Angler",
+        "Walleye Derby Lapped",
+        "Judges Rule on What Counts as Fishing",
+    ),
+    teasers = listOf(
+        "The engine was in the back of the truck, being mended.",
+        "It overtook the patrol boat twice. The patrol boat has asked not to be named.",
+        "The angler waved on the first lap, and on the second. After that they needed both hands.",
+        "The line didn't break. The makers would like to use that in an advertisement.",
+        "The derby has a no-wake zone. It's been moved.",
+    ),
+    lead = "An angler at a walleye derby near Garrison hooked something on Saturday morning, and was towed four " +
+        "times round the bay at about thirty miles an hour. The boat had no engine in it. The judges have " +
+        "disqualified the entry, and would like to know what to write under \"Reason\".",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The whole beach was raked at dawn for the weigh-in. Nothing has walked in or out of the water, all the " +
+                "way round. The raking has been much admired.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From the angler's phone: the wind, a reel screaming, and one enormous splash. Then a small voice says, " +
+                "\"I'd like to get off.\"",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The boat ramp camera has something long and low going past, and then a rope, and then a boat.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the angler, whose hand hasn't stopped shaking: one long wiggle, with a pair of jaws at the " +
+                "front. \"Some of the wiggle is me,\" they've written.",
+            Witness(WitnessFigure.DECKHAND, "The angler"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the lure: a single scale, too big for any walleye. The judges weighed it. It would have come " +
+                "third.",
+        ),
+    ),
+    suspects = NORTH_DAKOTA_SUSPECTS,
+    answerId = DEVILS_LAKE_MONSTER.id,
+    solvedNote = "The Devils Lake Monster did the same to a fisherman in 1895. It's still the only thing in the lake " +
+        "that catches people.",
+)
+
+private val WRONG_WAY_ROUND = CaseDefinition(
+    id = "wrong-way-round",
+    state = "ND",
+    scene = Scene.LAKE_SHORE,
+    place = "A lakeside bandstand near Bottineau",
+    headlines = listOf(
+        "Audience Faces Wrong Way",
+        "Band Plays to Backs of Heads",
+        "Concert Upstaged by Lake",
+        "Two Encores, Neither for Band",
+        "Hotel Full Until September",
+    ),
+    teasers = listOf(
+        "Halfway through the second march, three hundred people turned their chairs round.",
+        "The conductor turned round to see what it was. The band finished without a conductor, and sooner.",
+        "The hotel says it had nothing to do with it, and has put its prices up.",
+        "One review calls it \"a commanding stage presence\". The band has framed it by mistake.",
+        "It left before the anthem. There have been letters.",
+    ),
+    lead = "The summer band concert near Bottineau was going well until the second march, when the whole audience " +
+        "turned their chairs round to face the lake. They clapped at something out there for ten minutes. The band " +
+        "would like to know what it was, and whether it has an agent.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The mud in front of the stage is smooth from end to end. Whatever they were clapping never set foot on " +
+                "shore.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The concert recording. A march, a silence, and a great splash, almost on the beat. The applause is for " +
+                "the splash.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The hotel's camera has something long and low, stretched out along the water in the last of the sun.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of a program by someone in row F: one long wiggle, with great jaws at one end. " +
+                "They've given it four stars, and the band two.",
+            Witness(WitnessFigure.GRANDFATHER, "A regular, row F"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Washed up under the bandstand steps: a thick scale as wide as a saucer. The bass drummer has been " +
+                "keeping their sandwich on it.",
+        ),
+    ),
+    suspects = NORTH_DAKOTA_SUSPECTS,
+    answerId = DEVILS_LAKE_MONSTER.id,
+    solvedNote = "In 1915 the Devils Lake Monster lay in the evening sun in front of admiring crowds. It has missed " +
+        "them.",
+)
+
+private val FIRST_TO_BLINK = CaseDefinition(
+    id = "first-to-blink",
+    state = "NH",
+    scene = Scene.PASTURE,
+    place = "A country fair near Keene",
+    headlines = listOf(
+        "Staring Champion Loses to Hedge",
+        "Nine-Year Record Ends in Twenty Minutes",
+        "Title Goes to Unknown Challenger",
+        "Champion \"Needs to Lie Down\"",
+        "Fair Has Trophy, No One to Give It To",
+    ),
+    teasers = listOf(
+        "The champion once outstared a barn owl. The owl has sent no comment.",
+        "It was only meant to be a practice.",
+        "The referee stopped looking after ten minutes, for personal reasons.",
+        "The champion says it wasn't even trying.",
+        "The pie contest next door finished, and nobody noticed.",
+    ),
+    lead = "The champion of the staring contest at a country fair near Keene hadn't lost in nine years. On Saturday " +
+        "they were warming up on their own behind the tent, and something in the hedge stared back. It took twenty " +
+        "minutes. The champion blinked, reached out to shake on it, and ran.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground by the hedge: a few small, round, flat prints, with no toes at all. They don't shift " +
+                "about. It never once lost its nerve.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The referee's stopwatch app was recording. Twenty minutes of nothing, then one shrill scream. The " +
+                "champion says that one wasn't them. The second one was.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The fair's parking camera has a blurred figure standing upright by the hedge. It's in every picture for " +
+                "twenty minutes, and it's the same picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the champion, looking at the paper the whole time: a round head with two long ears hanging " +
+                "right down past it. They've left the eyes out. They don't want to talk about the eyes.",
+            Witness(WitnessFigure.WOMAN, "The former champion"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The fair's volunteers went through the hedge with a comb. They found a mitten, two forks and last " +
+                "year's raffle, and nothing from whatever stood there.",
+        ),
+    ),
+    suspects = NEW_HAMPSHIRE_SUSPECTS,
+    answerId = DERRY_FAIRY.id,
+    solvedNote = "The last person to try it, in 1956, also lasted twenty minutes. The Derry Fairy is unbeaten.",
+)
+
+private val QUIET_PLEASE = CaseDefinition(
+    id = "quiet-please",
+    state = "NH",
+    scene = Scene.RIVER_TOWN,
+    place = "A public library near Littleton",
+    headlines = listOf(
+        "Library's Loudest Night Since 1911",
+        "Scream From Bottom Shelf",
+        "Librarian Shushes, Is Obeyed",
+        "Reader Reaches for Atlas, Regrets It",
+        "Quiet Hour Moved to Another Building",
+    ),
+    teasers = listOf(
+        "The atlas was on the bottom shelf. So was something else.",
+        "Two windows and a pair of glasses have cracked.",
+        "It stopped the moment it was shushed. The librarian has had the sign reprinted.",
+        "The 1911 record was set by a trombone, and it was dropped.",
+        "The reader has since joined a different library.",
+    ),
+    lead = "It was quiet hour at the public library near Littleton when a reader felt along the bottom shelf for an " +
+        "atlas, and took hold of something that wasn't one. The scream was heard at the fire station. The librarian " +
+        "said \"Shh\", and it stopped, and there was a sound of small footsteps leaving.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Outside the back door, in the flower bed: small, round, flat prints, without a toe among them. They go " +
+                "round the tulips, not through them.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "From the answering machine at the front desk. A caller is asking about late fees when a high, shrill " +
+                "scream goes on for eleven seconds. \"I'll pay,\" says the caller.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera over the book drop has a blurred figure, standing upright in front of the opening times.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of an overdue notice: a round head, with two long ears that hang all the way down. " +
+                "\"Not a book,\" the reader has written, and underlined it.",
+            Witness(WitnessFigure.GRANDFATHER, "The reader, large print section"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "The librarian has been along the bottom shelf with a duster. Nothing was left there. The atlas is back, " +
+                "and two others have been put in the right order.",
+        ),
+    ),
+    suspects = NEW_HAMPSHIRE_SUSPECTS,
+    answerId = DERRY_FAIRY.id,
+    solvedNote = "It only ever screams when it's grabbed. The Derry Fairy would like that put on a sign.",
+)
+
+private val GOING_ONCE = CaseDefinition(
+    id = "going-once",
+    state = "OK",
+    scene = Scene.PASTURE,
+    place = "A farm auction near Weatherford",
+    headlines = listOf(
+        "Barn Door Sold, Barn Not Consulted",
+        "Lot 40 Leaves Early",
+        "Winning Bidder Declines Receipt",
+        "Auction Beats Estimate, Loses Door",
+        "Hinges Still for Sale",
+    ),
+    teasers = listOf(
+        "Lot 41 was the barn. It has been marked down.",
+        "The estimate was forty dollars. The door was in good condition until Saturday.",
+        "Delivery was available. Nobody asked for it.",
+        "The bidder at the back is still to pay.",
+        "The auctioneer calls it the quickest collection in thirty years.",
+    ),
+    lead = "An auctioneer near Weatherford was selling off a farm, and put up the old barn door as Lot 40. It went " +
+        "to a bidder at the back who didn't give a name. They collected it then and there. It was still on the barn.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the mud where the door used to be: handprints, set down flat, each with four fingers and a crooked " +
+                "thumb. They go across the yard, one after another. It wasn't bidding. It was walking.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The auction was recorded for the accounts. The auctioneer asks the back row for a name eleven times. " +
+                "The back row doesn't make a sound.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the tractor shed has something dark going by, low to the ground. The next picture is the " +
+                "same yard with a better view of the inside of the barn.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by the auctioneer on the back of a bid sheet: something hunched, with its head hung low. They've " +
+                "written SOLD across the corner, out of habit.",
+            Witness(WitnessFigure.FARMER, "The auctioneer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Caught in the top hinge, seven feet up: a single feather. The barn had nothing in it but hay and Lots " +
+                "12 to 39.",
+        ),
+    ),
+    suspects = OKLAHOMA_SUSPECTS,
+    answerId = EL_RENO_CHICKEN_MAN.id,
+    solvedNote = "It took a door at El Reno in 1970, too. That one ended up in a zoo director's office. The Chicken " +
+        "Man has yet to pay for either.",
+)
+
+private val A_FOURTH_OPINION = CaseDefinition(
+    id = "a-fourth-opinion",
+    state = "OK",
+    scene = Scene.RIVER_TOWN,
+    place = "A casserole contest near Ada",
+    headlines = listOf(
+        "Contest Had One Judge Too Many",
+        "All Nine Casseroles Finished, None Scored",
+        "Blindfold Rule Under Review",
+        "Judges Shared Napkin With Stranger",
+        "Tuna Bake \"Popular With Somebody\"",
+    ),
+    teasers = listOf(
+        "The rules say three judges. The rules didn't say it firmly enough.",
+        "One entrant has asked for the dish back. It has been licked.",
+        "The fourth judge left no comments, and no leftovers.",
+        "Second prize has also been eaten.",
+        "The judges agree the company was quiet and the elbows were terrible.",
+    ),
+    lead = "The three judges at a casserole contest near Ada wear blindfolds, to keep things fair. When they took " +
+        "them off on Sunday all nine dishes were empty. They'd had a small spoonful each. They all remember somebody " +
+        "sitting at the end of the table.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft ground at the end of the judges' table: handprints, pressed in flat, with a thumb that " +
+                "bends the wrong way. They come up to the table, and they go away again more slowly.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The judges' comments were taped. Three voices spend six minutes on a noodle. Nobody else makes a sound, " +
+                "and at the end somebody says \"Thank you, that's very helpful.\"",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera over the parking lot has something dark and low to the ground, heading for the tent. An hour " +
+                "later it's heading back, and it's lower.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn by a judge who peeked: something hunched over the table with its head right down. They've asked " +
+                "us not to say which judge.",
+            Witness(WitnessFigure.WOMAN, "A judge who peeked"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "A single feather, stuck to the rim of the last dish. The cook would like it known that the recipe is " +
+                "beef.",
+        ),
+    ),
+    suspects = OKLAHOMA_SUSPECTS,
+    answerId = EL_RENO_CHICKEN_MAN.id,
+    solvedNote = "The Chicken Man has been known by one meal since 1970. It turns out nobody had offered it anything " +
+        "else.",
+)
+
+private val A_FEW_WORDS = CaseDefinition(
+    id = "a-few-words",
+    state = "SD",
+    scene = Scene.LAKE_SHORE,
+    place = "A lakeside park near Madison",
+    headlines = listOf(
+        "Audience of Sixty Leaves as One",
+        "Boat Ramp Opened, Then Abandoned",
+        "Speaker Had Eleven Pages Left",
+        "Ribbon Still Uncut",
+        "Sixty Folding Chairs Need a Home",
+    ),
+    teasers = listOf(
+        "The speech was called \"A Few Words\". It ran to nineteen pages.",
+        "The speaker blames page eight.",
+        "Three hats, a cane and a potato salad are at the town office.",
+        "The scissors were rented by the hour.",
+        "The speaker would like to finish. Nobody has agreed to a date.",
+    ),
+    lead = "Forty minutes into a speech about the new boat ramp, at a lakeside park near Madison, the whole audience " +
+        "got up and ran. The speaker had their back to the water. They took it personally for nearly a minute, and " +
+        "then they turned around.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "The mud by the ramp has sixty people's shoes going one way, quickly. Below them, along the water, there " +
+                "isn't a print of any kind.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The speech was recorded. At a line about drainage, something behind the speaker laughs, long and wild. " +
+                "The speaker says thank you. It wasn't a joke.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the ramp was put up to count boats. It has something long and low going by in the water, " +
+                "and has counted it as four.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn on the back of page nine: humps in the water, one behind another. It's the only page anybody has " +
+                "asked to see.",
+            Witness(WitnessFigure.WOMAN, "The speaker"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Stuck to the back of the podium: a scale the size of a saucer. The podium is on loan from a school, and " +
+                "they'd like it back clean.",
+        ),
+    ),
+    suspects = SOUTH_DAKOTA_SUSPECTS,
+    answerId = LAKE_KAMPESKA_MONSTER.id,
+    solvedNote = "In 1888 it was a picnic. The Lake Kampeska Monster has now cleared two lakeshores, and only one of " +
+        "them was asking for it.",
+)
+
+private val BACK_ROW = CaseDefinition(
+    id = "back-row",
+    state = "SD",
+    scene = Scene.RIVER_TOWN,
+    place = "A riverside park near Yankton",
+    headlines = listOf(
+        "Class Photo Has One Too Many",
+        "Reunion Can't Place Face in Back Row",
+        "Nobody Remembers Tall Classmate",
+        "Photographer Asked Back Row to Crouch",
+        "Class of Thirty Counts Thirty-One",
+    ),
+    teasers = listOf(
+        "It wasn't wearing a name tag. Several people were too polite to ask.",
+        "Everybody else blinked.",
+        "The yearbook has been checked twice.",
+        "One classmate is sure they sat behind it in algebra.",
+        "Prints are eight dollars. Nobody has ordered the big one.",
+    ),
+    lead = "Thirty old classmates lined up on the bank near Yankton for a reunion photo, with their backs to the " +
+        "river. The photographer asked the one at the back to crouch down a little, and it did. There were only " +
+        "supposed to be three rows.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Three rows of good shoes in the mud, heels to the water. Where the fourth row stood there's nothing. " +
+                "It's river from there on.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "Somebody was filming. The photographer says \"cheese\", and out over the water something laughs, loud " +
+                "and wild, and runs down slowly. Then there's a lot of running.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The park's camera has the class from the side. Behind them something long lies low in the water, and " +
+                "it's holding very still for the picture.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "The photographer drew what was behind the back row: humps, going away. They've written \"proof only\" " +
+                "across it.",
+            Witness(WitnessFigure.WOMAN, "The photographer"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "A big, hard scale, found in the hood of somebody's raincoat. They were in the middle of the back row " +
+                "and say they felt a tap.",
+        ),
+    ),
+    suspects = SOUTH_DAKOTA_SUSPECTS,
+    answerId = LAKE_KAMPESKA_MONSTER.id,
+    solvedNote = "The Lake Kampeska Monster hadn't been seen since the 1880s. It's the only one in the picture who " +
+        "hasn't aged.",
+)
+
+private val BEST_OPEN_TOP = CaseDefinition(
+    id = "best-open-top",
+    state = "VA",
+    scene = Scene.RIVER_TOWN,
+    place = "A classic car show near Wytheville",
+    headlines = listOf(
+        "Best Convertible Arrived With a Roof",
+        "Judges Praise \"Bold\" Modification",
+        "Owner Accepts Ribbon, Asks Questions",
+        "Roof of Prize Car Found in Tree",
+        "Second Place Demands Recount",
+    ),
+    teasers = listOf(
+        "It was entered under Best Original Condition.",
+        "The three long scratches were scored separately, and did well.",
+        "The owner had gone for a hot dog.",
+        "The judges say they reward risk.",
+        "Parking at the far end is now free.",
+    ),
+    lead = "A classic car show near Wytheville gave its ribbon for Best Convertible to a blue sedan at the far end " +
+        "of the lot. It had been a sedan when the owner parked it. They were gone for ten minutes, and the ribbon " +
+        "was on it when they got back.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "In the soft grass by the car: very long, narrow prints, with three clawed toes. They go around it " +
+                "twice, the way the judges did.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The loudspeaker was playing oldies, and the tape was running. In the second chorus something screams, " +
+                "high and furious. A few people sang along.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The lot's camera has something low going along the back row, stopping at each car. It didn't care for " +
+                "the station wagon either.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "A judge drew who they took for the owner: something hunched beside the car, with its head hung low. " +
+                "They'd put it down to nerves.",
+            Witness(WitnessFigure.WOMAN, "A judge"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Coarse hair, caught in the chrome where the roof used to be. The owner is bald, and would like that " +
+                "noted.",
+        ),
+    ),
+    suspects = VIRGINIA_SUSPECTS,
+    answerId = DEVIL_MONKEY.id,
+    solvedNote = "The Devil Monkey left three long scratches on a car in 1959, and is said to have had the top off " +
+        "another. It has finally won something for it.",
+)
+
+private val EXIT_PURSUED = CaseDefinition(
+    id = "exit-pursued",
+    state = "VA",
+    scene = Scene.TIMBER,
+    place = "An outdoor theater near Staunton",
+    headlines = listOf(
+        "Actor Exits, Is Still Exiting",
+        "Bear Misses Cue, Something Doesn't",
+        "Critics Hail Third Act, Leave During It",
+        "Bear Was in Dressing Room All Along",
+        "Shakespeare Closes After One Chase",
+    ),
+    teasers = listOf(
+        "The bear has an alibi, and a receipt from the snack bar.",
+        "The actor was last seen passing the parking lot, still in character.",
+        "One review calls it \"the first time I believed it\".",
+        "The understudy has declined.",
+        "The bear costume is for sale. It has not been worn.",
+    ),
+    lead = "A play in the woods near Staunton has a famous stage direction: \"Exit, pursued by a bear.\" On Saturday " +
+        "the actor exited, and was pursued. It got a standing ovation. The bear was still in the dressing room, " +
+        "looking for its other foot.",
+    clues = listOf(
+        Clue(
+            "prints",
+            ClueType.FOOTPRINTS,
+            "Behind the stage, over the actor's boot prints: long, narrow prints with three clawed toes. The " +
+                "costume's feet are round, and one of them is still missing.",
+        ),
+        Clue(
+            "audio",
+            ClueType.AUDIO,
+            "The show was recorded. There's the line, then a high, awful scream from the wings. The script says " +
+                "\"growl\". The director has asked who changed it.",
+        ),
+        Clue(
+            "trailcam",
+            ClueType.TRAIL_CAM,
+            "The camera on the path has the actor going by, very upright. Four seconds later there's something dark, " +
+                "low to the ground, and gaining.",
+        ),
+        Clue(
+            "sketch",
+            ClueType.WITNESS_SKETCH,
+            "Drawn in a program by someone in the front row: something hunched, with its head low, coming on from " +
+                "the left. They've given it four stars.",
+            Witness(WitnessFigure.WOMAN, "Front row, seat 6"),
+        ),
+        Clue(
+            "sample",
+            ClueType.SAMPLE,
+            "Coarse hair on a splintered bit of scenery. The costume is polyester. This isn't.",
+        ),
+    ),
+    suspects = VIRGINIA_SUSPECTS,
+    answerId = DEVIL_MONKEY.id,
+    solvedNote = "The actor is fine, and has been nominated. The Devil Monkey did the part once, without rehearsal, " +
+        "and won't be asked back.",
+)
+
 val ALL_CASES = listOf(
     FLAT_WATER,
     CARRIES_OFF_DOGS,
@@ -8114,6 +10164,36 @@ val ALL_CASES = listOf(
     ACROSS_THE_BEAN_FIELD,
     THE_STARING_CONTEST,
     THE_LEAF_BLOWER,
+    UNDER_THE_PORCH,
+    THE_BEST_NAP_IN_YEARS,
+    THE_DUMMY_TOURIST,
+    AVALANCHE_IN_AUGUST,
+    GOATS_ON_THE_ROOF,
+    FORTY_SEARCHERS,
+    ELEVEN_EXTRA_CHICKENS,
+    CONES_IN_THE_CYPRESS,
+    UNOFFICIAL_STATE_RECORD,
+    SCRATCHING_AT_THE_DOOR,
+    PADDLE_BOAT_AGROUND,
+    WINDOWS_UP,
+    ROAD_CLOSED_FOR_ONE,
+    BAIT_SHOP_AFTER_HOURS,
+    LUNCH_FOR_TWO,
+    BINGO_CALLED_OFF,
+    SIGNS_TAKEN_DOWN,
+    ONE_JACKET_SHORT,
+    NOT_THE_PLUMBING,
+    BEST_OWL_IN_SHOW,
+    FOUR_LAPS_NO_ENGINE,
+    WRONG_WAY_ROUND,
+    FIRST_TO_BLINK,
+    QUIET_PLEASE,
+    GOING_ONCE,
+    A_FOURTH_OPINION,
+    A_FEW_WORDS,
+    BACK_ROW,
+    BEST_OPEN_TOP,
+    EXIT_PURSUED,
 ) + ALASKA_HAWAII_CASES + REGIONAL_STORIES.flatMap { it.cases(FIELD_GUIDES) }
 
 /** The case [id], whether it's from the paper or behind a reader's letter. */

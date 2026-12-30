@@ -98,6 +98,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "lake-worth-monster",
         "billiwhack-monster",
         "skunk-ape",
+        // It came to see who was cutting down trees, and stayed for twenty minutes.
+        "derry-fairy",
         // A bull moose comes to antlers raked and rapped on a trunk, taking it for a rival.
         "specter-moose",
     )
@@ -118,6 +120,16 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "northfield-pigman",
         // The old camps said it lived on white bulldogs.
         "hodag",
+        // People who drove out to see it in 1964 threw it chickens.
+        "selbyville-swamp-monster",
+        // Blamed for the livestock that went missing round Glastonbury in 1939, a goat among them.
+        "glawackus",
+        // It came out of the woods for a picnic in 1971, and took the sandwiches.
+        "momo",
+        // Several of a farmer's hens, at the last count.
+        "el-reno-chicken-man",
+        // It scoops up its supper on the way down. It would rather have a tourist, but none are supplied.
+        "slide-rock-bolter",
         // Said to have carried off a horse.
         "stansbury-island-monster",
         // The ordinary animals behind false reports: bears and coyotes come to food left out.
@@ -129,6 +141,11 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "bear-lake-monster", "blacktail-monster", "cadborosaurus", "champ", "flathead-lake-monster",
         "iliamna-lake-monster", "kraken", "sea-serpent", "pacific-sea-serpent", "smetty", "south-bay-bessie",
         "tahoe-tessie", "lake-chelan-monster", "caiman", "wimpus", "ogua", "lizard-man", "loveland-frog",
+        "lake-mazaska-serpent",
+        // It took a fisherman's bait in 1895, and kept going.
+        "devils-lake-monster",
+        // It came in close for a picnic once, and the lunch was left behind.
+        "lake-kampeska-monster",
         "beast-of-busco", "two-toed-tom", "pinky", "giant-penguin", "altamaha-ha", "white-river-monster",
         "carbuncle",
         "river-otters",
@@ -145,6 +162,8 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "pukwudgie",
         // It carries a light of its own, and comes to look at another.
         "van-meter-visitor",
+        // It came to a lit front door in 1973, and scratched to be let in.
+        "enfield-monster",
         // Told of hanging over a steamboat as it came in to land.
         "flying-serpent",
     )
@@ -155,8 +174,18 @@ val CREATURE_LURES: Map<String, Set<Lure>> = buildMap<String, MutableSet<Lure>> 
         "dover-demon",
         // It stood its ground for three minutes to stare at two armed men, so it comes to see who's making the noise.
         "creature-of-the-cumberlands",
+        // Told of for its scream more than its looks, and for following people without ever hurting one.
+        "white-thang",
         // It lives on cactus sap, so meat is no use. It goes home screaming with delight, and answers anyone who joins in.
         "cactus-cat",
+        // It ran at a passing car for making a noise in the night. A whistle will do.
+        "devil-monkey",
+        // It and Annie found each other in the hills by calling, so it comes to a call.
+        "boojum",
+        // It came off a circus train, and a ringmaster has a whistle.
+        "chatawa-monster",
+        // Declared a vegetarian in 1952, so meat and fish are no use. It's nosy enough to come and see who's whistling.
+        "sinkhole-sam",
         // Cranes answer a call, and come to look at whoever made it.
         "sandhill-crane",
     )

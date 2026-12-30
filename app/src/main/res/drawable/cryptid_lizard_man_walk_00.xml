@@ -37,25 +37,25 @@
         android:pathData="M44.76,62.5L43.56,63.83M42.92,62.14L41.36,63.04M41.42,61.4L39.68,61.84" />
     <path
         android:fillColor="#2B3526"
-        android:pathData="M44.01,50.43L44.35,71.5A4.2,4.2 0 0 0 48.24,75.98A4.2,4.2 0 0 0 52.72,72.09L55.99,51.26A6,6 0 0 0 50.42,44.86A6,6 0 0 0 44.01,50.43Z" />
+        android:pathData="M44.04,50.15L43.41,71.22A4.2,4.2 0 0 0 47.1,75.88A4.2,4.2 0 0 0 51.75,72.19L55.96,51.54A6,6 0 0 0 50.69,44.89A6,6 0 0 0 44.04,50.15Z" />
     <path
         android:fillColor="#2B3526"
-        android:pathData="M46.14,75L62.98,85.87A2.6,2.6 0 0 0 66.62,85.35A2.6,2.6 0 0 0 66.1,81.71L50.93,68.59A4,4 0 0 0 45.33,69.4A4,4 0 0 0 46.14,75Z" />
+        android:pathData="M45.16,74.89L61.95,85.86A2.6,2.6 0 0 0 65.59,85.36A2.6,2.6 0 0 0 65.09,81.72L50,68.52A4,4 0 0 0 44.39,69.29A4,4 0 0 0 45.16,74.89Z" />
     <path
         android:fillColor="#2B3526"
-        android:pathData="M66.13,85.38L65.39,87.64L56.36,84.7Q55.88,82.94 61.84,82.39Z" />
+        android:pathData="M65.7,84.3L66.27,86.62L57.04,88.87Q55.71,87.62 60.49,84.01Z" />
     <path
         android:strokeColor="#2B3526"
         android:strokeWidth="1.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M56.36,84.7L53.16,82.5M56.36,84.7L53.16,83.5M56.36,84.7L53.16,84" />
+        android:pathData="M57.04,88.87L53.84,86.67M57.04,88.87L53.84,87.67M57.04,88.87L53.84,88.17" />
     <path
         android:strokeColor="#1C211A"
         android:strokeWidth="0.7"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M53.36,82.5L51.96,82.7M53.36,83.5L51.96,83.7M53.36,84L51.96,84.2" />
+        android:pathData="M54.04,86.67L52.64,86.87M54.04,87.67L52.64,87.87M54.04,88.17L52.64,88.37" />
     <path
         android:fillColor="#3B4933"
         android:pathData="M56.5,53.97C57.72,44.71,56.69,33.75,54.09,26.04C52.4,21.22,48.09,19.3,43.64,19.93C39.25,21.05,37.19,24.37,37.25,28.4C37.24,35.47,38.84,43.33,42.16,48.92C43.56,51.75,44.34,53.66,45.11,55.57Z" />
