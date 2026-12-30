@@ -302,6 +302,7 @@ private fun InvestigationRoute(
             onPresenceSaid = viewModel::presenceSaid,
             onSetCam = viewModel::setTrailCam,
             onCamSeen = viewModel::camPictureSeen,
+            onFamiliarHeard = viewModel::familiarHeard,
             onDebugCam = viewModel::debugCam,
             onStartRecording = viewModel::startRecording,
             onFinishRecording = viewModel::finishRecording,

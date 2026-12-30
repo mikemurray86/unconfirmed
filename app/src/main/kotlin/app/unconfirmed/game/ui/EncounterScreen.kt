@@ -606,6 +606,15 @@ private class CreatureProfile(
         creatureSpot(setup, seconds, wanderDegrees, path).let { it.copy(distanceMeters = it.distanceMeters * nearness) }
 }
 
+/** Whether [creatureId] keeps to the water, so nothing on land would see it go by. */
+internal fun swims(creatureId: String): Boolean = creatureProfile(creatureId).motion == CreatureMotion.SWIMS
+
+/** Whether [creatureId] is seen on the wing. */
+internal fun flies(creatureId: String): Boolean = creatureProfile(creatureId).motion == CreatureMotion.FLIES
+
+/** How many metres across [creatureId]'s art is, empty space and all. */
+internal fun artMeters(creatureId: String): Float = creatureProfile(creatureId).let { it.heightMeters / it.fill }
+
 /** Wingbeats or rolls of the body for each unit of [app.unconfirmed.shared.CreatureSpot.stride]. */
 private val CreatureMotion.beatsPerStride: Double get() = when (this) {
     CreatureMotion.WALKS -> 0.0

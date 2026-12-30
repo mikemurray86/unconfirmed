@@ -286,6 +286,10 @@ data class ActiveCase(
     val camSetAtMeters: Double? = null,
     /** How far the player had walked at their last recording, or null if they haven't made one. */
     val recordedAtMeters: Double? = null,
+    /** Whether a creature the player is a specialist in has called on this case. See [familiarCalling]. */
+    val familiarCalled: Boolean = false,
+    /** Whether a creature the player is a specialist in has been on the trail cam on this case. See [familiarOnCam]. */
+    val familiarCaught: Boolean = false,
     /** Whether the player has been shown the sketch this case earned. See [earnedSketch]. */
     val sketchShown: Boolean = false,
     /** What the player has pencilled beside each suspect, by the suspect's id. See [withMark]. */

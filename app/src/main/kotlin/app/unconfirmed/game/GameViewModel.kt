@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.unconfirmed.game.ui.swims
 import app.unconfirmed.shared.ALL_CASES
 import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.BAIT_LEFT_BEHIND_METERS
@@ -39,6 +40,7 @@ import app.unconfirmed.shared.Sign
 import app.unconfirmed.shared.SignFinding
 import app.unconfirmed.shared.SignKind
 import app.unconfirmed.shared.StateBorders
+import app.unconfirmed.shared.Suspect
 import app.unconfirmed.shared.SuspectMark
 import app.unconfirmed.shared.TapeCatch
 import app.unconfirmed.shared.baitTurnsUp
@@ -59,6 +61,8 @@ import app.unconfirmed.shared.dayWindow
 import app.unconfirmed.shared.editionSeed
 import app.unconfirmed.shared.fameMidway
 import app.unconfirmed.shared.fameStanding
+import app.unconfirmed.shared.familiarCalling
+import app.unconfirmed.shared.familiarOnCam
 import app.unconfirmed.shared.feltHeatAfter
 import app.unconfirmed.shared.followUpOn
 import app.unconfirmed.shared.guessesLeft
@@ -264,6 +268,10 @@ data class GameState(
     val presenceNotice: PresenceStage? = null,
     /** The picture the trail cam has sent, waiting for the player to look. Never saved. */
     val camPicture: CamCatch? = null,
+    /** Who's in [camPicture] when it's [CamCatch.FAMILIAR]. Never saved. */
+    val camFamiliar: Suspect? = null,
+    /** A creature the player is a specialist in, calling from far off, for the screen to play once. Never saved. */
+    val familiarCall: Suspect? = null,
     /** True while the recorder is running. Never saved. */
     val recording: Boolean = false,
     /** What the last recording picked up, for the screen to play back. Never saved. */
@@ -469,7 +477,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Presence eases towards the case's heat as the player walks, and each new [PresenceStage] it
-     * reaches is said once. A trail cam that's been out long enough sends its picture.
+     * reaches is said once. A trail cam that's been out long enough sends its picture. Now and then
+     * a creature the player knows well turns up too, on the cam or calling: see [familiarsAbout].
      */
     private fun sense(case: ActiveCase, walked: Double): ActiveCase {
         val definition = caseById(case.caseId) ?: return case
@@ -481,9 +490,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             sensed = sensed.copy(presenceShown = presenceStages(sensed.feltHeat))
         }
         if (camDeveloped(sensed) && _state.value.camPicture == null) {
-            val catch = camCatch(heat, Random.nextDouble(), Random.nextDouble())
-            _state.update { it.copy(camPicture = catch) }
+            val caught = camCatch(heat, Random.nextDouble(), Random.nextDouble())
+            // Only ever in place of a false alarm, so it never costs the player a real catch.
+            val familiar = if (caught.real) {
+                null
+            } else {
+                familiarOnCam(_state.value.journal, sensed, definition, Random.nextDouble(), Random.nextDouble()) {
+                    !swims(it.id)
+                }
+            }
+            val catch = if (familiar != null) CamCatch.FAMILIAR else caught
+            _state.update { it.copy(camPicture = catch, camFamiliar = familiar) }
             sensed = camSent(sensed, catch, sensed.allCluesFound(definition), heat)
+            if (familiar != null) sensed = sensed.copy(familiarCaught = true)
+        }
+        familiarCalling(
+            _state.value.journal,
+            sensed,
+            definition,
+            walked,
+            Random.nextDouble(),
+            Random.nextDouble(),
+        )?.let { familiar ->
+            _state.update { it.copy(familiarCall = familiar) }
+            sensed = sensed.copy(familiarCalled = true)
         }
         return sensed
     }
@@ -491,6 +521,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** The screen has said how the place feels now. */
     fun presenceSaid() {
         _state.update { it.copy(presenceNotice = null) }
+    }
+
+    /** The screen has played the familiar's call. */
+    fun familiarHeard() {
+        _state.update { it.copy(familiarCall = null) }
     }
 
     /** Sets the trail cam where the player is. It sends a picture once they've walked on a way. */
@@ -502,7 +537,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The player has looked at the trail cam's picture. */
     fun camPictureSeen() {
-        _state.update { it.copy(camPicture = null) }
+        _state.update { it.copy(camPicture = null, camFamiliar = null) }
     }
 
     /** Debug builds only: the trail cam sends a picture on the next step, setting it first if need be. */
@@ -1080,6 +1115,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 scare = false,
                 presenceNotice = null,
                 camPicture = null,
+                camFamiliar = null,
+                familiarCall = null,
                 recording = false,
                 tapeResult = null,
             )
@@ -1275,6 +1312,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 scare = it.scare && searching,
                 presenceNotice = it.presenceNotice.takeIf { searching },
                 camPicture = it.camPicture.takeIf { searching },
+                camFamiliar = it.camFamiliar.takeIf { searching },
+                familiarCall = it.familiarCall.takeIf { searching },
                 recording = it.recording && searching,
                 tapeResult = it.tapeResult.takeIf { searching },
             )

@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.unconfirmed.shared.CamCatch
 import app.unconfirmed.shared.RECORDING_SECONDS
+import app.unconfirmed.shared.Suspect
+import app.unconfirmed.shared.familiarCamText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,17 +63,20 @@ private val CamGreen = Color(0xFF9CE38A)
 private val CamDark = Color(0xFF07120A)
 private val TapeRed = Color(0xFFE0533A)
 
-/** The trail cam's picture, with what it shows, until the player puts the cam back in the kit. */
+/**
+ * The trail cam's picture, with what it shows, until the player puts the cam back in the kit.
+ * [creatureId] is the case's creature, and [familiar] the one in the picture if it's [CamCatch.FAMILIAR].
+ */
 @Composable
-fun TrailCamDialog(catch: CamCatch, creatureId: String, seed: Int, onClose: () -> Unit) {
+fun TrailCamDialog(catch: CamCatch, creatureId: String, familiar: Suspect?, seed: Int, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Trail cam", fontFamily = FontFamily.Serif) },
         text = {
             Column {
-                TrailCamStill(catch, creatureId, seed)
+                TrailCamStill(catch, familiar?.id ?: creatureId, seed)
                 Spacer(Modifier.height(12.dp))
-                Text(catch.text)
+                Text(familiar?.let(::familiarCamText) ?: catch.text)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Back in the kit") } },
@@ -92,7 +97,8 @@ private val NightVision = ColorFilter.colorMatrix(
 
 /**
  * A still from the trail cam: grainy night-vision green, trunks in the dark, a timestamp burned
- * in, and whatever tripped it. The creature is never more than a smear at the edge of the frame.
+ * in, and whatever tripped it. The case's creature is never more than a smear at the edge of the
+ * frame. Only a familiar, which isn't it, is caught plainly.
  */
 @Composable
 private fun TrailCamStill(catch: CamCatch, creatureId: String, seed: Int) {
@@ -100,7 +106,7 @@ private fun TrailCamStill(catch: CamCatch, creatureId: String, seed: Int) {
         CamCatch.DEER -> CreatureFrames.deer
         CamCatch.RACCOON -> CreatureFrames.raccoon
         CamCatch.OWL -> CreatureFrames.owl
-        CamCatch.SHAPE -> creatureFrames(creatureId)
+        CamCatch.SHAPE, CamCatch.FAMILIAR -> creatureFrames(creatureId)
         CamCatch.EMPTY, CamCatch.EYESHINE -> null
     }
     val painter = frames?.let { painterResource(it[Math.floorMod(seed, it.size)]) }
@@ -114,7 +120,7 @@ private fun TrailCamStill(catch: CamCatch, creatureId: String, seed: Int) {
             .clip(RoundedCornerShape(2.dp))
             .semantics { contentDescription = "A grainy night-vision still from the trail cam" },
     ) {
-        Canvas(Modifier.matchParentSize()) { drawCamStill(catch, painter, seed) }
+        Canvas(Modifier.matchParentSize()) { drawCamStill(catch, creatureId, painter, seed) }
         Text(
             stamp,
             fontFamily = FieldFont,
@@ -132,7 +138,7 @@ private fun TrailCamStill(catch: CamCatch, creatureId: String, seed: Int) {
     }
 }
 
-private fun DrawScope.drawCamStill(catch: CamCatch, painter: Painter?, seed: Int) {
+private fun DrawScope.drawCamStill(catch: CamCatch, creatureId: String, painter: Painter?, seed: Int) {
     val w = size.width
     val h = size.height
     // The flash lights the middle and leaves the corners black.
@@ -169,6 +175,14 @@ private fun DrawScope.drawCamStill(catch: CamCatch, painter: Painter?, seed: Int
             val b = box * scale
             val top = if (catch == CamCatch.OWL) h * 0.12f else h * 0.8f - b * 0.95f
             translate(w * (0.32f + 0.3f * camNoise(seed, 30)) - b / 2, top) {
+                with(it) { draw(Size(b, b), alpha = 0.9f, colorFilter = NightVision) }
+            }
+        }
+        // Somewhere near the middle, at a size that goes with its own, and up in the air if it flies.
+        CamCatch.FAMILIAR -> painter?.let {
+            val b = h * (artMeters(creatureId) * FAMILIAR_FRAME_PER_METER).coerceIn(0.3f, 0.8f)
+            val top = if (flies(creatureId)) h * 0.06f else h * 0.8f - b * 0.95f
+            translate(w * (0.4f + 0.2f * camNoise(seed, 30)) - b / 2, top) {
                 with(it) { draw(Size(b, b), alpha = 0.9f, colorFilter = NightVision) }
             }
         }
@@ -218,6 +232,9 @@ private fun DrawScope.drawCamStill(catch: CamCatch, painter: Painter?, seed: Int
         y += 3.dp.toPx()
     }
 }
+
+/** How much of the frame's height each metre of a familiar's art fills, as far off as it walks by. */
+private const val FAMILIAR_FRAME_PER_METER = 0.35f
 
 private fun camNoise(i: Int, k: Int): Float {
     val x = sin(i * 127.1 + k * 311.7) * 43758.5453

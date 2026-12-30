@@ -4,12 +4,9 @@ What's new for players in each release, newest first. `just release-notes` print
 
 ## 0.4.8
 
-- Every state now has a local cryptid! There are 18 new ones, each with its own cases and a portrait to earn.
-- Meet Wisconsin's Hodag, Missouri's Momo, Illinois's three-legged Enfield Monster, Colorado's Slide-Rock Bolter and Virginia's Devil Monkey.
-- Follow handprints to Oklahoma's El Reno Chicken Man. It isn't a chicken.
-- Listen for South Dakota's Lake Kampeska Monster. It laughs.
+- 18 new cryptids, each with cases and a portrait to earn.
 - Readers have found many more ways to write to you.
-- Some witness sketches have been redrawn.
+- Cryptids you know well may call or pass your trail cam on other cases.
 
 ## 0.4.7
 

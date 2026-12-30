@@ -98,6 +98,8 @@ import app.unconfirmed.shared.canPause
 import app.unconfirmed.shared.clueFound
 import app.unconfirmed.shared.clueNear
 import app.unconfirmed.shared.compassPoint
+import app.unconfirmed.shared.familiarCallKind
+import app.unconfirmed.shared.familiarCallText
 import app.unconfirmed.shared.farCallKind
 import app.unconfirmed.shared.farCallLevel
 import app.unconfirmed.shared.farCallSeconds
@@ -158,6 +160,7 @@ fun InvestigationScreen(
     onPresenceSaid: () -> Unit,
     onSetCam: () -> Unit,
     onCamSeen: () -> Unit,
+    onFamiliarHeard: () -> Unit,
     onDebugCam: () -> Unit,
     onStartRecording: () -> Unit,
     onFinishRecording: () -> Unit,
@@ -457,6 +460,18 @@ fun InvestigationScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }
+    }
+
+    // A creature the player knows well, calling from far off. It's nothing to do with the case, so it
+    // waits for a quiet moment, and comes with no heartbeat.
+    LaunchedEffect(state.familiarCall) {
+        val familiar = state.familiarCall ?: return@LaunchedEffect
+        while (busy || notice != null || openClue != null || waitingClue != null || doorstep != null || notesOpen) {
+            delay(FAMILIAR_CHECK_MILLIS)
+        }
+        sound?.farCall(familiarCallKind(familiar), FAMILIAR_LEVEL)
+        notice = familiarCallText(familiar)
+        onFamiliarHeard()
     }
 
     // The trail cam's picture waits behind a badge on the cam in the kit until the player opens it.
@@ -960,6 +975,7 @@ fun InvestigationScreen(
         TrailCamDialog(
             catch = picture,
             creatureId = definition.answerId,
+            familiar = state.camFamiliar,
             seed = pictureSeed,
             onClose = {
                 showingCam = false
@@ -1342,6 +1358,12 @@ private const val HEARTBEAT_GAP_MILLIS = 220L
 /** How long after the recording stops its playback starts, and how loud it is. */
 private const val TAPE_PLAYBACK_DELAY_MILLIS = 400L
 private const val TAPE_LEVEL = 0.6f
+
+/** How loud a familiar's call is: far off, but plain enough to know. */
+private const val FAMILIAR_LEVEL = 0.5f
+
+/** How often a familiar's call looks for a quiet moment. */
+private const val FAMILIAR_CHECK_MILLIS = 500L
 
 /** How long a clue found in a bush is seen lying there before it's opened. */
 private const val BUSH_CLUE_MILLIS = 1_200L

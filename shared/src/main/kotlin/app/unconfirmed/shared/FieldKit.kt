@@ -23,6 +23,9 @@ enum class CamCatch(val real: Boolean, val text: String) {
     DEER(false, "A deer, its eyes white in the flash."),
     RACCOON(false, "A raccoon, nosing right up to the lens."),
     OWL(false, "An owl, a blur of wings across the frame."),
+
+    /** A creature the player knows, which isn't the case's. It's never drawn by [camCatch]: see [familiarOnCam]. */
+    FAMILIAR(false, "Something you know, just passing through. Not the one you're after."),
     SHAPE(true, "Something at the edge of the frame, too quick for the shutter."),
     EYESHINE(true, "Two eyes in the dark, far higher off the ground than any deer's."),
 }
@@ -49,8 +52,10 @@ fun recorderMetersLeft(case: ActiveCase): Double =
     case.recordedAtMeters?.let { (RECORDER_REST_METERS - (case.walkedMeters - it)).coerceAtLeast(0.0) } ?: 0.0
 
 /** What the cam caught, at the case's [heat]. Each roll is a random number from 0 to 1. */
-fun camCatch(heat: Double, realRoll: Double, pickRoll: Double): CamCatch =
-    pick(CamCatch.entries.filter { it.real == (realRoll < realSignChance(heat)) }, pickRoll)
+fun camCatch(heat: Double, realRoll: Double, pickRoll: Double): CamCatch = pick(
+    CamCatch.entries.filter { it != CamCatch.FAMILIAR && it.real == (realRoll < realSignChance(heat)) },
+    pickRoll,
+)
 
 /** What the recorder picked up, at the case's [heat]. Each roll is a random number from 0 to 1. */
 fun tapeCatch(heat: Double, realRoll: Double, pickRoll: Double): TapeCatch =
