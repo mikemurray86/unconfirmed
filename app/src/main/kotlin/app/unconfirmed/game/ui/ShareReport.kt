@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -17,20 +18,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import app.unconfirmed.shared.ActiveCase
 import app.unconfirmed.shared.CaseDefinition
+import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.JournalRank
+import app.unconfirmed.shared.isFalseReport
+import app.unconfirmed.shared.shareText
 import app.unconfirmed.shared.stateName
-import app.unconfirmed.shared.suspectOn
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,10 +48,8 @@ import kotlinx.coroutines.withContext
  * photo, what it was, the state and how the player did, and never where they actually walked.
  */
 @Composable
-fun ShareableReport(case: ActiveCase, definition: CaseDefinition, stamp: String, title: String?, text: String) {
+fun ShareableReport(entry: JournalEntry, definition: CaseDefinition, title: String?) {
     val layer = rememberGraphicsLayer()
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(
             Modifier.drawWithContent {
@@ -53,28 +57,60 @@ fun ShareableReport(case: ActiveCase, definition: CaseDefinition, stamp: String,
                 drawLayer(layer)
             },
         ) {
-            ReportCard(case, definition, stamp, title)
+            ReportCard(entry, definition, title)
         }
-        InkButton("Share report", { scope.launch { shareReport(context, layer.toImageBitmap(), text) } }, fill = Card)
+        ShareButton(layer, entry, definition)
     }
 }
 
+/**
+ * A button to share the report card of a case closed before. The journal already shows the report
+ * its own way, so the card is drawn only into the picture, and takes up no room on the page.
+ */
 @Composable
-private fun ReportCard(case: ActiveCase, definition: CaseDefinition, stamp: String, title: String?) {
+internal fun SharePastReport(entry: JournalEntry, definition: CaseDefinition, title: String?) {
+    val layer = rememberGraphicsLayer()
+    Box {
+        Box(
+            Modifier
+                .clearAndSetSemantics {}
+                .layout { measurable, _ ->
+                    val card = measurable.measure(Constraints())
+                    layout(0, 0) { card.place(0, 0) }
+                }
+                .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+        ) {
+            ReportCard(entry, definition, title)
+        }
+        ShareButton(layer, entry, definition)
+    }
+}
+
+/** Shares the card drawn into [layer]. */
+@Composable
+private fun ShareButton(layer: GraphicsLayer, entry: JournalEntry, definition: CaseDefinition) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val text = shareText(definition, entry.namedId, entry.photoScore)
+    InkButton("Share report", { scope.launch { shareReport(context, layer.toImageBitmap(), text) } }, fill = Card)
+}
+
+@Composable
+private fun ReportCard(entry: JournalEntry, definition: CaseDefinition, title: String?) {
     val answer = definition.answer
-    val correct = case.deductionId == answer.id
-    val best = case.photos.maxByOrNull { it.score }
+    val stamp = reportStamp(entry, definition)
+    val best = entry.photos.maxByOrNull { it.score }
     // A little room round the card, so its shadow is in the picture too.
     Box(Modifier.padding(6.dp)) {
-        PaperSheet(Modifier.width(300.dp), fill = Newsprint, seed = case.caseId.hashCode(), shadow = 3.dp) {
+        PaperSheet(Modifier.width(300.dp), fill = Newsprint, seed = entry.caseId.hashCode(), shadow = 3.dp) {
             Column(
-                Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SmallCaps("Unconfirmed · Field report", size = 11, color = Ink.copy(alpha = 0.7f))
                 if (best != null) {
-                    val region = case.region ?: definition.region
+                    val region = entry.region ?: definition.region
                     PhotoPrint(best, answer.id, definition.scene, region, width = 220.dp)
                 }
                 Text(
@@ -89,15 +125,15 @@ private fun ReportCard(case: ActiveCase, definition: CaseDefinition, stamp: Stri
                 val confirmed = stamp == JournalRank.CONFIRMED.label
                 SmallCaps(stamp, size = 14, color = if (confirmed) Moss else RedPencil)
                 Text(
-                    "${stateName(definition.state)} · photo ${case.photoScore ?: 0} of 100 · " +
-                        formatDistance(case.walkedMeters),
+                    "${stateName(definition.state)} · photo ${entry.photoScore} of 100 · " +
+                        formatDistance(entry.walkedMeters),
                     fontFamily = FieldFont,
                     fontSize = 13.sp,
                     color = Ink.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
                 )
-                if (!correct) {
-                    val named = suspectOn(definition, case.deductionId)?.name ?: "nothing"
+                if (!entry.correct) {
+                    val named = entry.namedName ?: "nothing"
                     Text("Named it: $named", fontFamily = HandFont, fontSize = 18.sp, color = RedPencil)
                 }
                 title?.let { Text("Filed by a $it", fontFamily = HandFont, fontSize = 18.sp, color = BluePencil) }
@@ -105,6 +141,10 @@ private fun ReportCard(case: ActiveCase, definition: CaseDefinition, stamp: Stri
         }
     }
 }
+
+/** What a report is stamped with: its rank, or Debunked for a false report named right, as there's no creature to rank. */
+internal fun reportStamp(entry: JournalEntry, definition: CaseDefinition): String =
+    if (entry.correct && definition.isFalseReport) "Debunked" else entry.rank.label
 
 /**
  * Saves [image] where the share sheet can reach it, and opens the share sheet with it and [text].

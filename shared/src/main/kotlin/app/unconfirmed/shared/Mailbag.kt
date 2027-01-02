@@ -177,14 +177,34 @@ internal data class LetterWords(
 internal fun letterWords(id: String, scene: Scene): LetterWords {
     val random = SeededRandom(id.hashCode().toLong())
     fun pick(from: List<String>) = from[random.nextInt(from.size)]
+
+    // Only a line that clashes is picked again, so every other letter keeps the words it had.
+    fun pickToFit(from: List<String>, soFar: String): String {
+        val line = pick(from)
+        return if (spousesClash(soFar, line)) pick(from.filterNot { spousesClash(soFar, it) }) else line
+    }
+    val greeting = pick(LETTER_GREETINGS).takeIf { random.nextInt(2) == 0 }
+    val opening = pick(LETTER_OPENINGS.getValue(scene))
+    val claim = pickToFit(LETTER_CLAIMS, opening)
+    val closing = pickToFit(LETTER_CLOSINGS, "$opening $claim")
     return LetterWords(
-        greeting = pick(LETTER_GREETINGS).takeIf { random.nextInt(2) == 0 },
-        opening = pick(LETTER_OPENINGS.getValue(scene)),
-        claim = pick(LETTER_CLAIMS),
-        closing = pick(LETTER_CLOSINGS),
+        greeting = greeting,
+        opening = opening,
+        claim = claim,
+        closing = closing,
         signature = pick(LETTER_SIGNATURES),
         postscript = random.nextInt(3) == 0,
     )
+}
+
+private val SPOUSE = Regex("\\bmy (wife|husband)\\b", RegexOption.IGNORE_CASE)
+
+/** Whether one of these mentions the reader's wife and the other their husband. */
+private fun spousesClash(one: String, other: String): Boolean {
+    fun spouseIn(text: String) = SPOUSE.find(text)?.groupValues?.get(1)
+    val first = spouseIn(one) ?: return false
+    val second = spouseIn(other) ?: return false
+    return first != second
 }
 
 /** One clue of each kind that shows something of [creature], in words that fit anything with the same trait. */

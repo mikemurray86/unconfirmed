@@ -93,6 +93,10 @@ fun levelFor(fame: Int): FameLevel {
     return fameLevel(level)
 }
 
+/** What the player was known as once [entry] was filed, whatever they've filed in [journal] since. */
+fun fameTitleAt(journal: List<JournalEntry>, entry: JournalEntry): String =
+    fameTitle(levelFor(fameOf(journal.filter { it.finishedAtMillis <= entry.finishedAtMillis })).number)
+
 /** How far [fame] has come from its level towards the next, from 0 to 1. Full at the top. */
 fun progressToNext(fame: Int): Float {
     val level = levelFor(fame)

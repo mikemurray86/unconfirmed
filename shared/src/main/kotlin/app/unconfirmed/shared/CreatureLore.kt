@@ -1048,11 +1048,12 @@ val CREATURE_LORE: Map<String, CreatureLore> = mapOf(
     ),
     "hidebehind" to CreatureLore(
         listOf(
-            "Cox wrote that the hidebehind preyed on lumberjacks, dragged them back to its lair and " +
-                "ate only their insides. It could make itself thin enough to hide behind any tree.",
+            "In 1910 the forester William T. Cox wrote that the hidebehind preyed on lumberjacks, " +
+                "dragged them back to its lair and ate only their insides. It could make itself so " +
+                "thin that no trunk was too narrow to conceal it.",
             "It explained, in the bunkhouse, why a man who went off alone sometimes never came back. " +
                 "The woods were big, and men did go missing.",
-            "Cox was a forester, and wrote the book for the amusement of other woodsmen, with " +
+            "Cox wrote his book of such creatures for the amusement of other woodsmen, with " +
                 "drawings by Coert Du Bois. The hidebehind is the one creature in it with no picture.",
         ),
     ),

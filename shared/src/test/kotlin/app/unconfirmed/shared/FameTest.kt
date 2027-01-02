@@ -176,6 +176,14 @@ class FameTest {
     }
 
     @Test
+    fun anOldReportKeepsTheNameItWasFiledUnder() {
+        val journal = casesIn("MT").distinctBy { it.answerId }.map { report(it, 100) }
+        assertEquals(fameTitle(0), fameTitleAt(journal, journal.first()))
+        assertEquals(fameTitle(levelFor(fameOf(journal)).number), fameTitleAt(journal, journal.last()))
+        assertTrue(fameTitleAt(journal, journal.first()) != fameTitleAt(journal, journal.last()))
+    }
+
+    @Test
     fun theStandingSaysHowManyStatesAreLeftToPick() {
         val montana = casesIn("MT").distinctBy { it.answerId }
         val journal = montana.map { report(it, 100) }

@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,7 +25,7 @@ import app.unconfirmed.shared.Soundscape
  * It keeps out of the way:
  *  - nothing plays, or is even worked out, while the game is off screen
  *  - if something else is already playing, like a podcast for the walk, the music stays off and
- *    only the cues sound
+ *    only the cues sound. The music comes back once that's over
  *  - the player can turn it all off, and that's remembered
  */
 class SoundPlayer(private val context: Context) {
@@ -35,7 +37,7 @@ class SoundPlayer(private val context: Context) {
 
     @Volatile private var wanted = false
 
-    @Volatile private var otherAudio = false
+    private val otherAudio = OtherAudio(QUIET_MILLIS)
 
     /** Whether the game makes any sound at all. The player sets it, and it's remembered. */
     var enabled by mutableStateOf(prefs.getBoolean(KEY_ENABLED, true))
@@ -56,8 +58,7 @@ class SoundPlayer(private val context: Context) {
 
     /** Starts the sound, when the game comes on screen. */
     fun start() {
-        // Checked before our own sound starts, which would count too.
-        otherAudio = audio.isMusicActive
+        otherAudio.arrive(hearsOtherAudio(), SystemClock.elapsedRealtime())
         wanted = true
         if (audible()) startThread()
     }
@@ -110,7 +111,24 @@ class SoundPlayer(private val context: Context) {
 
     private fun updateLevels() {
         soundscape.volume = if (audible()) 1f else 0f
-        soundscape.music = !otherAudio
+        soundscape.music = !otherAudio.playing
+    }
+
+    /**
+     * Whether another app is playing music or speech. The game's own sound must never count: it's
+     * still fading out when the player comes straight back, say from the share sheet.
+     */
+    private fun hearsOtherAudio(): Boolean = when {
+        synchronized(lock) { thread == null } -> audio.isMusicActive
+        // While our sound runs, older phones can't tell it from anyone else's, and no phone lists
+        // what's playing with the volume at zero. The last answer stands.
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 ->
+            otherAudio.playing
+        // Our own track is marked as a game's, so it isn't among these.
+        else -> audio.activePlaybackConfigurations.any {
+            it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA ||
+                it.audioAttributes.usage == AudioAttributes.USAGE_UNKNOWN
+        }
     }
 
     private fun startThread() = synchronized(lock) {
@@ -145,6 +163,9 @@ class SoundPlayer(private val context: Context) {
             track.play()
             var chunks = 0
             while (true) {
+                if (otherAudio.playing && chunks % CHUNKS_PER_LISTEN == 0) {
+                    otherAudio.check(hearsOtherAudio(), SystemClock.elapsedRealtime())
+                }
                 // The sound can be switched off, or the game leave the screen, at any moment.
                 if (chunks++ % CHUNKS_PER_CHECK == 0) updateLevels()
                 synchronized(lock) {
@@ -168,6 +189,12 @@ class SoundPlayer(private val context: Context) {
         const val SAMPLE_RATE = 22_050
         const val CHUNK = 1_024
         const val CHUNKS_PER_CHECK = 10
+
+        /** How often to listen for other audio being over: about every two seconds. */
+        const val CHUNKS_PER_LISTEN = 40
+
+        /** How long other audio has to be quiet before the music comes back. */
+        const val QUIET_MILLIS = 10_000L
         const val KEY_ENABLED = "sound_enabled"
     }
 }

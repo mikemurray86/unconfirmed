@@ -80,7 +80,7 @@ Uninstalling the game or clearing its data in your phone's settings deletes ever
 - No accounts and no sign-in.
 - No analytics or crash reporting of its own, and no tracking beyond what the ad service does as described under [Ads](#ads).
 - No access to your contacts, photos, camera, microphone or files.
-- Sharing is up to you. Tapping "Share report" after a case draws its report card as a picture in the app's cache and opens Android's share sheet. It shows the creature, the state, your best photo and how you did, never where you walked. Nothing leaves the device unless you pick an app to send it with.
+- Sharing is up to you. Tapping "Share report" after a case, or on a past report in your journal, draws its report card as a picture in the app's cache and opens Android's share sheet. It shows the creature, the state, your best photo and how you did, never where you walked. Nothing leaves the device unless you pick an app to send it with.
 - No sale of your information. Your information is shared only with the services described above.
 - No data kept by the developer, apart from any cryptid request emails you choose to send.
 

@@ -165,7 +165,7 @@ fun JournalScreen(
     // The open creature or report, on its own page: the right-hand page when the book lies open.
     val facing: @Composable (PageSide) -> Unit = { side ->
         when {
-            report != null -> ReportPage(report, side)
+            report != null -> ReportPage(report, entries, side)
             open != null -> articles(side)
             else -> TitlePage(side, empty = pages.isEmpty())
         }

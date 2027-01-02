@@ -68,7 +68,7 @@ Heat, presence, fame and specialist scores are worked out from what's already sa
 
 **Photos.** Encounter photos aren't saved as images. Each keeps what the scene needs to redraw that moment (camera and creature positions, stride, time, weather, screen size), and the journal redraws them.
 
-**Sound.** The music is generated as it plays by `Soundscape.kt`: drone, minor chords, wind and music-box bells, with a heartbeat in encounters. It plays at media volume while the game is on screen, and stays off if other audio is already playing. `just soundscape` renders a minute to `shared/build/soundscape-preview.wav`.
+**Sound.** The music is generated as it plays by `Soundscape.kt`: drone, minor chords, wind and music-box bells, with a heartbeat in encounters. It plays at media volume while the game is on screen, and stays off if other audio is already playing, until that's been quiet for ten seconds. `just soundscape` renders a minute to `shared/build/soundscape-preview.wav`.
 
 **Options.** These are under the journal's Options tab: sound, false reports, Request a cryptid, About, and **traveler mode**. Traveler mode lets a player read another state's paper and take its cases. Any case from another state, whether from a paper, the wire or a letter, plays as if the player were there: that state's scenery and wildlife, the daylight and weather at its capital, and it's filed under that state. Clues still come from walking where they really are.
 

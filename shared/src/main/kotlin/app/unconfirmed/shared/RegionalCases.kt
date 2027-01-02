@@ -219,9 +219,9 @@ internal val HIDEBEHIND = RegionalCreature(
     Suspect(
         "hidebehind",
         "Hidebehind",
-        "The lumberjacks' terror, from the Maine woods to the Northwest: something that's always " +
-            "behind you. Turn round and it's behind a tree, thin enough to hide behind any trunk, and " +
-            "men who went missing from the camps were put down to it. Nobody has ever seen it clearly. " +
+        "The lumberjacks' terror, from the Maine woods to the Northwest: something that's always at " +
+            "your back. However fast you turn, it has already slipped out of sight among the trees. Men " +
+            "who went missing from the camps were put down to it, and nobody has ever seen it clearly. " +
             "No tracks, no sound, and nothing left behind. The smell of whiskey is said to keep it off.",
         traits(PRINTS_NONE, CALL_NONE, CAM_SHADOW, SKETCH_SMUDGE, SAMPLE_NOTHING),
     ),

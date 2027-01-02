@@ -31,10 +31,11 @@ import app.unconfirmed.shared.earnedSketch
 import app.unconfirmed.shared.fameChangeFrom
 import app.unconfirmed.shared.fameOf
 import app.unconfirmed.shared.fameTitle
+import app.unconfirmed.shared.fameTitleAt
+import app.unconfirmed.shared.journalEntryFor
 import app.unconfirmed.shared.journalRank
 import app.unconfirmed.shared.levelFor
 import app.unconfirmed.shared.progressToNext
-import app.unconfirmed.shared.shareText
 import app.unconfirmed.shared.specialistScore
 import app.unconfirmed.shared.stateName
 import app.unconfirmed.shared.suspectOn
@@ -98,9 +99,9 @@ fun ResultScreen(
         secondary = "Open journal" to onOpenJournal,
         detail = {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                val title = entry?.let { fameTitle(levelFor(fameOf(journal)).number) }
-                val text = remember(case, definition) { shareText(definition, case.deductionId, score) }
-                ShareableReport(case, definition, stamp, title, text)
+                (entry ?: journalEntryFor(case, definition, id = ""))?.let { report ->
+                    ShareableReport(report, definition, title = entry?.let { fameTitleAt(journal, it) })
+                }
                 DebriefNotes(debrief, case.clues(definition).size)
                 if (entry != null && change != null) {
                     FameLine(change, journal, entry, "${answer.name} in ${stateName(definition.state)}")

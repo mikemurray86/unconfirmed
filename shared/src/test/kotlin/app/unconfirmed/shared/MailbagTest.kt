@@ -115,6 +115,17 @@ class MailbagTest {
     }
 
     @Test
+    fun aReaderNeverHasBothAWifeAndAHusband() {
+        val texts = Scene.entries.flatMap { scene ->
+            (1..5_000).map { letterWords("letter:test:$scene:$it", scene).text("Bigfoot") }
+        }
+        val (wives, others) = texts.partition { "my wife" in it.lowercase() }
+        assertEquals(emptyList(), wives.filter { "my husband" in it.lowercase() })
+        assertTrue(wives.isNotEmpty())
+        assertTrue(others.any { "my husband" in it.lowercase() })
+    }
+
+    @Test
     fun lettersAboutTheSameCryptidAreWordedDifferently() {
         // A player with one confirmed cryptid, answering every letter as it comes.
         var journal = listOf(testReport(ALL_CASES.first(), 90, number = 1))

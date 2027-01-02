@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import app.unconfirmed.shared.JournalEntry
 import app.unconfirmed.shared.JournalRank
 import app.unconfirmed.shared.caseById
+import app.unconfirmed.shared.fameTitleAt
 import app.unconfirmed.shared.isFalseReport
 import app.unconfirmed.shared.regionOf
 import app.unconfirmed.shared.reportLog
@@ -154,12 +155,19 @@ private fun verdictOf(entry: JournalEntry): Pair<String, Color> = when {
     else -> "Misnamed" to Rubric
 }
 
-/** A report's typed slip, tipped into the book on a page of its own. */
+/** A report's typed slip, tipped into the book on a page of its own, with a button to share it. */
 @Composable
-internal fun ReportPage(entry: JournalEntry, side: PageSide) {
+internal fun ReportPage(entry: JournalEntry, journal: List<JournalEntry>, side: PageSide) {
+    val definition = caseById(entry.caseId)
     BookPage(side, REGISTER, stateName(entry.state), folio = null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = PAGE_END)) {
             ReportSlip(entry)
+            // A case that's no longer in the game has nothing left to draw its card from.
+            if (definition != null) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp)) {
+                    SharePastReport(entry, definition, fameTitleAt(journal, entry))
+                }
+            }
         }
     }
 }

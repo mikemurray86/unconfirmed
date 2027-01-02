@@ -2,6 +2,12 @@
 
 What's new for players in each release, newest first. `just release-notes` prints the top entry ready to paste into the Play Console, which allows 500 characters. Each heading is the release's `versionName`.
 
+## 0.4.9
+
+- Share any past case: open its report in your journal's Case Log and tap Share report.
+- Fixed the music stopping and not coming back until you restarted the game.
+- Tidied the Hidebehind's entry in the Cryptipedia.
+
 ## 0.4.8
 
 - 18 new cryptids, each with cases and a portrait to earn.
