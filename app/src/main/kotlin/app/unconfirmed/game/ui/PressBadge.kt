@@ -3,6 +3,7 @@ package app.unconfirmed.game.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -362,7 +364,10 @@ private val PassGold = Color(0xFFD4AF5A)
  */
 @Composable
 private fun PassBadge(fame: FameStanding, official: Boolean) {
-    Box(Modifier.fillMaxHeight().drawBehind { drawPass(fame, official) }) {
+    BoxWithConstraints(Modifier.fillMaxHeight().drawBehind { drawPass(fame, official) }) {
+        // A desk with every icon out squeezes the pass, and half a word looks worse than none.
+        val roomy = maxWidth >= FULL_PASS_WIDTH * LocalDensity.current.fontScale
+        val label = if (official && roomy) "PRESS · ACCREDITED" else "PRESS"
         Row(
             Modifier.padding(start = PASS_SLOT_ROOM, end = if (official) 30.dp else 14.dp, top = 5.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -371,7 +376,7 @@ private fun PassBadge(fame: FameStanding, official: Boolean) {
             Canvas(Modifier.size(width = 25.dp, height = 31.dp)) { drawIdPhoto() }
             Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
-                    if (official) "PRESS · ACCREDITED" else "PRESS",
+                    label,
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.sp,
@@ -416,6 +421,9 @@ private fun PassBadge(fame: FameStanding, official: Boolean) {
         }
     }
 }
+
+/** How wide an official pass has to be to say it's accredited, at the usual text size. */
+private val FULL_PASS_WIDTH = 205.dp
 
 /** The pass itself, behind its photo and writing: card, lamination, clip, and the fame strip. */
 private fun DrawScope.drawPass(fame: FameStanding, official: Boolean) {

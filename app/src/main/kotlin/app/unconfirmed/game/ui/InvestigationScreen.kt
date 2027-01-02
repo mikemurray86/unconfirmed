@@ -984,6 +984,7 @@ fun InvestigationScreen(
         )
     }
 
+    // Cases start once they're taken from the paper, so only a save from before that is still a lead.
     if (case.phase == CasePhase.LEAD) LeadDialog(definition, case.title(definition), onStart, onReturn)
 
     openClue?.let { number ->

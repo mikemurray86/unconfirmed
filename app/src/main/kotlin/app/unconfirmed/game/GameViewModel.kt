@@ -1011,6 +1011,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Kept as the paper printed it, even if the day has turned over since the page was drawn.
         val printed = (current.status as? WorldStatus.ChoosingCase)?.headlines?.get(caseId)
         openCase(definition, printed)
+        // They took it from the story itself, so there's no lead to show them again.
+        startInvestigating()
     }
 
     /** Goes out on the letter behind [caseId]. It stays in the mailbag until its case is closed. */

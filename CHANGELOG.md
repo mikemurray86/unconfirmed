@@ -7,6 +7,9 @@ What's new for players in each release, newest first. `just release-notes` print
 - Share any past case: open its report in your journal's Case Log and tap Share report.
 - Fixed the music stopping and not coming back until you restarted the game.
 - Tidied the Hidebehind's entry in the Cryptipedia.
+- Paused cases now wait in a folder on your desk, so headlines stay readable.
+- Tap a story to read the whole article before you take the case.
+- Fixed a crash opening the papers on some small screens.
 
 ## 0.4.8
 

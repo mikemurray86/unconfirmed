@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -79,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -89,7 +88,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -120,8 +121,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The case list, as a stack of the local paper on the desk: each open report has a front page of
- * its own, and the player swipes the top paper aside to see the next. Paused cases are clippings
- * the player has kept above the stack.
+ * its own, and the player swipes the top paper aside to see the next. Tapping a story opens it as a
+ * clipping to read in full, and take the case from. Paused cases are in a folder beside the journal
+ * ([onOpenFolder]), to leave the paper its height; a wide desk has room for them as clippings.
  *
  * Once neighboring states' papers reach the player, each is a stack of its own below the local
  * one, and scrolling up or down moves between the stacks. Debug builds print every state's papers.
@@ -139,6 +141,7 @@ fun CaseSelectionScreen(
     onOpenJournal: () -> Unit,
     letters: Int? = null,
     onOpenMail: () -> Unit = {},
+    onOpenFolder: () -> Unit = {},
     onChangeWire: (() -> Unit)? = null,
     fame: FameStanding? = null,
 ) {
@@ -198,10 +201,9 @@ fun CaseSelectionScreen(
 
     Column(desk, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { title(-1f) }
-            DeskButtons(letters, onOpenMail, onOpenJournal)
+            Box(Modifier.weight(1f).padding(end = 8.dp)) { title(-1f) }
+            DeskButtons(letters, onOpenMail, onOpenJournal, paused.size, onOpenFolder)
         }
-        if (paused.isNotEmpty()) PausedClippings(paused, status.state, onResume)
         // A tall, narrow desk has no height to spare for a line of its own: the way back to the map
         // goes on the line above the papers.
         Papers(status, paused.isNotEmpty(), onChoose, Modifier.weight(1f).fillMaxWidth(), onChangeWire)
@@ -209,12 +211,23 @@ fun CaseSelectionScreen(
 }
 
 /**
- * The mailbag and the field journal, side by side as drawn icons. The mailbag is only there once it's
+ * The case folder, the mailbag and the field journal, side by side as drawn icons. The folder is only
+ * there while cases are [paused], with how many on its corner. The mailbag is only there once it's
  * open ([letters] isn't null), with how many letters are waiting on its corner.
  */
 @Composable
-private fun DeskButtons(letters: Int?, onOpenMail: () -> Unit, onOpenJournal: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun DeskButtons(
+    letters: Int?,
+    onOpenMail: () -> Unit,
+    onOpenJournal: () -> Unit,
+    paused: Int = 0,
+    onOpenFolder: () -> Unit = {},
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (paused > 0) {
+            val open = if (paused == 1) "1 case" else "$paused cases"
+            DeskIcon("Case folder, $open still open", paused, onOpenFolder) { drawFolder(it) }
+        }
         letters?.let { count ->
             val waiting = if (count == 1) "1 letter waiting" else "$count letters waiting"
             DeskIcon("Mailbag, $waiting", count, onOpenMail) { drawEnvelope(it) }
@@ -264,6 +277,32 @@ private fun DeskIcon(description: String, badge: Int?, onClick: () -> Unit, draw
 private val DESK_ICON = 50.dp
 
 private fun DrawScope.deskInk() = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/** A card folder with a tab, and a sheet of paper sticking out of the top. */
+private fun DrawScope.drawFolder(ink: Color) {
+    val w = size.width
+    val h = size.height
+    val back = Path().apply {
+        moveTo(w * 0.02f, h * 0.86f)
+        lineTo(w * 0.02f, h * 0.16f)
+        lineTo(w * 0.36f, h * 0.16f)
+        lineTo(w * 0.46f, h * 0.28f)
+        lineTo(w * 0.98f, h * 0.28f)
+        lineTo(w * 0.98f, h * 0.86f)
+        close()
+    }
+    drawPath(back, Manila)
+    drawPath(back, ink, style = deskInk())
+    val sheet = androidx.compose.ui.geometry.Rect(w * 0.14f, h * 0.36f, w * 0.86f, h * 0.7f)
+    drawRect(Paper, sheet.topLeft, sheet.size)
+    drawRect(ink, sheet.topLeft, sheet.size, style = Stroke(1.4.dp.toPx()))
+    val front = androidx.compose.ui.geometry.Rect(w * 0.02f, h * 0.48f, w * 0.98f, h * 0.86f)
+    drawRoundRect(Manila, front.topLeft, front.size, CornerRadius(w * 0.04f))
+    drawRoundRect(ink, front.topLeft, front.size, CornerRadius(w * 0.04f), style = deskInk())
+}
+
+/** A card folder's buff. */
+private val Manila = Color(0xFFDDC48E)
 
 /** An envelope seen from the back, its flap folded down to a point. */
 private fun DrawScope.drawEnvelope(ink: Color) {
@@ -933,9 +972,25 @@ private fun FrontPage(
     }
 }
 
+/**
+ * The paper's name, over a line with its [stateName] edition, [date] and [number]. An old paper can
+ * leave out its date, for a case saved without one, and its number.
+ */
 @Composable
-private fun Masthead(stateName: String, number: Int, compact: Boolean = false, credit: String? = null) {
-    val today = remember { SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US).format(Date()) }
+internal fun Masthead(
+    stateName: String,
+    number: Int?,
+    compact: Boolean = false,
+    credit: String? = null,
+    date: Date? = remember { Date() },
+) {
+    val details = remember(stateName, number, date) {
+        listOfNotNull(
+            "$stateName edition",
+            date?.let { SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.US).format(it) },
+            number?.let { "No. $it" },
+        ).joinToString("  ·  ").uppercase()
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
             "The Night Ledger",
@@ -946,7 +1001,7 @@ private fun Masthead(stateName: String, number: Int, compact: Boolean = false, c
         )
         ThickRule()
         Text(
-            "${stateName.uppercase()} EDITION  ·  ${today.uppercase()}  ·  NO. $number",
+            details,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
@@ -973,7 +1028,10 @@ private fun Masthead(stateName: String, number: Int, compact: Boolean = false, c
     }
 }
 
-/** The story of a case to take, with a picture of the kind of place it's set in. */
+/**
+ * The story of a case to take, with a picture of the kind of place it's set in. Tapping it opens the
+ * whole story as a clipping, which asks whether to take the case.
+ */
 @Composable
 private fun LeadStory(
     case: CaseDefinition,
@@ -990,17 +1048,76 @@ private fun LeadStory(
     caption: String = photoCaption(0),
     modifier: Modifier = Modifier,
 ) {
+    val report = remember(case.id, region) { datelined(case, region, case.lead) }
+    var reading by rememberSaveable(case.id) { mutableStateOf(false) }
     NewsStory(
         headline = headline,
         teaser = teaser,
-        report = remember(case.id, region) { datelined(case, region, case.lead) },
+        report = report,
         caption = caption,
         note = "Investigate →",
-        onClick = { onChoose(case.id) }.takeIf { enabled },
+        onClick = { reading = true }.takeIf { enabled },
         photoHeight = photoHeight,
         compact = compact,
         modifier = modifier,
     ) { NewsPhoto(case.scene, region, case.id.hashCode(), it) }
+    if (!reading) return
+    Clipping(
+        headline = headline,
+        seed = case.id.hashCode(),
+        onClose = { reading = false },
+        actions = {
+            InkButton("Take the case", {
+                reading = false
+                onChoose(case.id)
+            })
+            InkButton("Back to the papers", { reading = false }, fill = Card)
+        },
+    ) {
+        NewsPhoto(case.scene, region, case.id.hashCode(), Modifier.width(150.dp).aspectRatio(NEWS_PHOTO_ASPECT))
+        Text(caption, style = CaptionStyle)
+        Text(teaser, style = ReportStyle, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center)
+        Text(report, style = ReportStyle)
+    }
+}
+
+/**
+ * A story cut out of the paper to read in full: its headline, then [story], which scrolls if it's
+ * long. The [actions] stay in view under it.
+ */
+@Composable
+private fun Clipping(
+    headline: String,
+    seed: Int,
+    onClose: () -> Unit,
+    actions: @Composable () -> Unit,
+    story: @Composable () -> Unit,
+) {
+    Dialog(onDismissRequest = onClose) {
+        PaperSheet(fill = Newsprint, seed = seed, modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        headline.uppercase(),
+                        fontFamily = HeadlineFont,
+                        fontSize = 22.sp,
+                        lineHeight = 24.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    story()
+                }
+                actions()
+            }
+        }
+    }
 }
 
 /**
@@ -1055,34 +1172,23 @@ private val FollowUp.photoAspect: Float get() = if (photo != null) 1f else NEWS_
 private fun FollowUpClipping(followUp: FollowUp, case: CaseDefinition, region: Region, onClose: () -> Unit) {
     val photo = followUp.photo
     var viewing by rememberSaveable { mutableStateOf(false) }
-    Dialog(onDismissRequest = onClose) {
-        PaperSheet(fill = Newsprint, seed = followUp.entry.id.hashCode(), modifier = Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    followUp.headline.uppercase(),
-                    fontFamily = HeadlineFont,
-                    fontSize = 22.sp,
-                    lineHeight = 24.sp,
-                    textAlign = TextAlign.Center,
-                )
-                val open = if (photo != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Open the photo") { viewing = true }
-                } else {
-                    Modifier
-                }
-                FollowUpPhoto(followUp, case, region, open.width(200.dp).aspectRatio(followUp.photoAspect))
-                Text(followUp.caption, style = CaptionStyle)
-                Text(datelined(case, region, followUp.report), style = ReportStyle)
-                Column { ThickRule() }
-                followUp.briefs.forEach {
-                    Text(it, style = ReportStyle, fontStyle = FontStyle.Italic, modifier = Modifier.fillMaxWidth())
-                }
-                InkButton("Back to the papers", onClose, fill = Card)
-            }
+    Clipping(
+        headline = followUp.headline,
+        seed = followUp.entry.id.hashCode(),
+        onClose = onClose,
+        actions = { InkButton("Back to the papers", onClose, fill = Card) },
+    ) {
+        val open = if (photo != null) {
+            Modifier.clickable(role = Role.Button, onClickLabel = "Open the photo") { viewing = true }
+        } else {
+            Modifier
+        }
+        FollowUpPhoto(followUp, case, region, open.width(200.dp).aspectRatio(followUp.photoAspect))
+        Text(followUp.caption, style = CaptionStyle)
+        Text(datelined(case, region, followUp.report), style = ReportStyle)
+        Column { ThickRule() }
+        followUp.briefs.forEach {
+            Text(it, style = ReportStyle, fontStyle = FontStyle.Italic, modifier = Modifier.fillMaxWidth())
         }
     }
     if (viewing && photo != null) {
@@ -1116,7 +1222,7 @@ private fun Modifier.printedInInk(time: TimeOfDay): Modifier = drawWithCache {
 }
 
 /** How wide a news photo is for its height. */
-private const val NEWS_PHOTO_ASPECT = 0.8f
+internal const val NEWS_PHOTO_ASPECT = 0.8f
 
 /**
  * A page's one story: a big headline across the page, then a photo and the start of the report.
@@ -1139,85 +1245,152 @@ private fun NewsStory(
     photoAspect: Float = NEWS_PHOTO_ASPECT,
     photo: @Composable (Modifier) -> Unit,
 ) {
-    // The teaser is left off when the story has too little height for it under the headline.
-    val heads: @Composable (Boolean) -> Unit = { withTeaser ->
-        BasicText(
-            headline.uppercase(),
-            style = TextStyle(
-                fontFamily = HeadlineFont,
-                lineHeight = 1.05.em,
-                textAlign = TextAlign.Center,
-                color = Ink,
-            ),
-            maxLines = if (compact) 2 else 3,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = if (compact) 14.sp else 20.sp,
-                maxFontSize = if (compact) 20.sp else 26.sp,
-                stepSize = 2.sp,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (withTeaser) {
-            Text(
-                teaser,
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-                maxLines = if (compact) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
     val story = modifier
         .fillMaxWidth()
         .semantics { contentDescription = "$headline. $teaser" }
         .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
 
-    if (compact) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val title = headline.uppercase()
+    BoxWithConstraints(story) {
+        val width = maxWidth
+        val height = maxHeight
+        // A page can have the height for the full layout and still not for this story, with a long
+        // headline or large text, so it's measured rather than guessed.
+        val across = remember(title, teaser, compact, width, height, density) {
+            if (compact) null else measurer.fitHeadlineAcross(density, title, teaser, width, height)
+        }
+        if (across != null) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(STORY_GAP)) {
+                Text(title, style = HeadStyle.copy(fontSize = across), modifier = Modifier.fillMaxWidth())
+                Text(teaser, style = TeaserStyle, modifier = Modifier.fillMaxWidth())
+                WrappedReport(
+                    report,
+                    photoHeight,
+                    caption,
+                    note,
+                    photoAspect,
+                    Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp),
+                    photo,
+                )
+            }
+            return@BoxWithConstraints
+        }
         // A short page has no height for the photo under the headline, so it stands down the left
         // of the story instead.
-        BoxWithConstraints(story) {
-            // As tall as the story allows, and no more than about a third of its width.
-            val photoWidth = minOf(maxHeight * 0.8f, maxWidth * 0.35f)
-            val withTeaser = maxHeight >= 150.dp
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                photo(Modifier.align(Alignment.CenterVertically).width(photoWidth).height(photoWidth / photoAspect))
-                // No room for the report itself: the teaser tells enough, and the note to investigate
-                // always shows.
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                ) {
-                    // The headline shrinks to fit what's left once the note to investigate has its room.
-                    Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        heads(withTeaser)
-                    }
-                    note?.let { RedNote(it, Modifier.align(Alignment.End)) }
-                }
+        val fit = remember(title, teaser, note, width, height, density) {
+            measurer.fitCompactStory(density, title, teaser, note, width, height)
+        }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(GUTTER)) {
+            if (fit.photoWidth > 0.dp) {
+                val frame = Modifier.width(fit.photoWidth).height(fit.photoWidth / photoAspect)
+                photo(Modifier.align(Alignment.CenterVertically).then(frame))
+            }
+            // No room for the report itself: the teaser tells enough, and the note to investigate
+            // always shows.
+            Column(
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(HEADS_GAP, Alignment.CenterVertically),
+            ) {
+                Text(title, style = HeadStyle.copy(fontSize = fit.headline), modifier = Modifier.fillMaxWidth())
+                if (fit.teaser) Text(teaser, style = TeaserStyle, modifier = Modifier.fillMaxWidth())
+                note?.let { RedNote(it, Modifier.align(Alignment.End)) }
             }
         }
-        return
-    }
-
-    Column(story, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        heads(true)
-        WrappedReport(
-            report,
-            photoHeight,
-            caption,
-            note,
-            photoAspect,
-            Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp),
-            photo,
-        )
     }
 }
 
+/** How a headline is set. Its size depends on the room it has. */
+internal val HeadStyle =
+    TextStyle(fontFamily = HeadlineFont, lineHeight = 1.05.em, textAlign = TextAlign.Center, color = Ink)
+
+/** How the line under a headline is set. */
+private val TeaserStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontStyle = FontStyle.Italic,
+    fontSize = 15.sp,
+    lineHeight = 19.sp,
+    textAlign = TextAlign.Center,
+    color = Ink,
+)
+
+/** How a note in red pencil is set. */
+internal val NoteStyle = TextStyle(fontFamily = HandFont, fontSize = 18.sp, color = RedPencil)
+
+/** The gap between a full page's headline, teaser and report. */
+private val STORY_GAP = 6.dp
+
+/** The fewest lines of a report worth printing under its headline. */
+private const val LEAST_REPORT_LINES = 4
+
+/**
+ * The size to set [headline] across a full page, with the whole [teaser] and a few lines of the
+ * report under it. Null when there isn't the height for that.
+ */
+private fun TextMeasurer.fitHeadlineAcross(
+    density: Density,
+    headline: String,
+    teaser: String,
+    width: Dp,
+    height: Dp,
+): TextUnit? = with(density) {
+    val across = Constraints(maxWidth = width.roundToPx().coerceAtLeast(1))
+    val teaserHeight = measure(teaser, TeaserStyle, constraints = across).size.height
+    val report = ReportStyle.lineHeight.toPx() * LEAST_REPORT_LINES + (INVESTIGATE_HEIGHT + 8.dp).toPx()
+    val room = height.toPx() - teaserHeight - report - (STORY_GAP * 2).toPx()
+    listOf(26, 24, 22, 20, 18).map { it.sp }.firstOrNull { size ->
+        val head = measure(headline, HeadStyle.copy(fontSize = size), constraints = across)
+        head.lineCount <= 3 &&
+            head.multiParagraph.intrinsics.minIntrinsicWidth <= across.maxWidth &&
+            head.size.height <= room
+    }
+}
+
+/** The gap between a short page's headline, teaser and note. */
+private val HEADS_GAP = 4.dp
+
+/** How a story fits a short page: a photo [photoWidth] wide, or none, and whether there's room for the teaser. */
+private data class CompactFit(val photoWidth: Dp, val headline: TextUnit, val teaser: Boolean)
+
+/**
+ * The best way to fit a story on a short page without cutting any of its words off. The photo gives
+ * up its room first, then the headline is set smaller, and only then is the teaser left out.
+ */
+private fun TextMeasurer.fitCompactStory(
+    density: Density,
+    headline: String,
+    teaser: String,
+    note: String?,
+    width: Dp,
+    height: Dp,
+): CompactFit = with(density) {
+    // As tall as the story allows, and no more than about a third of its width.
+    fun photo(share: Float) = if (share == 0f) 0.dp else minOf(height * 0.8f, width * share)
+
+    fun fits(fit: CompactFit): Boolean {
+        val column = if (fit.photoWidth > 0.dp) width - fit.photoWidth - GUTTER else width
+        val across = Constraints(maxWidth = column.roundToPx().coerceAtLeast(1))
+        val head = measure(headline, HeadStyle.copy(fontSize = fit.headline), constraints = across)
+        // A word too long for the line would be broken in two.
+        if (head.multiParagraph.intrinsics.minIntrinsicWidth > across.maxWidth) return false
+        val teaserHeight = if (fit.teaser) measure(teaser, TeaserStyle, constraints = across).size.height else 0
+        val noteHeight = note?.let { measure(it, NoteStyle, constraints = across).size.height } ?: 0
+        val gaps = HEADS_GAP.roundToPx() * ((if (fit.teaser) 1 else 0) + (if (note != null) 1 else 0))
+        return head.size.height + teaserHeight + noteHeight + gaps <= height.roundToPx()
+    }
+
+    val shares = listOf(0.35f, 0.28f, 0.2f, 0f)
+    val withTeaser = shares.flatMap { share -> listOf(20, 18, 16).map { CompactFit(photo(share), it.sp, true) } } +
+        listOf(0.2f, 0f).map { CompactFit(photo(it), 14.sp, true) }
+    val without = listOf(0.2f, 0f).flatMap { share ->
+        listOf(18, 16, 14, 12, 10).map { CompactFit(photo(share), it.sp, false) }
+    }
+    (withTeaser + without).firstOrNull(::fits) ?: without.last()
+}
+
 /** How a report is set: a serif body, with room between the lines like a paper's. */
-private val ReportStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 14.sp, lineHeight = 19.sp, color = Ink)
+internal val ReportStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 14.sp, lineHeight = 19.sp, color = Ink)
 
 /** How the caption under a news photo is set. */
 private val CaptionStyle = TextStyle(
@@ -1238,7 +1411,7 @@ private val INVESTIGATE_HEIGHT = 30.dp
 private val MIN_CAPTIONED_PHOTO_WIDTH = 72.dp
 
 /** The gap between the photo and the report beside it. */
-private val GUTTER = 12.dp
+internal val GUTTER = 12.dp
 
 /**
  * The report set the way a paper sets it: the photo and its caption in the top left corner, the
@@ -1309,13 +1482,16 @@ private fun WrappedReport(
                 }
                 if (split < report.length && !wrap.runsOn) {
                     // Nothing more fits under the photo, so the report ends beside it, cut off.
-                    Text(
-                        report,
-                        style = ReportStyle,
-                        maxLines = wrap.lines,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.width(besideWidth),
-                    )
+                    // A text box can't have no lines, so with room for none there's no report at all.
+                    if (wrap.lines > 0) {
+                        Text(
+                            report,
+                            style = ReportStyle,
+                            maxLines = wrap.lines,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(besideWidth),
+                        )
+                    }
                 } else {
                     Column(Modifier.width(besideWidth)) {
                         Text(report.subSequence(0, split), style = ReportStyle)
@@ -1348,7 +1524,7 @@ private fun WrappedReport(
 private data class ReportWrap(val lines: Int, val split: Int, val runsOn: Boolean)
 
 /** The opening of a report: where it's from in bold capitals, then [body]. */
-private fun datelined(case: CaseDefinition, region: Region, body: String) = buildAnnotatedString {
+internal fun datelined(case: CaseDefinition, region: Region, body: String) = buildAnnotatedString {
     pushStyle(SpanStyle(fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp))
     append("${(case.place ?: case.scene.place(region)).uppercase()}, ${stateName(case.state).uppercase()} — ")
     pop()
@@ -1358,7 +1534,7 @@ private fun datelined(case: CaseDefinition, region: Region, body: String) = buil
 /** A note in red pencil in the margin, so the story reads as something to tap. */
 @Composable
 private fun RedNote(text: String, modifier: Modifier = Modifier) {
-    Text(text, fontFamily = HandFont, fontSize = 18.sp, color = RedPencil, modifier = modifier)
+    Text(text, style = NoteStyle, modifier = modifier)
 }
 
 @Composable
@@ -1509,7 +1685,7 @@ private fun ColumnRule() {
 }
 
 @Composable
-private fun ThickRule() {
+internal fun ThickRule() {
     HorizontalDivider(thickness = 2.dp, color = Ink)
     Spacer(Modifier.height(2.dp))
     HorizontalDivider(thickness = 0.5.dp, color = Ink)
@@ -1547,7 +1723,7 @@ private fun Scene.place(region: Region): String = when (this) {
  * so the photo never gives the answer away.
  */
 @Composable
-private fun NewsPhoto(scene: Scene, region: Region, seed: Int, modifier: Modifier = Modifier) {
+internal fun NewsPhoto(scene: Scene, region: Region, seed: Int, modifier: Modifier = Modifier) {
     Canvas(modifier.clipToBounds()) {
         drawRect(
             Brush.verticalGradient(listOf(Color(0xFF8E8A80), Color(0xFFB9B4A6)), endY = size.height * 0.6f),

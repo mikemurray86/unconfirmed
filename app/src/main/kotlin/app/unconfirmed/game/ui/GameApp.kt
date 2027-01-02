@@ -97,6 +97,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
     var showingJournal by rememberSaveable { mutableStateOf(false) }
     val openJournal = { showingJournal = true }
     var showingMail by rememberSaveable { mutableStateOf(false) }
+    var showingFolder by rememberSaveable { mutableStateOf(false) }
     var showingAbout by rememberSaveable { mutableStateOf(false) }
     var showingRequest by rememberSaveable { mutableStateOf(false) }
     var showingOptions by rememberSaveable { mutableStateOf(false) }
@@ -203,6 +204,14 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 },
                 onBack = { showingMail = false },
             )
+            showingFolder && case == null && state.pausedCases.isNotEmpty() -> CaseFolderScreen(
+                paused = state.pausedCases,
+                onResume = {
+                    showingFolder = false
+                    viewModel.resumeCase(it)
+                },
+                onBack = { showingFolder = false },
+            )
             // Without location, the player can still pick their state and play by scouting.
             !hasLocation && !state.homeStatePicked -> LocationNeededScreen(
                 access = access,
@@ -245,6 +254,7 @@ fun GameApp(viewModel: GameViewModel = viewModel()) {
                 viewModel = viewModel,
                 onOpenJournal = openJournal,
                 onOpenMail = { showingMail = true },
+                onOpenFolder = { showingFolder = true },
                 onPickState = pickHome,
             )
         }
@@ -319,6 +329,7 @@ private fun WorldStatusScreen(
     viewModel: GameViewModel,
     onOpenJournal: () -> Unit,
     onOpenMail: () -> Unit,
+    onOpenFolder: () -> Unit,
     onPickState: () -> Unit,
 ) {
     when (val status = state.status) {
@@ -333,7 +344,14 @@ private fun WorldStatusScreen(
             onBack = null,
         )
         WorldStatus.Ready -> LoadingScreen("Opening the case file...")
-        is WorldStatus.ChoosingCase -> CasePapers(state, status, viewModel, onOpenJournal, onOpenMail)
+        is WorldStatus.ChoosingCase -> CasePapers(
+            state,
+            status,
+            viewModel,
+            onOpenJournal,
+            onOpenMail,
+            onOpenFolder,
+        )
     }
 }
 
@@ -350,6 +368,7 @@ private fun CasePapers(
     viewModel: GameViewModel,
     onOpenJournal: () -> Unit,
     onOpenMail: () -> Unit,
+    onOpenFolder: () -> Unit,
 ) {
     var changingWire by rememberSaveable { mutableStateOf(false) }
     val fame = state.fame
@@ -379,6 +398,7 @@ private fun CasePapers(
             onOpenJournal = onOpenJournal,
             letters = state.waitingLetters?.size,
             onOpenMail = onOpenMail,
+            onOpenFolder = onOpenFolder,
             onChangeWire = if (choosing) ({ changingWire = true }) else null,
             fame = fame,
         )
